@@ -1,0 +1,107 @@
+// Actual .NET execution against private Unity API test doubles; NOT native Unity QA.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HPR.PrefabOverrideRisk;
+using UnityEditor;
+using UnityEngine;
+
+public static class ContractTests
+{
+    static int verified;
+    static void Assert(bool cond, string msg) { if (!cond) throw new Exception("FAILED: " + msg); verified++; }
+    static GameObject Setup(params PropertyModification[] changes)
+    {
+        AssetDatabase.guids = new [] { "abc" };
+        AssetDatabase.paths.Clear();
+        AssetDatabase.paths.Add("abc", "Assets/Variant.prefab");
+        PrefabUtility.prefabs.Clear();
+        PrefabUtility.mods.Clear();
+        PrefabUtility.unloadCount = 0;
+        PrefabUtility.throwOnUnload = false;
+        EditorApplication.isCompiling = false;
+        var obj = new GameObject { name = "Variant", isInstanceRoot = true };
+        obj.nodes = new[] { new Transform { gameObject = obj } };
+        PrefabUtility.prefabs.Add("Assets/Variant.prefab", obj);
+        PrefabUtility.mods.Add(obj, changes);
+        return obj;
+    }
+    static void Main()
+    {
+        Setup();
+        var clean = RiskScanner.Scan();
+        Assert(clean.status == "CLEAR_WITH_LIMITS", "empty modifications clear only within scope");
+        Assert(clean.prefabsVisited == 1 && clean.instancesVisited == 1, "exact one prefab instance visited");
+        Assert(PrefabUtility.unloadCount == 1, "always unload isolated preview scene");
+        Setup(new PropertyModification { propertyPath = "m_Stale", target = null });
+        var missingTarget = RiskScanner.Scan();
+        Assert(missingTarget.status == "REVIEW_REQUIRED", "missing target reviewed");
+        Assert(missingTarget.findings.Single().kind == "SUSPECT_MISSING_TARGET", "explicit kind");
+        Assert(PrefabUtility.unloadCount == 1, "unload even when finding exists");
+        var known = new FakeTarget { properties = new HashSet<string> { "m_Real" } };
+        Setup(new PropertyModification { target = known, propertyPath = "m_Real" });
+        Assert(RiskScanner.Scan().status == "CLEAR_WITH_LIMITS", "known path valid");
+        Setup(new PropertyModification { target = known, propertyPath = "m_Deprecated" });
+        var stale = RiskScanner.Scan();
+        Assert(stale.status == "REVIEW_REQUIRED" && stale.findings[0].kind == "SUSPECT_UNRESOLVED_PATH", "missing serialized property is reviewed");
+        Setup(new PropertyModification { target = known, propertyPath = "m_Deprecated", isDefault = true });
+        Assert(RiskScanner.Scan().status == "CLEAR_WITH_LIMITS", "Unity default override not false alarm");
+        Setup(new PropertyModification { target = known, propertyPath = "" });
+        Assert(RiskScanner.Scan().findings[0].kind == "SUSPECT_EMPTY_PATH", "empty field review");
+        Setup(new PropertyModification { target = new GameObject(), propertyPath = "m_Test" });
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "uninspectable target fails closed");
+        Setup(); EditorApplication.isCompiling = true;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "compiling fails closed");
+        var parent = Setup();
+        var child = new GameObject { name = "Nested", isInstanceRoot = true };
+        parent.nodes = new [] { new Transform { gameObject = parent },
+            new Transform { gameObject = child } };
+        PrefabUtility.mods.Add(child, new [] { new PropertyModification { target = null, propertyPath = "m_StaleChild" } });
+        var nested = RiskScanner.Scan();
+        Assert(nested.instancesVisited == 2 && nested.status == "REVIEW_REQUIRED",
+            "nested prefab instance and source variant both inspected");
+        Setup(); PrefabUtility.mods.Clear();
+        Assert(RiskScanner.Scan().status == "CLEAR_WITH_LIMITS", "Unity null modification list treated as no override");
+        Setup(); PrefabUtility.throwOnUnload = true;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "unload failure fails closed");
+        Setup(); AssetDatabase.guids = new [] { "abc", "abc" };
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "duplicate GUID result fails closed");
+        Setup(); AssetDatabase.guids = null;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "null AssetDatabase scan fails closed");
+        Setup(); AssetDatabase.guids = Array.Empty<string>();
+        Assert(RiskScanner.Scan().status == "REVIEW_REQUIRED", "no prefabs cannot certify risk absent");
+        Setup(); AssetDatabase.paths.Clear();
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "unresolved GUID fails closed");
+        Setup(); AssetDatabase.guids = new [] { "throw" };
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "GUID lookup exception fails closed");
+        Setup(); AssetDatabase.paths["abc"] = "Packages/Alien.prefab";
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "out-of-scope asset refused");
+        Setup(); AssetDatabase.paths["abc"] = "Assets/../Other.prefab";
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "traversal asset refused");
+        Setup(); PrefabUtility.prefabs.Clear();
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "load failure fails closed");
+        Assert(PrefabUtility.unloadCount == 0, "no fabricated unloading when nothing loaded");
+        Setup(); Assert(RiskScanner.Scan("Packages").status == "INCOMPLETE", "refuse non-Assets folder");
+        Setup(); AssetDatabase.guids = Enumerable.Range(0, 2001).Select(x => "guid" + x).ToArray();
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "cap fails closed");
+        Setup();
+        string dir = Path.Combine(Path.GetTempPath(), "hpr-private-contract-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string filename = Path.Combine(dir, "fresh.json");
+            RiskWindow.ExportFreshJson(filename, RiskScanner.Scan());
+            Assert(File.ReadAllText(filename).Contains("CLEAR_WITH_LIMITS"), "create fresh JSON result");
+            bool rejected = false;
+            try { RiskWindow.ExportFreshJson(filename, RiskScanner.Scan()); } catch (IOException) { rejected = true; }
+            Assert(rejected, "existing report cannot be overwritten");
+            rejected = false;
+            try { RiskWindow.ExportFreshJson("/private/fake-unity-project/Assets/no.json", RiskScanner.Scan()); } catch (IOException) { rejected = true; }
+            Assert(rejected, "cannot export within Unity project");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+        Console.WriteLine("SIMULATED_EDITOR_API_CONTRACT_PASS assertions=" + verified);
+        Console.WriteLine("NOT_NATIVE_UNITY_EDITOR_IMPORT_OR_BUYER_ACCEPTANCE");
+    }
+}
