@@ -203,6 +203,22 @@ namespace HPR.PrefabOverrideRisk
             return window;
         }
 
+        // Output creation must never follow a linked directory into Assets.
+        // Resolve-free refusal is intentional on older Unity Mono runtimes:
+        // a symlink/reparse point anywhere in either path makes the project
+        // boundary uncertain, so exporting fails instead of guessing.
+        private static void RequireUnlinkedDirectories(string absoluteDirectory)
+        {
+            var current = new DirectoryInfo(absoluteDirectory);
+            while (current != null)
+            {
+                if (!current.Exists ||
+                    (current.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Report path has a missing or linked directory; choose an ordinary existing folder.");
+                current = current.Parent;
+            }
+        }
+
         public static void ExportFreshJson(string filename, RiskReport result)
         {
             if (result == null || result.status == "NOT_RUN" ||
@@ -211,8 +227,13 @@ namespace HPR.PrefabOverrideRisk
                 throw new IOException("Choose a new absolute JSON filename after running the scan.");
             string target = Path.GetFullPath(filename);
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            if (target == project || target.StartsWith(project + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase))
+            // Comparing strings alone is not enough: an output folder can
+            // link into Assets, or the project itself can be a linked alias.
+            RequireUnlinkedDirectories(project);
+            RequireUnlinkedDirectories(Path.GetDirectoryName(target));
+            if (target.Equals(project, StringComparison.OrdinalIgnoreCase) ||
+                target.StartsWith(project + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Reports must be outside the Unity project.");
             byte[] body = new UTF8Encoding(false).GetBytes(JsonUtility.ToJson(result, true));
             if (body.Length > 2 * 1024 * 1024)

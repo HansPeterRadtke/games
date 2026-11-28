@@ -88,6 +88,10 @@ public static class ContractTests
         Setup();
         string dir = Path.Combine(Path.GetTempPath(), "hpr-private-contract-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
+        string oldDataPath = Application.dataPath;
+        string project = Path.Combine(dir, "buyer-project");
+        Directory.CreateDirectory(Path.Combine(project, "Assets"));
+        Application.dataPath = Path.Combine(project, "Assets");
         try
         {
             string filename = Path.Combine(dir, "fresh.json");
@@ -97,10 +101,44 @@ public static class ContractTests
             try { RiskWindow.ExportFreshJson(filename, RiskScanner.Scan()); } catch (IOException) { rejected = true; }
             Assert(rejected, "existing report cannot be overwritten");
             rejected = false;
-            try { RiskWindow.ExportFreshJson("/private/fake-unity-project/Assets/no.json", RiskScanner.Scan()); } catch (IOException) { rejected = true; }
+            try { RiskWindow.ExportFreshJson(Path.Combine(project, "Assets", "no.json"), RiskScanner.Scan()); }
+            catch (IOException) { rejected = true; }
             Assert(rejected, "cannot export within Unity project");
+            try
+            {
+                string alias = Path.Combine(dir, "linked-output");
+                Directory.CreateSymbolicLink(alias, Path.Combine(project, "Assets"));
+                rejected = false;
+                try { RiskWindow.ExportFreshJson(Path.Combine(alias, "bad.json"), RiskScanner.Scan()); }
+                catch (IOException) { rejected = true; }
+                Assert(rejected && !File.Exists(Path.Combine(project, "Assets", "bad.json")),
+                    "symlinked parent cannot redirect reports into Assets");
+                string aliasProject = Path.Combine(dir, "project-alias");
+                Directory.CreateSymbolicLink(aliasProject, project);
+                Application.dataPath = Path.Combine(aliasProject, "Assets");
+                rejected = false;
+                try { RiskWindow.ExportFreshJson(Path.Combine(dir, "export-through-linked-project.json"), RiskScanner.Scan()); }
+                catch (IOException) { rejected = true; }
+                Assert(rejected, "a linked Unity project path cannot be used for an unsafe export boundary");
+                Application.dataPath = Path.Combine(project, "Assets");
+                rejected = false;
+                try { RiskWindow.ExportFreshJson(Path.Combine(dir, "nonexistent", "out.json"), RiskScanner.Scan()); }
+                catch (IOException) { rejected = true; }
+                Assert(rejected, "parent folder must exist rather than create unknown paths");
+            }
+            finally { Application.dataPath = oldDataPath; }
         }
-        finally { Directory.Delete(dir, recursive: true); }
+        finally
+        {
+            Application.dataPath = oldDataPath;
+            // These links are owned synthetic test fixtures only.
+            foreach (var name in new [] { "linked-output", "project-alias" })
+            {
+                string link = Path.Combine(dir, name);
+                if (Directory.Exists(link)) Directory.Delete(link);
+            }
+            Directory.Delete(dir, recursive: true);
+        }
         Console.WriteLine("SIMULATED_EDITOR_API_CONTRACT_PASS assertions=" + verified);
         Console.WriteLine("NOT_NATIVE_UNITY_EDITOR_IMPORT_OR_BUYER_ACCEPTANCE");
     }
