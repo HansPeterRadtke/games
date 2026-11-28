@@ -102,6 +102,21 @@ class AnimationEventAuditSourceContract(unittest.TestCase):
         self.assertNotIn("SAME_TIME_DUPLICATE_EVENT",qa)
         self.assertIn("current.failures == 3 && current.reviews == 5",qa)
 
+    def test_true_domain_reload_disabled_editor_playmode_qa_is_not_shipped(self):
+        source = (TOOL / 'qa/HprFastPlaymodeAcceptance.cs').read_text()
+        for marker in ('#if UNITY_EDITOR && UNITY_6000_6_OR_NEWER',
+                       'EnterPlayModeOptions.DisableDomainReload',
+                       'EditorApplication.EnterPlaymode()',
+                       'EditorApplication.ExitPlaymode()',
+                       'PlayModeStateChange.EnteredPlayMode',
+                       'PlayModeStateChange.EnteredEditMode',
+                       'HPR_FAST_PLAYMODE_DOMAIN_RELOAD_DISABLED_PASS',
+                       'read_only_event_scan_in_both_states=PASS',
+                       'FileMode.CreateNew',
+                       'EditorApplication.Exit(code)'):
+            self.assertIn(marker, source)
+        self.assertFalse((ASSETS / 'Editor/HprFastPlaymodeAcceptance.cs').exists())
+
     def test_private_rights_and_scope_disclosed(self):
         for name in ('README.md','LICENSE.md','ThirdPartyNotices.md'):
             self.assertTrue((ASSETS/name).is_file())
