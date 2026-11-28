@@ -14,7 +14,7 @@ spec.loader.exec_module(mod)
 
 
 class AnimatorContractPackageIdentityTests(unittest.TestCase):
-    def fixture(self, base, *, alter=None):
+    def fixture(self, base, *, alter=None, unity2022=False):
         project = base / 'project'
         project.mkdir()
         package = base / 'product.unitypackage'
@@ -25,8 +25,16 @@ class AnimatorContractPackageIdentityTests(unittest.TestCase):
             'Assets/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs': b'// original animator tool source',
         }
         with tarfile.open(package, 'w:gz') as out:
+            if unity2022:
+                directory = tarfile.TarInfo('.')
+                directory.type = tarfile.DIRTYPE
+                out.addfile(directory)
             for i, (name, data) in enumerate(paths.items(), 1):
                 guid = f'{i:032x}'
+                if unity2022:
+                    directory = tarfile.TarInfo('./' + guid)
+                    directory.type = tarfile.DIRTYPE
+                    out.addfile(directory)
                 p = project / name
                 if data is None: p.mkdir(parents=True, exist_ok=True)
                 else:
@@ -35,11 +43,11 @@ class AnimatorContractPackageIdentityTests(unittest.TestCase):
                 meta = f'fileFormatVersion: 2\nguid: {guid}\n'.encode()
                 Path(str(p) + '.meta').write_bytes(meta)
                 for part, content in [('pathname', name.encode()), ('asset.meta', meta)]:
-                    m = tarfile.TarInfo(guid + '/' + part)
+                    m = tarfile.TarInfo(('./' if unity2022 else '') + guid + '/' + part)
                     m.size = len(content)
                     out.addfile(m, io.BytesIO(content))
                 if data is not None:
-                    m = tarfile.TarInfo(guid + '/asset');m.size = len(data)
+                    m = tarfile.TarInfo(('./' if unity2022 else '') + guid + '/asset');m.size = len(data)
                     out.addfile(m, io.BytesIO(data))
         if alter == 'file': (project / 'Assets/HPRAnimatorContract/README.md').write_text('modified')
         if alter == 'guid': Path(str(project / 'Assets/HPRAnimatorContract/README.md') + '.meta').write_text('guid: abcd\n')
@@ -49,6 +57,28 @@ class AnimatorContractPackageIdentityTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             a, p = self.fixture(Path(tmp))
             self.assertEqual(mod.check(a, p)['status'], 'PASS')
+
+    def test_real_unity2022_dot_prefix_and_guid_directories_are_accepted(self):
+        with TemporaryDirectory() as tmp:
+            archive, project = self.fixture(Path(tmp), unity2022=True)
+            verified = mod.check(archive, project)
+            self.assertEqual(verified['status'], 'PASS', verified)
+            self.assertEqual(verified['paths_verified'], 4)
+
+    def test_unity2022_prefix_does_not_allow_traversal_or_extraneous_paths(self):
+        with TemporaryDirectory() as tmp:
+            archive, project = self.fixture(Path(tmp), unity2022=True)
+            bad = Path(tmp) / 'unsafe-dot-prefix.unitypackage'
+            with tarfile.open(archive, 'r:gz') as src, tarfile.open(bad, 'w:gz') as out:
+                for member in src:
+                    out.addfile(member, src.extractfile(member) if member.isfile() else None)
+                payload = b'outside-the-original-buyer-root'
+                item = tarfile.TarInfo('./../f' + 'f'*31 + '/asset')
+                item.size = len(payload)
+                out.addfile(item, io.BytesIO(payload))
+            verified = mod.check(bad, project)
+            self.assertEqual(verified['status'], 'FAIL', verified)
+            self.assertTrue(any('Unexpected Unity package member' in msg for msg in verified['issues']))
 
     def test_changed_customer_asset_fails(self):
         with TemporaryDirectory() as tmp:

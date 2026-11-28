@@ -27,6 +27,35 @@ def test_reference_checks_present():
         assert marker in s
 
 
+def test_condition_feasibility_proof_is_conservative_and_covered_by_native_cases():
+    source = SRC.read_text()
+    for term in ('CheckImpossibleTransitionConditions',
+                 'UNSATISFIABLE_TRANSITION_CONDITIONS',
+                 'AnimatorConditionMode.IfNot', 'AnimatorConditionMode.If',
+                 'AnimatorConditionMode.Greater', 'AnimatorConditionMode.Less',
+                 'AnimatorConditionMode.Equals', 'AnimatorConditionMode.NotEqual',
+                 'type == AnimatorControllerParameterType.Bool',
+                 'type == AnimatorControllerParameterType.Int',
+                 'type == AnimatorControllerParameterType.Float',
+                 'float.IsNaN(c.threshold)',
+                 'matches.Length != 1',
+                 'last - first < 32',
+                 'scope + "/Transition "'):
+        assert term in source
+    native = (BASE/'qa/HprAnimatorContractNativeQa.cs').read_text()
+    for term in ('MakeConditionLogicController',
+                 'six_native_bool_float_int_contradictions=PASS',
+                 'four_native_feasible_bool_float_int_trigger_controls=PASS',
+                 'thirdHash == Hash(LogicBrokenPath)',
+                 'fourthHash == Hash(LogicGoodPath)',
+                 'contradicted.definiteFindings == 6',
+                 'validLogic.definiteFindings == 0'):
+        assert term in native
+    docs = (BASE/'Assets/HPRAnimatorContract/README.md').read_text()
+    assert 'UNSATISFIABLE_TRANSITION_CONDITIONS' in docs
+    assert 'not a runtime animator simulator' in docs
+
+
 def test_asset_guids_stable_unique():
     p = BASE / 'Assets/HPRAnimatorContract'
     paths = [p, p/'Editor', p/'README.md', p/'Editor/HprAnimatorContractAudit.cs']

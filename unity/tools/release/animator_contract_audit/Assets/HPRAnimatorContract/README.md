@@ -11,6 +11,14 @@ An Editor-only, read-only preflight for Unity Animator Controllers. The audit fi
 5. If you want a record, choose **Export JSON report (choose new file)**. Select a *new* external `.json` filename. The exporter refuses to overwrite an existing report; selecting Cancel writes nothing. The default scan writes no report to disk.
 6. Make any intended changes manually in Unity, save your project normally, then run the scan again. Verify animation visually in Play Mode and in a built Player before release.
 
+## New transition feasibility check
+
+The scan also identifies one narrow class of **provably impossible Animator transitions**. Unity combines all conditions on one transition with logical **AND**. This makes it impossible for one Bool parameter to be both true and false, or for a Float parameter to be simultaneously **Greater than 0.8** and **Less than 0.2**. For integer parameters, it also checks strict bounds and exact `Equals`/`NotEqual` exclusions. For example, Count `>2`, `<4`, `!=3` is impossible because the only permitted integer is three and the third condition forbids it. The finding is `UNSATISFIABLE_TRANSITION_CONDITIONS`, with the controller path, state/transition index and responsible parameter. It makes no automatic changes.
+
+Only a **unique declared parameter with compatible condition modes** is eligible for this mathematical proof. Unknown, duplicate, invalid or nonfinite conditions continue to be reported through the existing contract checks (or excluded from this feasibility proof); `Trigger` conditions are not treated as always true or impossible. A feasible set of numerical conditions does **not** prove that gameplay will enter a state, that a transition will run, that a clip plays, or that an Animator's state ordering, exit time, blending, interrupts or Write Defaults behave as intended. This is a conservative structural preflight, not a runtime animator simulator, state-reachability proof, or automatic fix.
+
+The new proof has independently testable cases for **Bool If/IfNot**, **Float disjoint and equal strict bounds**, and **Int contradictory intervals, equalities and exclusions**, plus valid controls. If a buyer needs a wider visual animation debugger, use Unity's actual Animator/Play Mode debugging and a dedicated animation debugging product rather than interpreting this scan as a replacement.
+
 ## Findings and how to interpret them
 
 - **MISSING_PARAMETER / EMPTY_PARAMETER:** a transition, enabled state value, or Blend Tree refers to a parameter that is absent or unnamed. Inspect the referenced state, condition, and Controller's Parameters list. Recreating a name without checking the *type* may still be incorrect.

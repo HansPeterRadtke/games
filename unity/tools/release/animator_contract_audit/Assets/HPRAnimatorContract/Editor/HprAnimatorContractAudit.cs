@@ -59,8 +59,8 @@ namespace HPR.AnimatorContract
         {
             GUILayout.Space(8);
             GUILayout.Label("ANIMATOR CONTRACT AUDIT", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Read-only check for missing or incompatible Animator Controller parameters. " +
-                "Review results before editing controllers; no assets will be changed.", MessageType.Info);
+            EditorGUILayout.HelpBox("Read-only scan for missing or incompatible Animator parameters and provably contradictory transition conditions. " +
+                "This does not simulate gameplay or promise all transitions can run; no assets will be changed.", MessageType.Info);
             if (GUILayout.Button("Scan Animator Controllers (read only)", GUILayout.Height(32)))
             {
                 try { report = ScanProject(); }
@@ -219,17 +219,132 @@ namespace HPR.AnimatorContract
                     matches[0].type + ".");
         }
 
+        // Within ONE transition Unity ANDs all conditions, not ORs them.
+        // This checks only constraints that are provably impossible for a
+        // known, unique parameter of the correct declared type. Unknown names,
+        // duplicate names, bad modes, nonfinite thresholds and Trigger are
+        // handled separately or excluded; never infer reachability from them.
+        private static void CheckImpossibleTransitionConditions(AnimatorCondition[] conditions,
+            string scope, string path,
+            Dictionary<string, AnimatorControllerParameter[]> parameters,
+            AnimatorContractReport report)
+        {
+            if (conditions == null || conditions.Length < 2) return;
+            foreach (var group in conditions.Where(c => !string.IsNullOrEmpty(c.parameter))
+                .GroupBy(c => c.parameter, StringComparer.Ordinal))
+            {
+                if (!parameters.TryGetValue(group.Key, out var matches) || matches.Length != 1)
+                    continue;
+                var type = matches[0].type;
+                var conditionsForName = group.ToArray();
+                if (conditionsForName.Length < 2) continue;
+                bool impossible = false;
+                string explanation = "";
+                if (type == AnimatorControllerParameterType.Bool)
+                {
+                    if (conditionsForName.All(c => c.mode == AnimatorConditionMode.If ||
+                        c.mode == AnimatorConditionMode.IfNot) &&
+                        conditionsForName.Any(c => c.mode == AnimatorConditionMode.If) &&
+                        conditionsForName.Any(c => c.mode == AnimatorConditionMode.IfNot))
+                    {
+                        impossible = true;
+                        explanation = "Requires the same Bool parameter to be both true and false.";
+                    }
+                }
+                else if (type == AnimatorControllerParameterType.Float ||
+                    type == AnimatorControllerParameterType.Int)
+                {
+                    bool isInt = type == AnimatorControllerParameterType.Int;
+                    if (conditionsForName.Any(c => float.IsNaN(c.threshold) ||
+                        float.IsInfinity(c.threshold) ||
+                        (c.mode != AnimatorConditionMode.Greater &&
+                         c.mode != AnimatorConditionMode.Less &&
+                         (!isInt || (c.mode != AnimatorConditionMode.Equals &&
+                                     c.mode != AnimatorConditionMode.NotEqual)))))
+                        continue;
+                    // Unity stores integer thresholds as floats. Only reason
+                    // about Equals/NotEqual when the threshold is an exactly
+                    // representable integer, avoiding unverified conversions.
+                    if (isInt && conditionsForName.Any(c =>
+                        (c.mode == AnimatorConditionMode.Equals ||
+                         c.mode == AnimatorConditionMode.NotEqual) &&
+                        c.threshold != Math.Floor(c.threshold)))
+                        continue;
+                    double lower = double.NegativeInfinity;
+                    double upper = double.PositiveInfinity;
+                    double? equal = null;
+                    var excluded = new HashSet<double>();
+                    foreach (var c in conditionsForName)
+                    {
+                        switch (c.mode)
+                        {
+                            case AnimatorConditionMode.Greater:
+                                lower = Math.Max(lower, c.threshold); break;
+                            case AnimatorConditionMode.Less:
+                                upper = Math.Min(upper, c.threshold); break;
+                            case AnimatorConditionMode.Equals:
+                                if (equal.HasValue && equal.Value != c.threshold)
+                                    impossible = true;
+                                equal = c.threshold;
+                                break;
+                            case AnimatorConditionMode.NotEqual:
+                                excluded.Add(c.threshold); break;
+                        }
+                    }
+                    if (!isInt)
+                    {
+                        if (lower >= upper)
+                        {
+                            impossible = true;
+                            explanation = "Strict Greater and Less bounds have no overlapping Float value.";
+                        }
+                    }
+                    else
+                    {
+                        // Comparisons are strict, and the parameter can only
+                        // take integer values. For example, >2 and <4 permits
+                        // only 3; adding !=3 makes the transition impossible.
+                        double first = Math.Max(int.MinValue, Math.Floor(lower) + 1);
+                        double last = Math.Min(int.MaxValue, Math.Ceiling(upper) - 1);
+                        if (first > last) impossible = true;
+                        if (equal.HasValue &&
+                            (equal.Value < first || equal.Value > last ||
+                             excluded.Contains(equal.Value)))
+                            impossible = true;
+                        if (!equal.HasValue && last - first >= 0 &&
+                            last - first < 32 &&
+                            Enumerable.Range(0, (int)(last - first + 1))
+                              .All(offset => excluded.Contains(first + offset)))
+                            impossible = true;
+                        if (impossible)
+                            explanation = "No integer satisfies all strict bounds, equalities and exclusions.";
+                    }
+                    if (impossible && string.IsNullOrEmpty(explanation))
+                        explanation = "Required equality conditions conflict with each other.";
+                }
+                if (impossible)
+                    Add(report, "UNSATISFIABLE_TRANSITION_CONDITIONS", path, scope, group.Key,
+                        explanation + " This transition's conditions are combined with AND; " +
+                        "no value of this declared parameter can satisfy the complete set.");
+            }
+        }
+
         private static void ScanTransitions(AnimatorTransitionBase[] transitions, string scope,
             string path, Dictionary<string, AnimatorControllerParameter[]> parameters,
             AnimatorContractReport report)
         {
             if (transitions == null) return;
+            int index = 0;
             foreach (var transition in transitions)
             {
+                string transitionScope = scope + "/Transition " + index++;
                 if (transition == null) continue;
                 report.transitionsChecked++;
-                foreach (var condition in transition.conditions)
-                    ValidateReference(condition.parameter, scope, path, parameters, report, condition.mode);
+                var conditions = transition.conditions;
+                foreach (var condition in conditions)
+                    ValidateReference(condition.parameter, transitionScope, path, parameters, report, condition.mode);
+                CheckImpossibleTransitionConditions(conditions, transitionScope, path,
+                    parameters, report);
             }
         }
 

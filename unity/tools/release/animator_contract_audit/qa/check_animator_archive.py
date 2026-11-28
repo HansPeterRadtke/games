@@ -22,20 +22,29 @@ def check(archive: Path, project: Path) -> dict:
     blobs: dict[str, bytes] = {}
     with tarfile.open(archive, "r:gz") as src:
         for member in src:
-            if not member.isfile() or not MEMBER.fullmatch(member.name):
+            # Unity 2022's native tar ExportPackage uses a leading "./" and
+            # explicit GUID directory entries. Unity 6000 usually omits both.
+            # Normalize ONLY the exact safe prefix, not arbitrary traversals.
+            name = member.name[2:] if member.name.startswith("./") else member.name
+            if member.isdir():
+                if name in ("", ".") or GUID.fullmatch(name):
+                    continue
+                errors.append("Unexpected Unity package directory: " + member.name)
+                continue
+            if not member.isfile() or not MEMBER.fullmatch(name):
                 errors.append(f"Unexpected Unity package member: {member.name}")
                 continue
-            if member.name in blobs:
-                errors.append(f"Duplicate archive member: {member.name}")
+            if name in blobs:
+                errors.append(f"Duplicate archive member: {name}")
                 continue
             if member.size > 8 * 1024 * 1024:
-                errors.append("Unexpected huge package member: " + member.name)
+                errors.append("Unexpected huge package member: " + name)
                 continue
             stream = src.extractfile(member)
             if stream is None:
-                errors.append("Unreadable archive member: " + member.name)
+                errors.append("Unreadable archive member: " + name)
                 continue
-            blobs[member.name] = stream.read()
+            blobs[name] = stream.read()
     paths = {}
     for name, raw in blobs.items():
         match = MEMBER.fullmatch(name)
