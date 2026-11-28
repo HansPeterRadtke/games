@@ -18,6 +18,10 @@ def test_read_only_and_create_new_manual_export():
     assert 'Tools/HPR/Project Preflight Bundle' in text
     assert 'HprInputReadinessAudit.Analyze(project)' in text
     assert 'HprAnimatorContractAudit.ScanProject()' in text
+    assert 'HprRenderReadinessScanner.Scan(renderingFolder)' in text
+    assert 'report.rendering' in text
+    assert 'rendering.status == "INCOMPLETE"' in text
+    assert 'rendering.definiteFailures > 0' in text
 
 
 def test_incomplete_or_uncertain_combined_report_never_looks_clean():
@@ -43,7 +47,57 @@ def test_product_meta_guid_unique_and_stable():
 
 def test_exact_fixed_scope_exporter():
     text=(BUNDLE/'qa/HprProjectPreflightExporter.cs').read_text()
-    for name in ('Assets/HPRInputReadiness','Assets/HPRAnimatorContract','Assets/HPRProjectPreflight'):
+    for name in ('Assets/HPRInputReadiness','Assets/HPRAnimatorContract','Assets/HPRRenderReadiness','Assets/HPRProjectPreflight'):
         assert name in text
     assert 'ExportPackageOptions.Recurse' in text
     assert 'HPR_PREFLIGHT_BUNDLE_OUT' in text
+
+
+def test_native_rendering_and_real_gui_proofs_are_private_not_buyer_assets():
+    qa = BUNDLE/'qa'
+    native = (qa/'HprProjectPreflightNativeQa.cs').read_text()
+    preview = (qa/'HprProjectPreflightRenderingPreview.cs').read_text()
+    capture = (qa/'capture_rendering_native_preview.sh').read_text()
+    runner = (qa/'run_native_render_integration.sh').read_text()
+    assert native.startswith('#if UNITY_EDITOR')
+    for marker in ('BROKEN_SHADER_REFERENCE', 'EMPTY_RENDERER_MATERIAL_SLOT',
+                   'material_scope_does_not_narrow_input_animator=PASS',
+                   'invalid_material_scope_fails_closed=PASS',
+                   'combined_json_create_only_outside_project=PASS'):
+        assert marker in native
+    for marker in ('HPR_PROJECT_PREFLIGHT_RENDER_MOUSE_RESCAN_PASS',
+                   'HprProjectPreflightWindow.ScanBoth()',
+                   'System.Object.ReferenceEquals(readback, before)'):
+        assert marker in preview
+    assert (qa/'HprPrivateRuntimeInputProbe.cs').is_file()
+    assert 'HprPrivateRuntimeInputProbe.cs' in runner
+    assert 'trap cleanup EXIT' in capture
+    assert 'actual-project-preflight-render-after-click.png' in capture
+    for marker in ('buyer-render-prepare', 'buyer-render-verify',
+                   'buyer-animator-native','buyer-combined-native',
+                   'check_bundle_identity.py',
+                   'HPR_PROJECT_PREFLIGHT_FOUR_MODULE_REAL_NATIVE_BUYER_ACCEPTANCE_PASS'):
+        assert marker in runner
+    vendor = BUNDLE/'Assets/HPRProjectPreflight'
+    for private in ('HprProjectPreflightNativeQa.cs',
+                    'HprProjectPreflightRenderingPreview.cs'):
+        assert not list(vendor.rglob(private))
+
+
+def test_rendering_fast_playmode_native_private_fixture_not_shipped():
+    qa=BUNDLE/'qa'
+    source=(qa/'HprProjectPreflightRenderingFastPlaymode.cs').read_text()
+    shell=(qa/'run_native_render_fast_playmode.sh').read_text()
+    for marker in ('#if UNITY_EDITOR && UNITY_6000_6_OR_NEWER',
+                   'EnterPlayModeOptions.DisableDomainReload',
+                   'EditorApplication.EnterPlaymode()',
+                   'EditorApplication.ExitPlaymode()',
+                   'HPR_PROJECT_PREFLIGHT_RENDER_DOMAIN_RELOAD_DISABLED_PASS',
+                   'actual_three_module_rendering_input_animator_scan_in_both_states=PASS',
+                   'original_7_saved_rendering_animator_assets_and_manifest_unchanged=PASS'):
+        assert marker in source
+    for marker in ('-batchmode -nographics',
+                   'HPR_PROJECT_PREFLIGHT_RENDER_FAST_PLAY_RECEIPT',
+                   'HPR_PROJECT_PREFLIGHT_REAL_UNITY6_DOMAIN_RELOAD_DISABLED_ACCEPTANCE_PASS'):
+        assert marker in shell
+    assert not (BUNDLE/'Assets/HPRProjectPreflight/Editor/HprProjectPreflightRenderingFastPlaymode.cs').exists()

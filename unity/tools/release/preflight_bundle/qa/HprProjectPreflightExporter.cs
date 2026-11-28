@@ -14,7 +14,7 @@ public static class HprProjectPreflightExporter
             !Path.IsPathRooted(output) || File.Exists(output) || Directory.Exists(output))
             throw new InvalidOperationException("Fresh absolute private bundle output required");
         string[] roots = { "Assets/HPRInputReadiness", "Assets/HPRAnimatorContract",
-                           "Assets/HPRProjectPreflight" };
+                           "Assets/HPRRenderReadiness", "Assets/HPRProjectPreflight" };
         foreach (string root in roots)
             if (!AssetDatabase.IsValidFolder(root))
                 throw new InvalidOperationException("Expected original editor product missing: " + root);

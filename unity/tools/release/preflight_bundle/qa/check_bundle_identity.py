@@ -21,6 +21,12 @@ ALLOWED = {
     'Assets/HPRAnimatorContract/Editor',
     'Assets/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs',
     'Assets/HPRAnimatorContract/README.md',
+    'Assets/HPRRenderReadiness',
+    'Assets/HPRRenderReadiness/Editor',
+    'Assets/HPRRenderReadiness/Editor/HprRenderReadinessAudit.cs',
+    'Assets/HPRRenderReadiness/README.md',
+    'Assets/HPRRenderReadiness/LICENSE.md',
+    'Assets/HPRRenderReadiness/ThirdPartyNotices.md',
     'Assets/HPRProjectPreflight',
     'Assets/HPRProjectPreflight/Editor',
     'Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs',
@@ -84,7 +90,7 @@ def verify(package: Path, project: Path):
         if not target_meta.is_file() or target_meta.read_bytes()!=meta:
             errors.append('Meta bytes differ: '+path)
     if set(paths)!=ALLOWED:
-        errors.append('Archive path set differs from exactly twelve approved assets: '+str(sorted(ALLOWED-set(paths))))
+        errors.append('Archive path set differs from exactly eighteen approved assets: '+str(sorted(ALLOWED-set(paths))))
     return {'status':'PASS' if not errors else 'FAIL','issues':errors,
             'paths_verified':len(paths),
             'source_scripts_verified':sum(x.endswith('.cs') for x in paths),
