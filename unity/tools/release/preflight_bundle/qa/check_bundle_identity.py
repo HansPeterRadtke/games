@@ -31,6 +31,8 @@ ALLOWED = {
     'Assets/HPRProjectPreflight/Editor',
     'Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs',
     'Assets/HPRProjectPreflight/README.md',
+    'Assets/HPRProjectPreflight/LICENSE.md',
+    'Assets/HPRProjectPreflight/ThirdPartyNotices.md',
 }
 
 
@@ -90,7 +92,7 @@ def verify(package: Path, project: Path):
         if not target_meta.is_file() or target_meta.read_bytes()!=meta:
             errors.append('Meta bytes differ: '+path)
     if set(paths)!=ALLOWED:
-        errors.append('Archive path set differs from exactly eighteen approved assets: '+str(sorted(ALLOWED-set(paths))))
+        errors.append('Archive path set differs from exactly twenty approved assets: '+str(sorted(ALLOWED-set(paths))))
     return {'status':'PASS' if not errors else 'FAIL','issues':errors,
             'paths_verified':len(paths),
             'source_scripts_verified':sum(x.endswith('.cs') for x in paths),

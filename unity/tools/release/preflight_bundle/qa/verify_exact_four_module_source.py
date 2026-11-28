@@ -37,7 +37,7 @@ for tool,name in roots.items():
             assert item.stat().st_size<4*1024*1024
             rec['asset']=item.read_bytes()
         expected[guid]=rec
-assert len(expected)==18,(len(expected),'Expected precisely eighteen original first-party buyer asset paths')
+assert len(expected)==20,(len(expected),'Expected exactly twenty original first-party buyer asset paths')
 actual={}
 with tarfile.open(archive,'r:*') as opened:
     for item in opened:

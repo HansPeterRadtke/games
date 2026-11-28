@@ -34,7 +34,7 @@ def test_incomplete_or_uncertain_combined_report_never_looks_clean():
 
 def test_product_meta_guid_unique_and_stable():
     base=BUNDLE/'Assets/HPRProjectPreflight'
-    paths=[base,base/'Editor',base/'README.md',base/'Editor/HprProjectPreflightWindow.cs']
+    paths=[base,base/'Editor',base/'README.md',base/'LICENSE.md',base/'ThirdPartyNotices.md',base/'Editor/HprProjectPreflightWindow.cs']
     guids=[]
     for path in paths:
         meta=Path(str(path)+'.meta')
@@ -42,7 +42,21 @@ def test_product_meta_guid_unique_and_stable():
         m=re.search(r'(?m)^guid: ([0-9a-f]{32})$',meta.read_text())
         assert m is not None
         guids.append(m.group(1))
-    assert len(set(guids))==4
+    assert len(set(guids))==6
+
+
+def test_bundle_wide_private_rights_and_truthful_ai_provenance():
+    bundle=BUNDLE/'Assets/HPRProjectPreflight'
+    readme=(bundle/'README.md').read_text()
+    license=(bundle/'LICENSE.md').read_text()
+    notices=(bundle/'ThirdPartyNotices.md').read_text()
+    assert "three scanners' scope" in readme
+    for name in ('HPRInputReadiness','HPRAnimatorContract','HPRRenderReadiness','HPRProjectPreflight'):
+        assert name in license and name in notices
+    assert 'no commercial licence' in license.lower()
+    assert 'no external publication' in readme.lower()
+    assert 'AI-assisted development' in notices
+    assert 'No outside paid shader' in notices
 
 
 def test_exact_fixed_scope_exporter():

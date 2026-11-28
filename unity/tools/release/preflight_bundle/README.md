@@ -12,3 +12,12 @@ The exact private bundle archive exported by installed Unity 2022.3.22f1 contain
 
 ## Additional private Rendering Readiness module
 The current source bundle adds `Assets/HPRRenderReadiness` (saved shader references and prefab Renderer material-slot inspection), conservative REVIEW vs broken references, create-only out-of-project JSON and fail-closed combined status. This new bundle needs fresh real Unity author/consumer/native GUI tests in both advertised versions before replacing the historical three-module native archive. The original standalone HPR Render Readiness module is not independently authorized for a public paid listing.
+
+### Private release rights and package provenance
+
+The exact combined buyer archive includes `Assets/HPRProjectPreflight/LICENSE.md`
+and `ThirdPartyNotices.md` so the four-module evaluation scope, first-party
+source, AI-assisted development and explicit **no external publication** rights
+remain clear when the archive is imported. Internal native test receipts do
+not grant an Asset Store licence; current commercial buyer EULA/provider
+terms must be separately reviewed by the existing one shared seller.

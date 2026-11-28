@@ -50,7 +50,7 @@ def test_unity6_older_plain_guid_package_format():
         package,project=_fixture(temp,prefix='')
         result=guard.verify(package,project)
         assert result['status']=='PASS',result
-        assert result['paths_verified']==18 and result['source_scripts_verified']==4
+        assert result['paths_verified']==20 and result['source_scripts_verified']==4
 
 
 def test_unity2022_dot_prefixed_package_format():
@@ -76,6 +76,30 @@ def test_reject_tampered_buyer_file():
         result=guard.verify(package,project)
         assert result['status']=='FAIL'
         assert any('Asset bytes differ' in x for x in result['issues'])
+
+
+def test_reject_tampered_private_bundle_licence():
+    with TemporaryDirectory() as temp:
+        package, project = _fixture(temp)
+        licence = project/'Assets/HPRProjectPreflight/LICENSE.md'
+        assert licence.is_file()
+        licence.write_text('no rights metadata provided')
+        result = guard.verify(package, project)
+        assert result['status'] == 'FAIL'
+        assert any('Asset bytes differ: Assets/HPRProjectPreflight/LICENSE.md' in x
+                   for x in result['issues'])
+
+
+def test_reject_missing_private_bundle_provenance_metadata():
+    with TemporaryDirectory() as temp:
+        package, project = _fixture(temp)
+        meta = project/'Assets/HPRProjectPreflight/ThirdPartyNotices.md.meta'
+        assert meta.is_file()
+        meta.unlink()
+        result = guard.verify(package, project)
+        assert result['status'] == 'FAIL'
+        assert any('Meta bytes differ: Assets/HPRProjectPreflight/ThirdPartyNotices.md' in x
+                   for x in result['issues'])
 
 
 def test_reject_tampered_guid_metadata():
@@ -132,7 +156,7 @@ def test_exact_four_module_current_source_payload_verifier(tmp_path):
     assert check.returncode == 0,check.stderr
     result=json.loads(check.stdout)
     assert result['status'] == 'PASS'
-    assert result['source_asset_guid_count'] == 18
+    assert result['source_asset_guid_count'] == 20
     assert result['source_editor_scripts'] == 4
 
 
