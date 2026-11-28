@@ -61,6 +61,21 @@ class ManagedReferenceRiskAuditSource(unittest.TestCase):
                        'namespaceName','className','assemblyName','managedReferenceId'):
             self.assertIn(marker,text)
 
+    def test_private_domain_reload_disabled_playmode_qa_is_not_in_buyer_package(self):
+        qa = (PACKAGE / 'qa/HprManagedRiskFastPlaymodeAcceptance.cs').read_text()
+        for marker in ('#if UNITY_EDITOR && UNITY_6000_6_OR_NEWER',
+                       'EnterPlayModeOptions.DisableDomainReload',
+                       'EditorApplication.EnterPlaymode()',
+                       'EditorApplication.ExitPlaymode()',
+                       'PlayModeStateChange.EnteredPlayMode',
+                       'PlayModeStateChange.EnteredEditMode',
+                       'HPR_MANAGED_RISK_FAST_PLAYMODE_DOMAIN_RELOAD_DISABLED_PASS',
+                       'source_prefab_asset_and_manifest_sha256_unchanged=PASS',
+                       'read_only_missing_type_scan_in_both_states=PASS',
+                       'FileMode.CreateNew'):
+            self.assertIn(marker, qa)
+        self.assertFalse((ASSETS / 'Editor/HprManagedRiskFastPlaymodeAcceptance.cs').exists())
+
     def test_seller_documentation_safety_and_rights(self):
         for name in ('README.md','LICENSE.md','ThirdPartyNotices.md'):
             self.assertTrue((ASSETS/name).is_file())

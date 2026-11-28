@@ -13,3 +13,14 @@ versions, real screenshots and buyer-ready status must be separately verified
 in protected seller evidence before any claims or distribution. All rights
 remain private pending current approved commercial provider terms and a suitable
 buyer EULA.
+
+## Domain Reload–disabled fast Play Mode native QA
+
+The separate producer-only `qa/HprManagedRiskFastPlaymodeAcceptance.cs` checks
+true Unity six Editor Edit → Play → Edit transitions with Domain Reload
+disabled. It reads the same saved actual broken-type fixture in both states and
+verifies prefab, ScriptableObject and package manifest bytes remain intact; it
+restores the original Enter Play Mode options. It requires the isolated native
+buyer fixture and a unique create-only `HPR_MANAGED_RISK_PLAYMODE_RECEIPT`
+environment path and must never be exported in a buyer package. Actual Play
+Mode acceptance must be observed separately before claiming it passed.
