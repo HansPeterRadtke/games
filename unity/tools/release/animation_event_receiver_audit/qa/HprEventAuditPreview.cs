@@ -17,7 +17,7 @@ public static class HprEventAuditPreview
         if (monitoredWindow == null) { EditorApplication.update -= DetectRealButtonRescan; return; }
         var current = (HprEventAuditReport)ReportField.GetValue(monitoredWindow);
         if (current == null || current.scannedUtc == firstScanTime) return;
-        if (current.status != "FAIL" || current.failures != 3 || current.reviews != 2)
+        if (current.status != "FAIL" || current.failures != 3 || current.reviews != 5)
             throw new InvalidOperationException("Actual rescan button returned an incorrect native result");
         EditorApplication.update -= DetectRealButtonRescan;
         Debug.Log("HPR_ANIMATION_EVENT_REAL_BUTTON_RESCAN_PASS");
@@ -26,7 +26,7 @@ public static class HprEventAuditPreview
     public static void Open()
     {
         var report = HprEventReceiverScanner.Scan();
-        if (report.status != "FAIL" || report.failures != 3 || report.reviews != 2)
+        if (report.status != "FAIL" || report.failures != 3 || report.reviews != 5)
             throw new InvalidOperationException("Actual saved prefab fixture is missing or changed");
         var window = HprAnimationEventAuditWindow.Open();
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;

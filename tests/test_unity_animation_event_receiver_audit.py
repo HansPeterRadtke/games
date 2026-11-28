@@ -53,7 +53,12 @@ class AnimationEventAuditSourceContract(unittest.TestCase):
         self.assertIn('parameter.FullName == "UnityEngine.AnimationEventInfo"',text)
         self.assertIn('new Dictionary<float, string>()',text)
         self.assertIn('AssetDatabase.IsValidFolder(folder)',text)
+        self.assertIn('e.messageOptions == SendMessageOptions.DontRequireReceiver',text)
+        self.assertIn('state == "BAD_SIGNATURE"))',text)
+        self.assertIn('"OPTIONAL_RECEIVER_ABSENT"',text)
         self.assertIn('Scan folder (optional)',text)
+        self.assertIn('Animator.fireEvents',text)
+        self.assertIn('selected event payload',text)
 
     def test_real_native_qa_is_separate_and_explicit(self):
         qa = (TOOL/'qa/HprEventAuditNativeQa.cs').read_text()
@@ -84,15 +89,26 @@ class AnimationEventAuditSourceContract(unittest.TestCase):
         self.assertIn('HiddenOtherName',qa)
         self.assertIn('folderReport',qa)
         self.assertIn('non_assets_scope_rejected=PASS',qa)
+        self.assertIn('optional_missing_receiver_is_review_not_failure=PASS',qa)
+        self.assertIn('optional_empty_event_is_review_not_failure=PASS',qa)
+        self.assertIn('OptionalMissing',qa)
+        self.assertIn('OptionalEmpty',qa)
+        self.assertIn('OptionalBadSignature',qa)
+        self.assertIn('optional_bad_signature_is_review_not_failure=PASS',qa)
+        self.assertIn('saved_message_options_roundtrip=PASS',qa)
+        self.assertIn('savedEvents[0].messageOptions == SendMessageOptions.DontRequireReceiver',qa)
+        self.assertIn('requiredEvents[0].messageOptions == SendMessageOptions.RequireReceiver',qa)
+        self.assertIn('report.failures == 3 && report.reviews == 5',qa)
         self.assertNotIn("SAME_TIME_DUPLICATE_EVENT",qa)
-        self.assertIn("current.failures == 3 && current.reviews == 2",qa)
+        self.assertIn("current.failures == 3 && current.reviews == 5",qa)
 
     def test_private_rights_and_scope_disclosed(self):
         for name in ('README.md','LICENSE.md','ThirdPartyNotices.md'):
             self.assertTrue((ASSETS/name).is_file())
         readme=(ASSETS/'README.md').read_text()
         for term in ('NOT PUBLISHED','no runtime', 'legacy `Animation`',
-                     'scene-only', 'INCOMPLETE','duplicate', 'Asset Store'):
+                     'scene-only', 'INCOMPLETE','duplicate', 'Asset Store',
+                     'fireEvents', 'specific event payload'):
             self.assertIn(term.lower(),readme.lower())
 
 if __name__=='__main__': unittest.main()

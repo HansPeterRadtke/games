@@ -29,7 +29,7 @@ namespace HPR.AnimationEventAudit
         public string unityVersion;
         public string scannedUtc;
         public string scope = "Saved prefab Animator controllers, referenced clips and attached MonoBehaviour event receivers under Assets only.";
-        public string limitations = "Not a Player/runtime test. No scene-only animators, legacy Animation, runtime controllers, dynamic added receivers, external package prefabs, or unseen clips. Signature matching is conservative and cannot guarantee event delivery under blending or frame skipping.";
+        public string limitations = "Not a Player/runtime test. No scene-only animators, legacy Animation, runtime controllers, dynamic added receivers, external package prefabs, or unseen clips. It does not verify whether Animator.fireEvents disables dispatch or whether the selected event payload matches a particular method parameter. Signature matching is conservative and cannot guarantee event delivery under blending or frame skipping.";
         public int prefabsInspected, animatorsWithControllers, clipsInspected, animationEventsInspected;
         public List<HprEventFinding> findings = new List<HprEventFinding>();
         public int failures, reviews;
@@ -67,7 +67,7 @@ namespace HPR.AnimationEventAudit
             Type parameter = args[0].ParameterType;
             return parameter == typeof(int) || parameter == typeof(float) ||
                 parameter == typeof(string) || parameter == typeof(AnimationEvent) ||
-                // Unity 6.6 adds a non-allocating ref struct callback parameter.
+                // Recent Unity versions add a non-allocating ref struct callback parameter.
                 // Compare the actual loaded method type to preserve source
                 // compatibility with older Unity versions lacking the class.
                 parameter.FullName == "UnityEngine.AnimationEventInfo" ||
@@ -169,14 +169,29 @@ namespace HPR.AnimationEventAudit
                                 }
                                 string name = e.functionName ?? "";
                                 string state = ReceiverSignatureStatus(methods, name);
-                                if (state == "EMPTY")
+                                // Unity's SendMessageOptions.DontRequireReceiver means
+                                // absent callbacks intentionally produce no engine error.
+                                // Review the apparent mismatch; do NOT claim a broken
+                                // required receiver when the saved event opts out.
+                                bool optionalReceiver = e.messageOptions == SendMessageOptions.DontRequireReceiver;
+                                // A named but incompatible method is not a valid
+                                // receiver either. When Unity is explicitly told that
+                                // no receiver is required, none of these three cases
+                                // can justify a definite missing-receiver ERROR.
+                                if (optionalReceiver &&
+                                    (state == "EMPTY" || state == "MISSING" || state == "BAD_SIGNATURE"))
+                                    Add(report, "REVIEW", "OPTIONAL_RECEIVER_ABSENT", path, hierarchy, clipAssetPath,
+                                        clip.name, name, e.time, i,
+                                        "This saved event does not require a compatible callback (DontRequireReceiver). " +
+                                        "Unity will not report a missing receiver; confirm the optional behavior is intentional.");
+                                else if (state == "EMPTY")
                                     Add(report, "FAIL", "EMPTY_FUNCTION_NAME", path, hierarchy, clipAssetPath,
                                         clip.name, name, e.time, i,
-                                        "Animation Event has no function selected; this can cause a receiver warning.");
+                                        "Animation Event has no function selected and requires a receiver.");
                                 else if (state == "MISSING")
                                     Add(report, "FAIL", "NO_RECEIVER_METHOD", path, hierarchy, clipAssetPath,
                                         clip.name, name, e.time, i,
-                                        "No attached MonoBehaviour on this Animator GameObject declares the named function.");
+                                        "No attached MonoBehaviour on this Animator GameObject declares the required function.");
                                 else if (state == "BAD_SIGNATURE")
                                     Add(report, "FAIL", "INVALID_RECEIVER_SIGNATURE", path, hierarchy, clipAssetPath,
                                         clip.name, name, e.time, i,
