@@ -80,6 +80,37 @@ class AnimatorContractPackageIdentityTests(unittest.TestCase):
             self.assertEqual(verified['status'], 'FAIL', verified)
             self.assertTrue(any('Unexpected Unity package member' in msg for msg in verified['issues']))
 
+    def test_missing_packaged_file_payload_does_not_pass_as_folder(self):
+        with TemporaryDirectory() as tmp:
+            a, p = self.fixture(Path(tmp))
+            bad = Path(tmp) / 'missing-readme-payload.unitypackage'
+            with tarfile.open(a, 'r:gz') as src, tarfile.open(bad, 'w:gz') as out:
+                for member in src:
+                    if member.name == f'{3:032x}/asset':
+                        continue
+                    out.addfile(member, src.extractfile(member) if member.isfile() else None)
+            readme = p / 'Assets/HPRAnimatorContract/README.md'
+            readme.unlink()
+            readme.mkdir()
+            result = mod.check(bad, p)
+            self.assertEqual(result['status'], 'FAIL', result)
+            self.assertTrue(any('Missing packaged file payload' in x for x in result['issues']), result)
+
+    def test_folder_disguised_as_file_is_rejected_even_with_payload(self):
+        with TemporaryDirectory() as tmp:
+            a, p = self.fixture(Path(tmp))
+            bad = Path(tmp) / 'folder-with-file-payload.unitypackage'
+            with tarfile.open(a, 'r:gz') as src, tarfile.open(bad, 'w:gz') as out:
+                for member in src:
+                    out.addfile(member, src.extractfile(member) if member.isfile() else None)
+                payload = b'unexpected folder payload'
+                member = tarfile.TarInfo(f'{1:032x}/asset')
+                member.size = len(payload)
+                out.addfile(member, io.BytesIO(payload))
+            result = mod.check(bad, p)
+            self.assertEqual(result['status'], 'FAIL', result)
+            self.assertTrue(any('Expected product folder differs' in x for x in result['issues']), result)
+
     def test_changed_customer_asset_fails(self):
         with TemporaryDirectory() as tmp:
             a, p = self.fixture(Path(tmp), alter='file')

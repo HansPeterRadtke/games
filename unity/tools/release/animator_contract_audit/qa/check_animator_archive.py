@@ -79,9 +79,11 @@ def check(archive: Path, project: Path) -> dict:
             errors.append("Missing imported asset: " + decoded)
             continue
         payload = blobs.get(folder + "asset")
-        if payload is None:
-            if not path.is_dir():
-                errors.append("Expected folder not created: " + decoded)
+        if decoded in ("Assets/HPRAnimatorContract", "Assets/HPRAnimatorContract/Editor"):
+            if payload is not None or not path.is_dir():
+                errors.append("Expected product folder differs: " + decoded)
+        elif payload is None:
+            errors.append("Missing packaged file payload: " + decoded)
         elif not path.is_file() or path.read_bytes() != payload:
             errors.append("Imported asset payload differs: " + decoded)
         on_disk_meta = path.with_name(path.name + ".meta")
