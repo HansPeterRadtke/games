@@ -10,7 +10,7 @@ namespace UnityEngine
         public static implicit operator bool(Object v)=>v!=null;
     }
     public class Component:Object {}
-    public class MonoBehaviour:Component {}
+    public class MonoBehaviour:Component { public bool isActiveAndEnabled=true; }
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class SerializeField:Attribute {}
     [AttributeUsage(AttributeTargets.Class)]

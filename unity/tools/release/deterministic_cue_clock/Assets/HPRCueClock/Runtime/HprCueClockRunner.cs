@@ -87,7 +87,13 @@ namespace HPR.CueClock
         {
             if(clock!=null)
             {
-                status="Already ran or running; this component will not replay callbacks.";
+                status=clock.Uncertain?"UNCERTAIN: "+clock.Message:
+                    "Already ran or running; this component will not replay callbacks.";
+                return false;
+            }
+            if(!isActiveAndEnabled)
+            {
+                status="INCOMPLETE: activate the component before starting.";
                 return false;
             }
             if(!TrySnapshot(out var plan,out var callbacks,out string reason))
@@ -118,6 +124,9 @@ namespace HPR.CueClock
                 status=last.reason;
                 return last;
             }
+            // Unity's Update normally stops on disable, but callers can still
+            // invoke public methods directly. Fail closed before any callback.
+            if(!isActiveAndEnabled)clock.StopWithoutReplay();
             last=clock.Advance(deltaSeconds,cue=>
             {
                 // The pending cue IDs are copied at Begin; external changes to
@@ -126,6 +135,9 @@ namespace HPR.CueClock
                 // external listener mutation is not frozen or certified.
                 UnityEvent receiver=frozenCallbackRefs[cue.id];
                 receiver.Invoke();
+                // OnDisable normally requests this synchronously; also guard
+                // a component made inactive by the callback before another cue.
+                if(!this || !isActiveAndEnabled)clock.StopWithoutReplay();
             });
             status=last.status+": "+last.reason;
             // Repeated user code polling a failed run must NOT spam one
@@ -155,9 +167,11 @@ namespace HPR.CueClock
                 return;
             }
             clock.StopWithoutReplay();
-            status=clock.Uncertain?
-                "UNCERTAIN callback effect; some external operation may have happened. No replay.":
-                "Stopped without replay. Unattempted cues omitted.";
+            status=clock.Uncertain?"UNCERTAIN: "+clock.Message:clock.Message;
+        }
+        private void OnDisable()
+        {
+            if(clock!=null && clock.Running)StopWithoutReplay();
         }
         private void Start()
         {

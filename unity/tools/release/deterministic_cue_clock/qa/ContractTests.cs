@@ -136,6 +136,71 @@ public static class CoreContractTests
               last.attemptedCues[0].id=="last",
               "exact final-duration cue included before terminal completion");
     }
+    private static void CancellationBoundaries()
+    {
+        var source=new[]{new HprCueDefinition("first",1),
+                         new HprCueDefinition("second",2),
+                         new HprCueDefinition("third",3)};
+        var clock=Begin(source,5);
+        var seen=new List<string>();
+        var result=clock.Advance(5,c=>{
+            seen.Add(c.id);
+            clock.StopWithoutReplay();
+        });
+        Check(result.status=="STOPPED" && !clock.Running &&
+              result.attemptedThisStep==1 && clock.Remaining==2 &&
+              seen.SequenceEqual(new[]{"first"}) && clock.ElapsedSeconds==1,
+              "callback stop must prevent later due cues in SAME catch-up frame");
+        Check(!clock.Resume() && clock.Advance(5,c=>seen.Add(c.id)).attemptedThisStep==0,
+              "cancelled run cannot resume or replay");
+        clock=Begin(source,5);
+        var failed=clock.Advance(5,c=>{
+            clock.StopWithoutReplay();
+            throw new InvalidOperationException("effect may have happened");
+        });
+        Check(failed.status=="UNCERTAIN" && clock.Uncertain && !clock.Running &&
+              clock.ElapsedSeconds==1 && clock.Remaining==2,
+              "callback exception outranks cancellation and records attempted cue time");
+        clock.StopWithoutReplay();
+        Check(clock.Advance(1,c=>{}).status=="UNCERTAIN",
+              "subsequent polling must preserve uncertainty");
+        clock=Begin(source,5);
+        var immutable=clock.Advance(1,c=>{c.id="forged";c.atSeconds=99;c.sourceIndex=-1;});
+        Check(immutable.attemptedCues.Count==1 && immutable.attemptedCues[0].id=="first" &&
+              immutable.attemptedCues[0].atSeconds==1 && immutable.attemptedCues[0].sourceIndex==0,
+              "mutable listener payload cannot corrupt attempted-cue evidence");
+        clock=Begin(source,5);
+        var done=clock.Advance(5,c=>{});
+        string message=clock.Message;
+        clock.StopWithoutReplay();
+        Check(done.status=="COMPLETE" && clock.Message==message,
+              "stop after completion must not overwrite genuine completion");
+    }
+    private static void RandomizedStopBoundaries()
+    {
+        var random=new Random(271209);
+        for(int n=0;n<120;n++)
+        {
+            int count=random.Next(2,256);
+            var plan=Enumerable.Range(0,count)
+                .Select(i=>new HprCueDefinition("cue_"+i,random.Next(0,21)/4f))
+                .ToArray();
+            var ordered=plan.OrderBy(x=>x.atSeconds).ThenBy(x=>x.id,StringComparer.Ordinal).ToArray();
+            int limit=random.Next(1,count);
+            var clock=Begin(plan,5);
+            var seen=new List<string>();
+            var report=clock.Advance(5,c=>{
+                seen.Add(c.id);
+                if(seen.Count==limit)clock.StopWithoutReplay();
+            });
+            Check(report.status=="STOPPED" && report.attemptedTotal==limit &&
+                  clock.Remaining==count-limit && seen.SequenceEqual(ordered.Take(limit).Select(x=>x.id)) &&
+                  report.elapsedSeconds==ordered[limit-1].atSeconds,
+                  "randomized cancellation fences exact prefix even at tied timestamps");
+            Check(clock.Advance(0,c=>seen.Add(c.id)).attemptedThisStep==0 && seen.Count==limit,
+                  "cancelled random plan cannot deliver a tied or later cue");
+        }
+    }
     private static void InvalidPlans()
     {
         Reject(null,10,"null cues");
@@ -206,7 +271,7 @@ public static class CoreContractTests
     }
     public static void Main()
     {
-        FixedScenarios();InvalidPlans();RandomizedCatchup();
+        FixedScenarios();CancellationBoundaries();RandomizedStopBoundaries();InvalidPlans();RandomizedCatchup();
         Console.WriteLine("ORIGINAL_PRIVATE_DETERMINISTIC_CUE_CLOCK_CSHARP_QA_PASS assertions="+checks);
         Console.WriteLine("AT_MOST_ONCE_LOCAL_ATTEMPT_NOT_NETWORK_EFFECT_OR_ANIMATOR_TIMELINE_CORRECTNESS");
     }

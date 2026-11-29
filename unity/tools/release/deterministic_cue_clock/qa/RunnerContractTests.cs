@@ -128,7 +128,7 @@ public static class RunnerContractTests
               UnityEngine.Debug.Errors[0].Contains("No automatic retry"),
               "runtime reports uncertain side effect to Editor log without pretending success");
         Check(runner.Advance(3).attemptedThisStep==0&&
-              !runner.TryBegin()&&effects==1&&
+              !runner.TryBegin()&&runner.Status.StartsWith("UNCERTAIN")&&effects==1&&
               UnityEngine.Debug.Errors.Count==1,
               "UNCERTAIN side effect can't be replayed or repeatedly logged by accidental update");
         runner.StopWithoutReplay();
@@ -136,9 +136,46 @@ public static class RunnerContractTests
               UnityEngine.Debug.Errors.Count==1 && effects==1,
               "explicit stop after possible callback effect preserves UNCERTAIN diagnostics");
     }
+    private static void DisableAndStop()
+    {
+        int effects=0;
+        HprCueClockRunner runner=null;
+        runner=Fixture(new List<HprUnityCue>{
+            Cue("stop",1,()=>{effects++;runner.StopWithoutReplay();}),
+            Cue("later",2,()=>effects+=10)});
+        Check(runner.TryBegin(),"explicit callback cancellation source begins");
+        var stopped=runner.Advance(5);
+        Check(stopped.status=="STOPPED" && effects==1 &&
+              stopped.attemptedTotal==1 && !runner.Running,
+              "stop invoked by UnityEvent must fence subsequent cues");
+        Check(runner.Advance(5).attemptedThisStep==0 && effects==1,
+              "stopped callback batch cannot replay");
+        effects=0;
+        runner=Fixture(new List<HprUnityCue>{
+            Cue("disable",1,()=>{effects++;runner.isActiveAndEnabled=false;
+                typeof(HprCueClockRunner).GetMethod("OnDisable",
+                    BindingFlags.Instance|BindingFlags.NonPublic).Invoke(runner,null);}),
+            Cue("later",2,()=>effects+=10)});
+        Check(runner.TryBegin(),"active component starts");
+        stopped=runner.Advance(5);
+        Check(stopped.status=="STOPPED" && effects==1 && !runner.Running,
+              "synchronous OnDisable within event cancels remaining catch-up callbacks");
+        runner.isActiveAndEnabled=true;
+        Check(!runner.TryBegin() && runner.Advance(5).attemptedThisStep==0 && effects==1,
+              "reenabling component cannot implicitly replay a cancelled run");
+        runner=Fixture(new List<HprUnityCue>{Cue("unsafe",0,()=>effects+=100)});
+        runner.isActiveAndEnabled=false;
+        Check(!runner.TryBegin() && runner.Advance(5).attemptedThisStep==0 && effects==1,
+              "inactive runner cannot begin or explicitly dispatch");
+        runner.isActiveAndEnabled=true;
+        Check(runner.TryBegin(),"first explicit begin after pre-start disabled state");
+        runner.isActiveAndEnabled=false;
+        Check(runner.Advance(5).attemptedThisStep==0 && effects==1 && !runner.Running,
+              "manual Advance on inactive runner cannot dispatch even before OnDisable");
+    }
     public static void Main()
     {
-        Normal();InvalidSourceAndPauses();Uncertain();
+        Normal();InvalidSourceAndPauses();Uncertain();DisableAndStop();
         Console.WriteLine("ORIGINAL_PRIVATE_CUE_RUNNER_SIMULATED_UNITYEVENT_BEHAVIOR_PASS assertions="+checks);
         Console.WriteLine("SIMULATED_UNITYEVENTS_NOT_NATIVE_UNITY_PLAYMODE_OR_REAL_BUYER");
     }

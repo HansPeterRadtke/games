@@ -72,6 +72,24 @@ public static class InspectorContractTests
         inspector.OnInspectorGUI();
         Check(effects.Count==before,
               "Inspector repaint never replays already committed callback side effects");
+        // Editing the source list while a run is live must not hide a previously
+        // attempted callback's uncertainty behind an invalid source warning.
+        var uncertain=new HprCueClockRunner();
+        var cue=new HprUnityCue{id="throws",atSeconds=0};
+        cue.onDue.AddListener(()=>throw new InvalidOperationException("possible state change"));
+        var plan=new List<HprUnityCue>{cue};
+        Set(uncertain,"cues",plan);
+        Set(uncertain,"durationSeconds",1f);
+        Check(uncertain.TryBegin() && uncertain.Advance(0).status=="UNCERTAIN",
+              "source setup with actual attempted event failure");
+        plan.Clear();
+        inspector=new HprCueClockInspector{target=uncertain};
+        EditorGUILayout.Clear();
+        inspector.OnInspectorGUI();
+        Check(EditorGUILayout.Boxes.Any(x=>x.Contains("INCOMPLETE source plan")) &&
+              EditorGUILayout.Boxes.Any(x=>x.Contains("UNCERTAIN")) &&
+              EditorGUILayout.Labels.Any(x=>x.Contains("Last result: UNCERTAIN")),
+              "invalid edited list must not conceal prior callback uncertainty");
         Console.WriteLine("ORIGINAL_PRIVATE_DETERMINISTIC_CUE_INSPECTOR_SYNTHETIC_GUI_QA_PASS assertions="+checks);
         Console.WriteLine("NO_NATIVE_UNITY_EDITOR_GUI_SCREENSHOT_OR_REAL_BUYER_INSTALL");
     }

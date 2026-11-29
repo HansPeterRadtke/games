@@ -41,7 +41,7 @@ namespace HPR.CueClock
             "Explicit caller-controlled gameplay wall-clock time, not Animator state normalized time, " +
             "Timeline binding, presentation frame visibility, physics, networking, durable storage, " +
             "cross-session exactly-once effects or automatic replay. All missed elapsed-time cues " +
-            "are attempted in deterministic order in ONE catch-up frame when possible. UnityEvent " +
+            "are attempted in deterministic order in ONE catch-up frame unless stopped at a callback boundary. UnityEvent " +
             "callbacks may have external side effects and may throw after partial effects: those " +
             "are UNCERTAIN and are never retried automatically.";
     }
@@ -65,6 +65,7 @@ namespace HPR.CueClock
         private bool paused;
         private bool uncertain;
         private bool dispatching;
+        private bool stopRequested;
         private int attempted;
         private string message="Not started.";
 
@@ -156,6 +157,7 @@ namespace HPR.CueClock
             paused=false;
             uncertain=false;
             dispatching=false;
+            stopRequested=false;
             started=true;
             message="Started with explicit source clock; zero-time cues require Advance(0).";
             return true;
@@ -172,16 +174,18 @@ namespace HPR.CueClock
         }
         public void StopWithoutReplay()
         {
+            if(!running)return;
             if(dispatching)
             {
-                // Callback mutation may attempt to stop itself. Refuse to
-                // mutate outer delivery iteration; no nested side effects.
+                // A callback may end its own sequence. Defer mutation until
+                // the current invocation returns, but never start another cue.
+                stopRequested=true;
+                message="Stop requested; current callback may finish. Remaining cues will be omitted.";
                 return;
             }
             running=false;
             paused=false;
-            if(started && !uncertain)
-                message="Stopped without replay. Unattempted cues remain omitted.";
+            message="Stopped without replay. Unattempted cues remain omitted.";
         }
         private HprCueClockReport Snapshot(string status,string reason,
             List<HprCueFire> due)
@@ -204,9 +208,9 @@ namespace HPR.CueClock
         {
             var due=new List<HprCueFire>();
             if(!running || dispatching)
-                return Snapshot("INCOMPLETE",
+                return Snapshot(uncertain?"UNCERTAIN":"INCOMPLETE",
                     dispatching?"Recursive callback dispatch is forbidden.":
-                    uncertain?"Prior callback outcome UNCERTAIN; no replay.":
+                    uncertain?message:
                     "Clock not active; explicit new instance required.",due);
             if(paused)
                 return Snapshot("PAUSED","Clock intentionally paused.",due);
@@ -237,15 +241,27 @@ namespace HPR.CueClock
                     // must never cause an implicit second invocation.
                     due.Add(fired);
                     attempted++;
-                    try{callback(fired);}
+                    // Keep the report independent from mutable callback input.
+                    // Only this source entry determines the recorded progress.
+                    elapsed=Math.Max(elapsed,(double)entry.time);
+                    try{callback(new HprCueFire{
+                        id=entry.id,atSeconds=entry.time,sourceIndex=entry.index});}
                     catch(Exception e)
                     {
                         uncertain=true;
                         running=false;
+                        paused=false;
                         message="Callback "+entry.id+
                             " threw "+e.GetType().Name+
                             "; external side effects uncertain; no automatic retry.";
                         return Snapshot("UNCERTAIN",message,due);
+                    }
+                    if(stopRequested)
+                    {
+                        running=false;
+                        paused=false;
+                        message="Stopped at callback boundary. Remaining cues omitted without replay.";
+                        return Snapshot("STOPPED",message,due);
                     }
                 }
                 elapsed=next;

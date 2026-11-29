@@ -19,18 +19,18 @@ namespace HPR.CueClock
             EditorGUILayout.LabelField("DETERMINISTIC CUE CLOCK",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Explicit game-clock callbacks only; NOT synchronized to Animator, Timeline or a rendered animation. Large time jumps CATCH UP all due cues in one frame; this does NOT make earlier visuals appear. Each cue callback is ATTEMPTED at most once per run; thrown callbacks may have unknown external effects and are NEVER retried automatically. No network, persistence or cross-session guarantee.",
+                "Explicit game-clock callbacks only; NOT synchronized to Animator, Timeline or a rendered animation. Large time jumps CATCH UP due cues in one frame unless stopped. Disabling this component ends the active run. Catch-up does NOT make earlier visuals appear. Each cue callback is ATTEMPTED at most once per run; thrown callbacks may have unknown external effects and are NEVER retried automatically. No network, persistence or cross-session guarantee.",
                 MessageType.Warning);
             var source=(HprCueClockRunner)target;
             if(!source.ValidateSourceWithoutEffects(out string reason))
             {
                 EditorGUILayout.HelpBox("INCOMPLETE source plan: "+reason,
                     MessageType.Error);
-                return;
             }
-            EditorGUILayout.HelpBox(
-                "Source plan validated. Preview is read-only and does not start, dispatch or preview any UnityEvent side effects.",
-                MessageType.Info);
+            else
+                EditorGUILayout.HelpBox(
+                    "Source plan validated. Preview is read-only and does not start, dispatch or preview any UnityEvent side effects.",
+                    MessageType.Info);
             // To preserve source purity and avoid reflection accessing
             // gameplay callbacks, the actual run details are only displayed
             // through the public read-only report after explicit TryBegin.

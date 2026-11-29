@@ -61,10 +61,10 @@ def test_actual_core_has_single_use_deterministic_catchup_and_uncertainty():
                    "TryBegin(","TryBuild(","HashSet<string>",
                    "string.CompareOrdinal","plan.Sort","cursor++",
                    "due.Add(fired);","attempted++;",
-                   "callback(fired)","catch(Exception",
+                   "callback(new HprCueFire","catch(Exception",
                    "uncertain=true","UNCERTAIN","!running || dispatching",
                    "elapsed+(double)deltaSeconds","Math.Min",
-                   "PAUSED","COMPLETE","at most once"):
+                   "PAUSED","COMPLETE","STOPPED","stopRequested","at most once"):
         assert phrase.lower() in source.lower(),phrase
     for forbidden in ("UnityEngine","UnityEditor","Animator.","AnimationClip",
                       "AssetDatabase","File.Write","UnityWebRequest",
@@ -72,9 +72,9 @@ def test_actual_core_has_single_use_deterministic_catchup_and_uncertainty():
         assert forbidden not in source,forbidden
     # A failed callback attempt must be counted BEFORE invocation, never
     # counted after success only (an exception may follow a real effect).
-    assert source.index("cursor++")<source.index("callback(fired)")
-    assert source.index("attempted++;")<source.index("callback(fired)")
-    assert source.index("uncertain=true")>source.index("callback(fired)")
+    assert source.index("cursor++")<source.index("callback(new HprCueFire")
+    assert source.index("attempted++;")<source.index("callback(new HprCueFire")
+    assert source.index("uncertain=true")>source.index("callback(new HprCueFire")
 
 
 def test_runner_serialized_no_automatic_replay_or_animator_mutation():
@@ -84,7 +84,7 @@ def test_runner_serialized_no_automatic_replay_or_animator_mutation():
                    "ValidateSourceWithoutEffects","TrySnapshot",
                    "frozenCallbackRefs","clock.Advance",
                    "receiver.Invoke()","uncertainCallbackEffect",
-                   "Debug.LogError","StopWithoutReplay","uncertainLogged",
+                   "Debug.LogError","StopWithoutReplay","uncertainLogged","OnDisable","isActiveAndEnabled",
                    "Time.deltaTime",
                    "clock!=null","Already ran or running"):
         assert phrase in source,phrase
