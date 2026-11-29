@@ -47,8 +47,9 @@ public static class ContractTests
           "--- !u!1 &100\nGameObject:\n  m_Name: Original Base\n"+
           "  m_CorrespondingSourceObject: {fileID: 0}\n";
     static PrefabSourceReport Scan(string project,Func<string,string> external=null,
-        Func<int,bool> cancel=null) =>
-        PrefabSourceScanner.Scan(Path.Combine(project,"Assets"),external,cancel);
+        Func<int,bool> cancel=null,string scope="Assets") =>
+        PrefabSourceScanner.Scan(Path.Combine(project,"Assets"),external,cancel,
+            "source-only",scope);
     static string Hash(string file)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
     static PrefabSourceNode Node(PrefabSourceReport r,string path)=>r.nodes.Single(n=>n.prefab==path);
 
@@ -184,6 +185,43 @@ public static class ContractTests
             Expect(Scan(project).status=="INCOMPLETE",
                 "oversized source cannot silently bypass the safety size limits");
             Put(project,"Broken.prefab",Prefab(A,0));
+
+            // A narrow folder is valuable on large projects, but must not
+            // quietly omit parent variants outside the selected scope.
+            var scoped=NewProject();
+            try
+            {
+                string guid = new string('6',32);
+                Put(scoped,"Sections/One/Base.prefab",Normal());
+                Meta(scoped,"Sections/One/Base.prefab",guid);
+                Put(scoped,"Sections/One/Nested.prefab",Prefab(guid,900000000000001L));
+                Meta(scoped,"Sections/One/Nested.prefab",new string('7',32));
+                Put(scoped,"Other/Unrelated.prefab",Normal());
+                Meta(scoped,"Other/Unrelated.prefab",new string('8',32));
+                var narrow=Scan(scoped,scope:"Assets/Sections/One");
+                Expect(narrow.status=="CLEAR_WITH_LIMITS" && narrow.prefabFilesVisited==2 &&
+                    narrow.edgesValidated==1 && narrow.selectedAssetsFolder=="Assets/Sections/One",
+                    "selected folder scans only nested local prefab chain without unrelated file");
+                Expect(Scan(scoped,scope:"Packages/Other").status=="INCOMPLETE" &&
+                    Scan(scoped,scope:"Assets/../Other").status=="INCOMPLETE" &&
+                    Scan(scoped,scope:"Assets/NoSuchFolder").status=="INCOMPLETE",
+                    "invalid or missing selected Assets scopes cannot certify safely");
+                Put(scoped,"Sections/One/Outside.prefab",Prefab(new string('8',32)));
+                Meta(scoped,"Sections/One/Outside.prefab",new string('9',32));
+                var cross=Scan(scoped,scope:"Assets/Sections/One");
+                Expect(cross.status=="INCOMPLETE" &&
+                    cross.findings.Any(x=>x.kind=="SOURCE_NOT_SCANNED"),
+                    "source links outside selected Assets folder are explicitly incomplete");
+                var symlink=Path.Combine(scoped,"Assets","ExternalShortcut");
+                Directory.CreateSymbolicLink(symlink,Path.Combine(scoped,"Assets","Sections"));
+                Expect(Scan(scoped,scope:"Assets/ExternalShortcut/One").status=="INCOMPLETE",
+                    "symlinked selected directory cannot bypass root safety");
+                Directory.Delete(symlink);
+                Put(scoped,"Empty/placeholder.txt","nothing to inspect");
+                Expect(Scan(scoped,scope:"Assets/Empty").status=="REVIEW_REQUIRED",
+                    "empty selected scope is not considered source-clear");
+            }
+            finally {Directory.Delete(scoped,recursive:true);}
 
             // Native Editor GUI is not run: only test its read-only rendering
             // against private simulated Unity API controls.

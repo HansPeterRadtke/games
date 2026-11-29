@@ -46,6 +46,7 @@ namespace HPR.PrefabSourceChain
         public string unityVersion;
         public string scope = "ForceText YAML PrefabInstance m_SourcePrefab references under Assets";
         public string status = "NOT_RUN";
+        public string selectedAssetsFolder = "Assets";
         public string limitations = "Read-only Unity YAML source-path and meta GUID preflight only. No Unity importer, GameObject state, overrides, scripts, FBX subasset, binary serialization, package contents, runtime scene, pipeline, Player or UI acceptance. Some source GUIDs resolve only through Unity; an unresolved link is REVIEW, not proof of corruption.";
         public bool incomplete;
         public int filesystemEntriesVisited;
@@ -218,7 +219,7 @@ namespace HPR.PrefabSourceChain
             {
                 report.incomplete = true;
                 Review(report, path, instance.line, instance.guid,
-                    "SOURCE_NOT_SCANNED", "A referenced prefab exists but its source was not fully inspected.");
+                    "SOURCE_NOT_SCANNED", "A referenced prefab exists outside the selected scan scope or was not fully inspected; widen the Assets folder for a complete source chain.");
                 return;
             }
             if (graph[path].Add(target))
@@ -298,11 +299,13 @@ namespace HPR.PrefabSourceChain
         public static PrefabSourceReport Scan(string assetsRoot,
             Func<string,string> externalGuidResolver = null,
             Func<int,bool> cancelAtPrefab = null,
-            string unityVersion = "source-only")
+            string unityVersion = "source-only",
+            string selectedAssetsFolder = "Assets")
         {
             var result=new PrefabSourceReport {
                 unityVersion=unityVersion,
-                scannedUtc=DateTimeOffset.UtcNow.ToString("O")
+                scannedUtc=DateTimeOffset.UtcNow.ToString("O"),
+                selectedAssetsFolder=selectedAssetsFolder
             };
             try
             {
@@ -311,6 +314,21 @@ namespace HPR.PrefabSourceChain
                 string root=Path.GetFullPath(assetsRoot).TrimEnd(Path.DirectorySeparatorChar);
                 if (Path.GetFileName(root) != "Assets" || LinkedOrMissingAncestor(root))
                     throw new IOException("Expected an ordinary, unlinked Assets root.");
+                // Narrow a very large project without pretending all source
+                // parents are present. Read global .meta identity but only
+                // scan prefabs in the selected Assets subfolder.
+                if (string.IsNullOrWhiteSpace(selectedAssetsFolder) ||
+                    (selectedAssetsFolder != "Assets" &&
+                     !selectedAssetsFolder.StartsWith("Assets/", StringComparison.Ordinal)) ||
+                    selectedAssetsFolder.Contains("..") ||
+                    selectedAssetsFolder.IndexOf('\\') >= 0)
+                    throw new IOException("Select an Assets folder without traversal or alternate path separators.");
+                string selected = selectedAssetsFolder == "Assets" ? root :
+                    Path.GetFullPath(Path.Combine(root,
+                        selectedAssetsFolder.Substring(7).Replace('/', Path.DirectorySeparatorChar)));
+                if (!Inside(root, selected) || !Directory.Exists(selected) ||
+                    LinkedOrMissingAncestor(selected))
+                    throw new IOException("The selected Assets folder is missing or linked.");
                 var dirs=new Stack<string>();dirs.Push(root);
                 var prefabFiles=new List<string>();
                 var metas=new List<string>();
@@ -330,7 +348,8 @@ namespace HPR.PrefabSourceChain
                             continue;
                         }
                         if ((attr & FileAttributes.Directory)!=0) dirs.Push(entry);
-                        else if (entry.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase))
+                        else if (entry.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase) &&
+                                 Inside(selected, Path.GetFullPath(entry)))
                         {
                             prefabFiles.Add(entry);
                             if (prefabFiles.Count>MaximumPrefabFiles)result.incomplete=true;

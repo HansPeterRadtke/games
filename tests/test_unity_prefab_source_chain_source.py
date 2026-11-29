@@ -49,6 +49,7 @@ def test_conservative_serialized_prefab_source_scanner_limits_and_categories():
         'MaximumInstances','MaximumLines','MaximumFindings',
         'MaximumTraversalSteps','MaximumPrefabBytes','MaximumTotalPrefabBytes',
         'MaximumMetaBytes','ReadMetaGuid','File.ReadLines','long.TryParse',
+        'selectedAssetsFolder','SOURCE_NOT_SCANNED',
         '100100000','Source = new Regex','m_SourcePrefab:',
         'FileAttributes.ReparsePoint','DUPLICATE_META_GUID','PREFAB_META_MISSING_REVIEW',
         'UNRESOLVED_SOURCE_GUID_REVIEW','IMPORTED_SOURCE_ASSET_REVIEW',
@@ -73,7 +74,8 @@ def test_editor_window_does_not_modify_customer_files_or_overwrite_reports():
         'RequireOrdinaryFolder','FileAttributes.ReparsePoint',
         'EditorUtility.ClearProgressBar','GroupBy(f=>f.prefab',
         'Select source:','PrefabSourceScanner.Scan(',
-        'Take(MaxVisible)','SaveFilePanel'
+        'Take(MaxVisible)','SaveFilePanel', 'Optional Assets folder',
+        'AssetDatabase.GetAssetPath(selectedFolder)'
     ):
         assert marker in s,marker
     for banned in ('FileMode.Create,','Directory.Delete(', 'AssetDatabase.SaveAssets(',

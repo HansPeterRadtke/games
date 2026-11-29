@@ -12,6 +12,7 @@ namespace HPR.PrefabSourceChain
     public sealed class PrefabSourceChainWindow : EditorWindow
     {
         private PrefabSourceReport report;
+        private DefaultAsset selectedFolder;
         private Vector2 scroll;
         private bool showGraph = true;
         private bool showWarnings = true;
@@ -63,7 +64,8 @@ namespace HPR.PrefabSourceChain
                     visited=>EditorUtility.DisplayCancelableProgressBar(
                         "HPR Prefab Source Chain", "Inspecting serialized prefab "+visited,
                         (float)visited/Math.Max(1,PrefabSourceScanner.MaximumPrefabFiles)),
-                    Application.unityVersion);
+                    Application.unityVersion,
+                    selectedFolder == null ? "Assets" : AssetDatabase.GetAssetPath(selectedFolder));
                 statusText="Scan result: "+report.status;
             }
             catch(Exception e)
@@ -82,6 +84,8 @@ namespace HPR.PrefabSourceChain
             EditorGUILayout.HelpBox(
                 "Read-only YAML source GUID and nested/variant prefab dependency check. Works on text without loading prefabs, but cannot certify the Unity importer, Player, scripts, imported FBX or asset state.",
                 MessageType.Info);
+            selectedFolder = (DefaultAsset)EditorGUILayout.ObjectField(
+                "Optional Assets folder", selectedFolder, typeof(DefaultAsset), false);
             if(GUILayout.Button("Scan saved prefab YAML sources",GUILayout.Height(32)))
                 ScanNow();
             if(report==null) {EditorGUILayout.HelpBox(statusText,MessageType.None);return;}
