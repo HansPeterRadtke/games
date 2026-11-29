@@ -9,9 +9,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(CandidateSource)" />
+    <Compile Include="$(CandidateNativeQA)" Condition="'$(CandidateNativeQA)' != ''" />
+    <Compile Include="$(CandidateSample)" Condition="'$(CandidateSample)' != ''" />
     <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(UnityModules)/UnityEngine.PhysicsModule.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

@@ -82,8 +82,26 @@ def test_private_dual_unity_assembly_compile_contract_is_source_only():
     for version in ('2022.3.22f1', '6000.6.8f1'):
         assert version in runner
     for assembly in ('UnityEditor.CoreModule', 'UnityEngine.CoreModule',
-                     'UnityEngine.IMGUIModule', 'UnityEngine.JSONSerializeModule'):
+                     'UnityEngine.IMGUIModule', 'UnityEngine.JSONSerializeModule',
+                     'UnityEngine.PhysicsModule'):
         assert assembly in project
     assert 'NOT_A_NATIVE_UNITY_EDITOR_RUN_OR_BUYER_ACCEPTANCE' in runner
     assert 'dotnet build' in runner
     assert 'Unity -batchmode' not in runner
+
+
+def test_private_future_native_fixture_covers_real_saved_prefab_variants():
+    native = (PRODUCT / 'qa/HprPrefabOverrideRiskNativeQa.cs').read_text()
+    sample = (PRODUCT / 'qa/HprOverrideQaBehaviour.cs').read_text()
+    guide = (PRODUCT / 'qa/README.md').read_text()
+    for term in ('StructuralPath', 'SaveAsPrefabAsset', 'RecordPrefabInstancePropertyModifications',
+                 'report.addedComponents', 'report.removedComponents',
+                 'report.addedGameObjects', 'report.removedGameObjects',
+                 'report.indexedCollectionOverrides', 'ORIGINAL_PREFAB_BYTES_UNCHANGED'):
+        assert term in native, term
+    assert 'HprOverrideQaBehaviour : MonoBehaviour' in sample
+    assert 'speedMultipliers' in sample
+    assert 'to `Assets/' in guide and 'Assets/Editor/' in guide
+    assert 'UNEXECUTED' in native
+    assert not (VENDOR / 'Editor/HprPrefabOverrideRiskNativeQa.cs').exists()
+    assert not (VENDOR / 'HprOverrideQaBehaviour.cs').exists()

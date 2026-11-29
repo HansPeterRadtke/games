@@ -11,13 +11,13 @@ versions=(2022.3.22f1 6000.6.8f1)
 for version in "${versions[@]}"; do
     modules="${UNITY_INSTALL_ROOT:-/data/apps/Unity/Hub/Editor}/$version/Editor/Data/Managed/UnityEngine"
     test -s "$modules/UnityEditor.CoreModule.dll" || { echo "UNAVAILABLE_EDITOR_ASSEMBLIES $version" >&2;exit 4; }
-    for m in UnityEngine.CoreModule UnityEngine.IMGUIModule UnityEngine.JSONSerializeModule; do
+    for m in UnityEngine.CoreModule UnityEngine.IMGUIModule UnityEngine.JSONSerializeModule UnityEngine.PhysicsModule; do
         test -s "$modules/$m.dll" || { echo "UNAVAILABLE_MODULE $m $version" >&2;exit 4; }
     done
     echo "INSTALLED_EDITOR_API_COMPILE_VERSION=$version"
     DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
     DOTNET_CLI_HOME="$scratch" dotnet build "$root/CompileAgainstInstalledEditor.csproj" \
-      -p:CandidateSource="$source" -p:UnityModules="$modules" \
+      -p:CandidateSource="$source" -p:CandidateNativeQA="$root/HprPrefabOverrideRiskNativeQa.cs"       -p:CandidateSample="$root/HprOverrideQaBehaviour.cs" -p:UnityModules="$modules" \
       -p:BaseIntermediateOutputPath="$scratch/obj-$version/" \
       -p:OutputPath="$scratch/bin-$version/" --verbosity quiet
     test -s "$scratch/bin-$version/CompileAgainstInstalledEditor.dll"
