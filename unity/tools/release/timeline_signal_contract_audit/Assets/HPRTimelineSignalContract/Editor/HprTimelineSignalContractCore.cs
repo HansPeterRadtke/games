@@ -1,0 +1,166 @@
+// Copyright (c) Multiverse. Original PRIVATE first-party source-only Unity Editor tool.
+// Pure C# contract classification; absent scene/runtime wiring is always REVIEW, not proven error.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace HPR.TimelineSignalContract
+{
+    [Serializable]
+    public sealed class SignalObservation
+    {
+        public string prefabPath;
+        public string directorPath;
+        public string signalId;
+        public string signalName;
+        public bool missingSignalAsset;
+        public int persistentReceivers;
+        public int persistentReactionEvents;
+        public int persistentCallbacks;
+        public bool anyReceiverInPrefab;
+    }
+    [Serializable]
+    public sealed class SignalContractFinding
+    {
+        public string prefabPath;
+        public string directorPath;
+        public string signalName;
+        public string rule;
+        public string detail;
+        public string confidence = "REVIEW";
+    }
+    [Serializable]
+    public sealed class SignalContractReport
+    {
+        public string schema = "HPR_TIMELINE_SIGNAL_CONTRACT_V1";
+        public string status = "INCOMPLETE";
+        public string reason = "Not scanned.";
+        public int prefabsInspected;
+        public int directorsInspected;
+        public int emittersInspected;
+        public int sourceObservations;
+        public int issueCount;
+        public bool coverageComplete;
+        public List<SignalContractFinding> findings = new List<SignalContractFinding>();
+        public string limitations = "Saved prefab Timeline SignalEmitter and same-prefab candidate SignalReceiver source only. Missing reactions and callbacks may be intentionally bound in scenes or at runtime; Editor/playback performance, Timeline graph lifetime, build/runtime bindings and dynamically loaded Addressables are NOT tested. A missing signal does not prove the event will fail. No assets are repaired or modified.";
+    }
+    public static class HprTimelineSignalContractCore
+    {
+        public const int MaxPrefabs=1500;
+        public const int MaxDirectors=10000;
+        public const int MaxEmitters=25000;
+        public const int MaxFindings=2000;
+        public const int MaxName=256;
+
+        private static bool ValidId(string value)
+        {
+            if(string.IsNullOrEmpty(value) || value.Length>MaxName)return false;
+            foreach(char c in value)
+                if(char.IsControl(c))return false;
+            return true;
+        }
+        public static SignalContractReport Analyze(
+            IList<SignalObservation> observations,
+            int prefabs,int directors,int emitters,
+            bool complete)
+        {
+            var report=new SignalContractReport{
+                prefabsInspected=prefabs,
+                directorsInspected=directors,
+                emittersInspected=emitters,
+                coverageComplete=complete
+            };
+            if (!complete || observations==null || prefabs<0 || prefabs>MaxPrefabs ||
+                directors<0 || directors>MaxDirectors ||
+                emitters<0 || emitters>MaxEmitters ||
+                observations.Count>MaxEmitters || emitters!=observations.Count ||
+                directors<1 || emitters<1 || prefabs<1)
+            {
+                report.coverageComplete=false;
+                report.reason="No complete bounded saved-prefab Timeline signal inspection.";
+                return report;
+            }
+            var dedupe=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var item in observations)
+            {
+                if(item==null || !ValidId(item.prefabPath) ||
+                    !ValidId(item.directorPath) ||
+                    !ValidId(item.signalName) ||
+                    (!item.missingSignalAsset && !ValidId(item.signalId)) ||
+                    (!item.anyReceiverInPrefab && item.persistentReceivers!=0) ||
+                    item.persistentReceivers<0 || item.persistentReactionEvents<0 ||
+                    item.persistentCallbacks<0 ||
+                    item.persistentReactionEvents>item.persistentReceivers ||
+                    (item.persistentReactionEvents==0 && item.persistentCallbacks>0))
+                {
+                    report.coverageComplete=false;
+                    report.reason="Untrusted or incomplete signal observation metadata.";
+                    return report;
+                }
+                report.sourceObservations++;
+                var seenKey=item.prefabPath.Length+":"+item.prefabPath+
+                    item.directorPath.Length+":"+item.directorPath+
+                    item.signalName.Length+":"+item.signalName+
+                    (item.signalId??"").Length+":"+(item.signalId??"");
+                if(!dedupe.Add(seenKey))
+                {
+                    // Multiple emitters with the same SignalAsset can be fully
+                    // legitimate; do not conflate them with duplicate receiver
+                    // keys or automatically diagnose a broken binding.
+                    continue;
+                }
+                string rule=null,detail=null;
+                if(item.missingSignalAsset)
+                {
+                    rule="EMITTER_WITHOUT_SIGNAL_ASSET";
+                    detail="Saved signal marker has no SignalAsset. This may be an intentionally unfinished marker; inspect manually.";
+                }
+                else if(!item.anyReceiverInPrefab || item.persistentReceivers==0)
+                {
+                    rule="RECEIVER_OUTSIDE_INSPECTED_PREFAB";
+                    detail="No candidate SignalReceiver found in this saved prefab. Scene-level or runtime receivers may exist, and track bindings may target other objects.";
+                }
+                else if(item.persistentReactionEvents==0)
+                {
+                    rule="NO_MATCHING_SAVED_REACTION";
+                    detail="A SignalReceiver is present, but no same-prefab saved receiver reaction references the emitted signal asset. Runtime registration or different scene receiver may be intentional.";
+                }
+                else if(item.persistentCallbacks==0)
+                {
+                    rule="REACTION_HAS_NO_SAVED_CALLBACK";
+                    detail="A matching saved reaction has no persistent UnityEvent callback. Runtime listeners or deliberate no-op events may exist.";
+                }
+                if(rule!=null)
+                {
+                    if(report.findings.Count>=MaxFindings)
+                    {
+                        report.findings.Clear();
+                        report.status="INCOMPLETE";
+                        report.reason="More than the bounded maximum signal findings; no complete review claim.";
+                        report.coverageComplete=false;
+                        return report;
+                    }
+                    report.findings.Add(new SignalContractFinding{
+                        prefabPath=item.prefabPath,
+                        directorPath=item.directorPath,
+                        signalName=item.signalName,
+                        rule=rule,
+                        detail=detail
+                    });
+                }
+            }
+            report.issueCount=report.findings.Count;
+            report.findings=report.findings
+                .OrderBy(f=>f.prefabPath,StringComparer.Ordinal)
+                .ThenBy(f=>f.directorPath,StringComparer.Ordinal)
+                .ThenBy(f=>f.signalName,StringComparer.Ordinal)
+                .ThenBy(f=>f.rule,StringComparer.Ordinal).ToList();
+            report.status=report.issueCount>0?
+                "REVIEW_REQUIRED":"NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS";
+            report.reason=report.issueCount>0?
+                "Possible source signal/reaction gaps; verify scene/runtime binding before treating these as defects.":
+                "Only the inspected saved prefab candidate receivers/reactions were checked. This cannot certify Unity build or Timeline playback.";
+            return report;
+        }
+    }
+}

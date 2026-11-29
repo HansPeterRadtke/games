@@ -1,0 +1,2 @@
+# First-party hand authored C# QA projects must be committed, not ignored.
+!/*.csproj

@@ -1,0 +1,154 @@
+"""Private source-only Unity Timeline Signal Contract candidate release guard.
+
+Does not invoke real Unity Editor or certify Player/runtime signal behavior.
+"""
+from pathlib import Path
+import hashlib
+import re
+import subprocess
+
+REPO=Path(__file__).resolve().parents[1]
+ROOT=REPO/"unity/tools/release/timeline_signal_contract_audit"
+ASSETS=ROOT/"Assets"
+BUYER=ASSETS/"HPRTimelineSignalContract"
+QA=ROOT/"qa"
+SOURCE=BUYER/"Editor/HprTimelineSignalContractAudit.cs"
+CORE=BUYER/"Editor/HprTimelineSignalContractCore.cs"
+
+
+def test_one_original_folder_meta_guids_complete_and_unique():
+    assert BUYER.is_dir() and len(list(BUYER.rglob("*.cs")))==2
+    assert {p.name for p in BUYER.glob("*.md")}=={
+        "README.md","LICENSE.md","ThirdPartyNotices.md"}
+    metas=list(ASSETS.rglob("*.meta"))+[ROOT/"Assets.meta"]
+    assert len(metas)==8
+    guids=[]
+    for file in metas:
+        assert file.is_file(),file
+        a=re.findall(r"(?m)^guid: ([0-9a-f]{32})$",file.read_text())
+        assert len(a)==1,file
+        guids.append(a[0])
+    assert len(set(guids))==8
+    all_foreign=set()
+    for meta in ROOT.parent.rglob("*.meta"):
+        if ROOT in meta.parents:
+            continue
+        found=re.findall(r"(?m)^guid: ([0-9a-f]{32})$",
+                         meta.read_text(errors="replace"))
+        all_foreign.update(found)
+    assert not (set(guids)&all_foreign)
+    for file in BUYER.rglob("*"):
+        if file.is_file() and file.suffix!=".meta":
+            assert Path(str(file)+".meta").is_file(),file
+    assert max(len(str(p.relative_to(ASSETS))) for p in ASSETS.rglob("*") if p.is_file())<150
+
+
+def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
+    source=SOURCE.read_text()
+    for required in (
+        "#if UNITY_EDITOR","AssetDatabase.FindAssets",
+        "PrefabUtility.LoadPrefabContents","PrefabUtility.UnloadPrefabContents",
+        "finally","EditorUtility.ClearProgressBar",
+        "PlayableDirector","GetComponentsInChildren",
+        "GetRootTracks","GetChildTracks","GetMarkers",
+        "markerTrack","UnityEngine.Timeline.SignalEmitter",
+        "UnityEngine.Timeline.SignalReceiver",
+        "GetReaction","GetPersistentEventCount",
+        "AssetPathToGUID","SaveFilePanel","FileMode.CreateNew",
+        "Tools/HPR/Timeline Signal Contract Audit",
+        "REVIEW_REQUIRED","INCOMPLETE","IsUnlinkedExistingDirectory",
+        "Select source prefab","JsonUtility.ToJson",
+    ):
+        assert required in source,required
+    for dangerous in ("AssetDatabase.SaveAssets","PrefabUtility.SaveAsPrefabAsset",
+                      "AssetDatabase.DeleteAsset","SetGenericBinding",
+                      ".Play()","DeleteImmediate","UnityWebRequest","WebClient("):
+        assert dangerous not in source,dangerous
+
+
+def test_original_bounded_classification_is_fail_closed_and_not_overclaimed():
+    text=CORE.read_text()
+    for required in (
+        "MaxPrefabs=1500","MaxDirectors=10000",
+        "MaxEmitters=25000","MaxFindings=2000",
+        "EMITTER_WITHOUT_SIGNAL_ASSET",
+        "RECEIVER_OUTSIDE_INSPECTED_PREFAB",
+        "NO_MATCHING_SAVED_REACTION",
+        "REACTION_HAS_NO_SAVED_CALLBACK",
+        "coverageComplete=false","REVIEW_REQUIRED",
+        "NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS",
+        "Scene-level or runtime receivers","runtime",
+    ):
+        assert required.lower() in text.lower(),required
+    assert text.count("coverageComplete=false")>=2
+    assert "UnityEditor" not in text
+    assert "UnityEngine." not in text
+    assert "File.Write" not in text
+
+
+def test_buyer_rights_and_coverage_truthfulness():
+    doc=(BUYER/"README.md").read_text()
+    own=(BUYER/"LICENSE.md").read_text()
+    provenance=(BUYER/"ThirdPartyNotices.md").read_text()
+    market=(ROOT/"README.md").read_text()
+    for required in (
+        "NOT NATIVE UNITY EDITOR ACCEPTED","NOT BUYER READY",
+        "NOT PUBLISHED","PRIVATE EVALUATION ONLY",
+        "Scene-only","runtime","Addressables",
+        "NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS",
+        "INCOMPLETE","GetReaction","Build",
+    ):
+        assert required.lower() in (doc+own+market).lower(),required
+    assert "OpenAI ChatGPT" in provenance
+    assert "no public" in own.lower() or "no public" in own.lower()
+    assert "SignalReceiverInspector" in market
+    assert "HPR Playable Director Binding Audit" in market
+    assert "no new 3d model" in market.lower()
+
+
+def test_compiler_runs_installed_versions_no_private_stubs_in_buyer_folder():
+    assert not list(BUYER.rglob("*.dll"))
+    assert not list(BUYER.rglob("*.unitypackage"))
+    assert not list(BUYER.rglob("*.glb"))
+    assert not list(BUYER.rglob("*.blend"))
+    assert not (BUYER/"qa").exists()
+    assert (QA/"StubUnity.cs").is_file()
+    assert (QA/"ScanContractTests.cs").is_file()
+    assert (QA/"ContractTests.cs").is_file()
+    for name in ("ContractTests.csproj","ScanContractTests.csproj",
+                 "CompileAgainstInstalledEditor.csproj"):
+        path=QA/name
+        assert path.is_file() and path.stat().st_size>100
+        tracked=subprocess.run(
+            ["git","ls-files","--error-unmatch","--",str(path.relative_to(REPO))],
+            cwd=REPO,text=True,capture_output=True)
+        assert tracked.returncode==0,tracked.stderr
+    assert "!/*.csproj" in (QA/".gitignore").read_text()
+    compiler=(QA/"run_installed_api_compile.sh").read_text()
+    assert "2022.3.22f1" in compiler
+    assert "6000.6.8f1" in compiler
+    assert "NOT_NATIVE_EDITOR_IMPORT" in compiler
+    assert "Unity.Timeline.dll" not in (
+        QA/"CompileAgainstInstalledEditor.csproj").read_text()
+
+
+def test_existing_product_integrity_and_no_3d_catalogue_overwrite():
+    previous=REPO/"unity/tools/release/playable_director_binding_audit/Assets"
+    assert previous.exists() and list(previous.rglob("*.cs"))
+    assert "3D Place" in (ROOT/"README.md").read_text()
+    assert not list(ASSETS.rglob("*.fbx"))
+    assert not list(ASSETS.rglob("*.png"))
+    assert not list(ASSETS.rglob("*.glb"))
+
+
+def test_firstparty_qa_handles_missing_and_runtime_only_signals():
+    stub=(QA/"ScanContractTests.cs").read_text()
+    for text in ("NO_MATCHING_SAVED_REACTION","REACTION_HAS_NO_SAVED_CALLBACK",
+                 "EMITTER_WITHOUT_SIGNAL_ASSET","RECEIVER_OUTSIDE_INSPECTED_PREFAB",
+                 "INCOMPLETE","EditorUtility.cleared","nested",
+                 "AssetDatabase.prefabPaths"):
+        assert text in stub,text
+    pure=(QA/"ContractTests.cs").read_text()
+    for name in ("Untrusted","null array","missing signal",
+                 "No complete","sourceObservations"):
+        assert name.lower() in (pure+CORE.read_text()).lower()

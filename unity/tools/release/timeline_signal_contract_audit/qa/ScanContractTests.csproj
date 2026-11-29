@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework>
+<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+<DefineConstants>UNITY_EDITOR</DefineConstants></PropertyGroup>
+<ItemGroup>
+<Compile Include="StubUnity.cs"/>
+<Compile Include="ScanContractTests.cs"/>
+<Compile Include="../Assets/HPRTimelineSignalContract/Editor/*.cs"/>
+</ItemGroup></Project>

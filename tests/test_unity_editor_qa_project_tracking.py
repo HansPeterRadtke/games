@@ -17,6 +17,7 @@ QAS = (
     "unity/tools/release/preflight_bundle/qa",
     "unity/tools/release/project_preflight_delta/qa",
     "unity/tools/release/warehouse_junction_scheduler/qa",
+    "unity/tools/release/timeline_signal_contract_audit/qa",
 )
 
 
