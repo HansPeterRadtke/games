@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+<TargetFramework>net8.0</TargetFramework>
+<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="../Assets/HPRCueClock/Runtime/*.cs"/>
+<Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+</ItemGroup></Project>

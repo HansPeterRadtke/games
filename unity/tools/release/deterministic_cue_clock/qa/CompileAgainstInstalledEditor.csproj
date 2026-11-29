@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+<TargetFramework>net8.0</TargetFramework>
+<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<DefineConstants>UNITY_EDITOR</DefineConstants>
+<ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable>
+</PropertyGroup>
+<ItemGroup>
+<Compile Include="../Assets/HPRCueClock/Runtime/*.cs"/>
+<Compile Include="../Assets/HPRCueClock/Editor/*.cs"/>
+<Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+<Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+</ItemGroup></Project>

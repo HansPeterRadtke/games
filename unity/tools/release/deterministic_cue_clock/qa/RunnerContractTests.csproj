@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+<TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+</PropertyGroup><ItemGroup>
+<Compile Include="RunnerContractTests.cs"/>
+<Compile Include="StubUnity.cs"/>
+<Compile Include="../Assets/HPRCueClock/Runtime/*.cs"/>
+</ItemGroup></Project>
