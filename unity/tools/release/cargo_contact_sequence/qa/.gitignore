@@ -1,0 +1,2 @@
+# These private C# QA projects are authored source, not generated Unity .csproj.
+!/*.csproj

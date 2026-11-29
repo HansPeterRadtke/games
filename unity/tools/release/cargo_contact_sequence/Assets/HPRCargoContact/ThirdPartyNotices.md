@@ -1,0 +1,3 @@
+# First-party source provenance and AI assistance
+
+The original pure C# cargo-contact planner, Unity MonoBehaviour player, Unity Editor-only preview Inspector, private test doubles/contracts and this documentation were authored for Multiverse with OpenAI ChatGPT AI-assisted development. No copied third-party forklifts, warehouse meshes, robot controllers, textures, fonts, source libraries, downloaded Unity package, telemetry, cloud connection or external API is included. Only standard Unity public managed engine/editor APIs and .NET are referenced. A future owner-approved commercial submission needs separate source/right provenance verification, platform terms and accurate AI-assisted-content declaration.

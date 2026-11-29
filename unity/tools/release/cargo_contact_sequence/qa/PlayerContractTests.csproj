@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework>
+<OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+<ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
+<ItemGroup>
+<Compile Include="StubUnity.cs"/>
+<Compile Include="PlayerContractTests.cs"/>
+<Compile Include="../Assets/HPRCargoContact/Runtime/*.cs"/>
+</ItemGroup></Project>
