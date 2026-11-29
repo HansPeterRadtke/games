@@ -71,7 +71,19 @@ namespace UnityEditor
     public static class EditorGUIUtility { public static void PingObject(UnityEngine.Object obj) { } }
     public static class EditorUtility
     {
+        public static int progressCalls;
+        public static int progressClears;
+        public static bool cancelProgress;
+        public static int cancelOnCall;
+        public static bool throwProgress;
         public static string SaveFilePanel(string title, string dir, string name, string ext) => "";
+        public static bool DisplayCancelableProgressBar(string title, string detail, float fraction)
+        {
+            progressCalls++;
+            if (throwProgress) throw new InvalidOperationException("progress UI unavailable");
+            return cancelProgress || cancelOnCall > 0 && progressCalls >= cancelOnCall;
+        }
+        public static void ClearProgressBar() { progressClears++; }
     }
     public static class Selection { public static UnityEngine.Object activeObject; }
     public static class EditorApplication { public static bool isCompiling = false; }

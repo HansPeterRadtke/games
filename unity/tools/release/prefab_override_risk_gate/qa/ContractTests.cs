@@ -23,6 +23,11 @@ public static class ContractTests
         PrefabUtility.otherNonDefaultOverrides = false;
         PrefabUtility.throwOnOverrideSummary = false;
         EditorApplication.isCompiling = false;
+        EditorUtility.progressCalls = 0;
+        EditorUtility.progressClears = 0;
+        EditorUtility.cancelProgress = false;
+        EditorUtility.cancelOnCall = 0;
+        EditorUtility.throwProgress = false;
         var obj = new GameObject { name = "Variant", isInstanceRoot = true };
         obj.nodes = new[] { new Transform { gameObject = obj } };
         PrefabUtility.prefabs.Add("Assets/Variant.prefab", obj);
@@ -36,6 +41,34 @@ public static class ContractTests
         Assert(clean.status == "CLEAR_WITH_LIMITS", "empty modifications clear only within scope");
         Assert(clean.prefabsVisited == 1 && clean.instancesVisited == 1, "exact one prefab instance visited");
         Assert(PrefabUtility.unloadCount == 1, "always unload isolated preview scene");
+        Assert(EditorUtility.progressCalls == 1 && EditorUtility.progressClears == 1,
+            "normal scan progress displays and reliably clears");
+        Setup(); EditorUtility.cancelProgress = true;
+        var cancelled = RiskScanner.Scan();
+        Assert(cancelled.status == "INCOMPLETE" && cancelled.incomplete,
+            "user cancellation is incomplete, not clear");
+        Assert(PrefabUtility.unloadCount == 0 && EditorUtility.progressClears == 1,
+            "cancel before loading and clear progress UI");
+        Assert(cancelled.findings.Any(x => x.kind == "SCAN_CANCELLED"),
+            "cancel reason is included in exported findings");
+        Setup(); EditorUtility.throwProgress = true;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE" && EditorUtility.progressClears == 1,
+            "progress API exception fails closed and releases UI");
+        Setup();
+        AssetDatabase.guids = new [] { "abc", "def" };
+        AssetDatabase.paths.Add("def", "Assets/ZSecond.prefab");
+        var second = new GameObject { name = "Second", isInstanceRoot = true };
+        second.nodes = new [] { new Transform { gameObject = second } };
+        PrefabUtility.prefabs.Add("Assets/ZSecond.prefab", second);
+        EditorUtility.cancelOnCall = 2;
+        var partial = RiskScanner.Scan();
+        Assert(partial.status == "INCOMPLETE" && partial.prefabsVisited == 1,
+            "cancel after first inspected prefab cannot report clean");
+        Assert(EditorUtility.progressCalls == 2 && EditorUtility.progressClears == 1 &&
+            PrefabUtility.unloadCount == 1,
+            "cancel between prefabs retains first unload and clears progress");
+        Assert(partial.findings.Any(x => x.kind == "SCAN_CANCELLED"),
+            "partial scan records explicit cancellation reason");
         Setup(new PropertyModification { propertyPath = "m_Stale", target = null });
         var missingTarget = RiskScanner.Scan();
         Assert(missingTarget.status == "REVIEW_REQUIRED", "missing target reviewed");

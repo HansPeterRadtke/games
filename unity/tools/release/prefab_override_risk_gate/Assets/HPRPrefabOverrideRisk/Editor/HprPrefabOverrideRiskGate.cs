@@ -169,9 +169,33 @@ namespace HPR.PrefabOverrideRisk
             catch (Exception) { r.incomplete = true; r.status = "INCOMPLETE"; return r; }
             // Missing, duplicate, escaped or unresolvable GUIDs do not pass.
             if (paths.Length != guids.Length) r.incomplete = true;
-            foreach (var path in paths)
+            try
             {
-                GameObject loaded = null;
+                foreach (var path in paths)
+                {
+                    // The preview scene may take time to load in a large
+                    // customer project. Cancellation is a declared INCOMPLETE
+                    // scan, never a clean empty result.
+                    bool cancel;
+                    try
+                    {
+                        cancel = EditorUtility.DisplayCancelableProgressBar(
+                            "HPR Prefab Override Risk Gate", "Reviewing " + path,
+                            (float)r.prefabsVisited / Math.Max(paths.Length, 1));
+                    }
+                    catch (Exception)
+                    {
+                        r.incomplete = true;
+                        break;
+                    }
+                    if (cancel)
+                    {
+                        r.incomplete = true;
+                        Flag(r, path, "(scan)", "(cancelled)", "SCAN_CANCELLED",
+                            "The scan was canceled; results are incomplete and must not be treated as clear.");
+                        break;
+                    }
+                    GameObject loaded = null;
                 try
                 {
                     loaded = PrefabUtility.LoadPrefabContents(path);
@@ -202,7 +226,13 @@ namespace HPR.PrefabOverrideRisk
                         catch (Exception) { r.incomplete = true; }
                     }
                 }
-                if (r.incomplete) break;
+                    if (r.incomplete) break;
+                }
+            }
+            finally
+            {
+                try { EditorUtility.ClearProgressBar(); }
+                catch (Exception) { r.incomplete = true; }
             }
             r.status = r.incomplete ? "INCOMPLETE" :
                 (r.reviews > 0 || r.prefabsVisited == 0 || r.instancesVisited == 0) ?
