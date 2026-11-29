@@ -63,7 +63,15 @@ namespace HPR.ProjectPreflight
             if (input == null || animator == null || input.result == "INCOMPLETE" ||
                 animator.status == "INCOMPLETE" || input.findingsTruncated || input.scriptScanTruncated ||
                 animator.incomplete) return "INCOMPLETE";
-            if (input.definiteRisks > 0 || animator.definiteFindings > 0 || input.result == "RISKS_FOUND")
+            // Only the current explicit module result vocabulary is evidence.
+            // A newer or malformed module cannot accidentally imply a clear scan.
+            if ((input.result != "NO_OBVIOUS_RISK_DETECTED" &&
+                 input.result != "RISKS_FOUND" && input.result != "REVIEW_REQUIRED") ||
+                (animator.status != "NO_ISSUES_IN_CHECKED_CONTRACTS" &&
+                 animator.status != "ISSUES_FOUND") ||
+                input.definiteRisks < 0 || input.uncertainRisks < 0 ||
+                animator.definiteFindings < 0) return "INCOMPLETE";
+            if (input.definiteRisks > 0 || animator.definiteFindings > 0 || input.result == "RISKS_FOUND" || animator.status == "ISSUES_FOUND")
                 return "ISSUES_FOUND";
             if (input.uncertainRisks > 0 || input.result == "REVIEW_REQUIRED")
                 return "REVIEW_REQUIRED";
@@ -79,7 +87,10 @@ namespace HPR.ProjectPreflight
             string previous = Classify(input, animator);
             if (previous == "INCOMPLETE" || rendering == null ||
                 rendering.status == "INCOMPLETE" || rendering.status == "NOT_SCANNED" ||
-                rendering.unverified > 0)
+                rendering.unverified != 0 || rendering.definiteFailures < 0 ||
+                rendering.reviews < 0 ||
+                (rendering.status != "CLEAR_WITH_LIMITS" &&
+                 rendering.status != "ERRORS_FOUND" && rendering.status != "REVIEW_REQUIRED"))
                 return "INCOMPLETE";
             if (previous == "ISSUES_FOUND" || rendering.definiteFailures > 0 ||
                 rendering.status == "ERRORS_FOUND")

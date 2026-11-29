@@ -77,6 +77,29 @@ public static class ContractTests
             var current=HprProjectPreflightWindow.ScanBoth();
             Check(current.status=="NO_ISSUES_IN_CHECKED_CONTRACTS",
                 "original combined scanner entrypoint remains usable with actual three report sources");
+            var incompleteInput=HprInputReadinessAudit.Analyze(root);
+            var incompleteAnimator=HprAnimatorContractAudit.ScanProject();
+            var clearRendering=HprRenderReadinessScanner.Scan("Assets");
+            incompleteInput.result="UNKNOWN_MODULE_STATUS";
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "unknown input status must never silently pass");
+            incompleteInput.result="NO_OBVIOUS_RISK_DETECTED";
+            incompleteAnimator.status=null;
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "missing animator status must never silently pass");
+            incompleteAnimator.status="NO_ISSUES_IN_CHECKED_CONTRACTS";
+            incompleteAnimator.definiteFindings=-1;
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "malformed negative count must not silently pass");
+            incompleteAnimator.definiteFindings=0;
+            clearRendering.status="UNKNOWN_RENDER_STATUS";
+            incompleteInput.result="RISKS_FOUND";
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "unknown rendering coverage must not be hidden by a known input risk");
+            clearRendering.status="CLEAR_WITH_LIMITS";
+            incompleteInput.result="NO_OBVIOUS_RISK_DETECTED";
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="NO_ISSUES_IN_CHECKED_CONTRACTS",
+                "valid known clear statuses preserve original clear contract");
             string originalSource=Path.Combine(root,"Assets","OriginalProjectData.txt");
             File.WriteAllText(originalSource,"unchanged customer data",new UTF8Encoding(false));
             string originalHash=Sha(originalSource);
