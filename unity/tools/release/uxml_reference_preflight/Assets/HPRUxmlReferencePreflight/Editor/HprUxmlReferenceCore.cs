@@ -76,7 +76,9 @@ namespace HPR.UxmlReferencePreflight
             var d = new DirectoryInfo(Path.GetDirectoryName(path));
             while (d != null && Under(allowedParent, d.FullName))
             {
-                if (!d.Exists || (d.Attributes & FileAttributes.ReparsePoint) != 0) return true;
+                // A missing ordinary directory is a missing reference, NOT
+                // evidence of a symlink. Check existing ancestors only.
+                if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0) return true;
                 d = d.Parent;
             }
             return false;
@@ -90,7 +92,7 @@ namespace HPR.UxmlReferencePreflight
 
         private static void InspectReference(UxmlReferenceReport r, string current,
             string currentAbsolute, int line, string element, string raw,
-            string rootAssets, string projectRoot, Func<string, bool> packageExists,
+            bool legacyPath, string rootAssets, string projectRoot, Func<string, bool> packageExists,
             Func<string, string> guidResolver)
         {
             if (++r.referenceRecordsVisited > MaximumReferences) { r.incomplete = true; return; }
@@ -100,8 +102,30 @@ namespace HPR.UxmlReferencePreflight
                     "This Style/Template declaration has an empty src/path reference.");
                 return;
             }
+            // Unity 2022 and current manuals define `path` differently from
+            // `src`: it uses legacy Resources / Editor Default Resources
+            // lookup, with optional extension, never current-file-relative.
+            // Never invent a missing relative filename from this attribute.
+            if (legacyPath)
+            {
+                Review(r, current, line, raw, "LEGACY_RESOURCES_REFERENCE_REVIEW",
+                    "Unity's legacy path attribute uses Resources or Editor Default Resources resolution, not the src filesystem rules. Inspect in the native Editor; this source audit cannot certify it.");
+                return;
+            }
             string guid = GuidInQuery(raw);
             string input = raw.Split(new[]{ '?', '#' }, 2)[0];
+            // Unity UI Builder can emit GUID-only references such as
+            // ?fileID=...&guid=...; there is no path to validate. Do not
+            // incorrectly call these empty or missing relative references.
+            if (string.IsNullOrEmpty(input) && guid != null)
+            {
+                string resolved = guidResolver == null ? null : guidResolver(guid);
+                Review(r, current, line, raw, "GUID_ONLY_REFERENCE_REVIEW",
+                    string.IsNullOrEmpty(resolved) ?
+                        "GUID-only reference could not be verified by this source audit." :
+                        "GUID-only reference resolves to " + resolved + ". The serialized sub-asset and native importer must be reviewed in Unity.");
+                return;
+            }
             try { input = Uri.UnescapeDataString(input); }
             catch (Exception) { r.incomplete = true; Review(r, current, line, raw,
                 "UNDECODABLE_REFERENCE", "Could not decode this reference safely."); return; }
@@ -115,6 +139,9 @@ namespace HPR.UxmlReferencePreflight
             string path;
             if (input.StartsWith("project://database/", StringComparison.OrdinalIgnoreCase))
                 path = input.Substring("project://database/".Length);
+            else if (input.StartsWith("project:/Assets/", StringComparison.OrdinalIgnoreCase) ||
+                     input.StartsWith("project:/Packages/", StringComparison.OrdinalIgnoreCase))
+                path = input.Substring("project:/".Length);
             else if (input.StartsWith("/Assets/", StringComparison.Ordinal) ||
                      input.StartsWith("/Packages/", StringComparison.Ordinal))
                 path = input.Substring(1);
@@ -151,6 +178,12 @@ namespace HPR.UxmlReferencePreflight
             }
             bool withinAssets = path.StartsWith("Assets/", StringComparison.Ordinal);
             bool withinPackages = path.StartsWith("Packages/", StringComparison.Ordinal);
+            if (!isStyle && path.Equals(current, StringComparison.Ordinal))
+            {
+                Review(r, current, line, raw, "POSSIBLE_SELF_TEMPLATE_REFERENCE_REVIEW",
+                    "This UXML declares itself as a template source. Whether it is instantiated needs further inspection; a circular import is not safe to assume valid.");
+                return;
+            }
             if (!withinAssets && !withinPackages)
             {
                 Review(r, current, line, raw, "UNSUPPORTED_REFERENCE_ROOT_REVIEW",
@@ -294,6 +327,7 @@ namespace HPR.UxmlReferencePreflight
                                     Review(r, rel, line, src, "AMBIGUOUS_SRC_AND_PATH_REVIEW",
                                         "Both src and path are set; the imported Unity resolution requires review.");
                                 InspectReference(r, rel, full, line, type, src ?? legacy,
+                                    src == null && legacy != null,
                                     root, project, packageExists, guidResolver);
                                 if (r.incomplete) break;
                             }

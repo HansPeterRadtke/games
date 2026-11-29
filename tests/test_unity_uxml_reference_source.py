@@ -50,6 +50,8 @@ def test_readonly_uxml_core_guards_and_supported_reference_paths():
                      'LinkedPath(', 'FileAttributes.ReparsePoint',
                      'MISSING_REFERENCE_PATH_REVIEW','REFERENCE_ESCAPES_ASSETS_REVIEW',
                      'PATH_DIFFERS_FROM_GUID_REVIEW', 'SCAN_CANCELLED',
+                     'LEGACY_RESOURCES_REFERENCE_REVIEW', 'GUID_ONLY_REFERENCE_REVIEW',
+                     'POSSIBLE_SELF_TEMPLATE_REFERENCE_REVIEW',
                      'project://database/','/Packages/','.uxml','.uss','.tss',
                      'INCOMPLETE','REVIEW_REQUIRED','CLEAR_WITH_LIMITS'):
         assert required in s, required

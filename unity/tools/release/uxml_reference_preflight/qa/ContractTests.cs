@@ -43,7 +43,7 @@ public static class ContractTests
             string existing=Create(root,"UI/Screen.uxml", """
                 <ui:UXML xmlns:ui="UnityEngine.UIElements">
                     <Style src="../Theme/primary.uss" />
-                    <Template path="project://database/Assets/UI/Entry.uxml" name="entry" />
+                    <Template src="project://database/Assets/UI/Entry.uxml" name="entry" />
                     <Style src="/Assets/Theme/secondary.tss" />
                 </ui:UXML>
                 """);
@@ -59,6 +59,28 @@ public static class ContractTests
             Expect(Scan(root,"Assets/UI").status=="CLEAR_WITH_LIMITS", "bounded Assets subfolder inspection works");
             Expect(Scan(root,"Assets/../Other").status=="INCOMPLETE", "reject traversal in requested scan folder");
             Expect(Scan(root,"Packages").status=="INCOMPLETE", "refuse packages as scan root");
+            Create(root,"UI/Broken.uxml","<UXML><Template path=\"MyLegacyResource\" name=\"legacy\" /></UXML>");
+            var legacyPath=Scan(root);
+            Expect(legacyPath.status=="REVIEW_REQUIRED" &&
+                legacyPath.findings.Any(x=>x.kind=="LEGACY_RESOURCES_REFERENCE_REVIEW"),
+                "legacy path Resources resolution is not falsely considered relative or broken");
+            Expect(!legacyPath.findings.Any(x=>x.kind=="UNEXPECTED_REFERENCE_EXTENSION_REVIEW"),
+                "legacy path without extension is legitimate Resources syntax");
+            Create(root,"UI/Broken.uxml","<UXML><Style src=\"../Theme/absent_dir/file.uss\" /></UXML>");
+            var nestedMissing=Scan(root);
+            Expect(nestedMissing.findings.Any(x=>x.kind=="MISSING_REFERENCE_PATH_REVIEW") &&
+                !nestedMissing.findings.Any(x=>x.kind=="UNSAFE_REFERENCE_LOCATION_REVIEW"),
+                "missing ordinary parent directory is not misdiagnosed as a link");
+            Create(root,"UI/Broken.uxml","<UXML><Template src=\"Broken.uxml\" name=\"self\" /></UXML>");
+            Expect(Scan(root).findings.Any(x=>x.kind=="POSSIBLE_SELF_TEMPLATE_REFERENCE_REVIEW"),
+                "self-reference declaration is conservatively flagged, not certified valid");
+            Create(root,"UI/Broken.uxml","<UXML><Template src=\"project:/Assets/UI/Entry.uxml\" name=\"legacyproject\" /></UXML>");
+            Expect(Scan(root).status=="CLEAR_WITH_LIMITS",
+                "Unity 2022 project:/Assets absolute src remains supported");
+            Create(root,"UI/Broken.uxml", "<UXML><Template src=\"?fileID=123&amp;guid=abcdefabcdefabcdefabcdefabcdefab\" name=\"byguid\" /></UXML>");
+            var guidOnly=Scan(root,guids:g=>"Assets/UI/Entry.uxml");
+            Expect(guidOnly.findings.Any(x=>x.kind=="GUID_ONLY_REFERENCE_REVIEW"),
+                "GUID-only Unity UI Builder reference should be reviewed, not reported missing");
             Create(root,"UI/Broken.uxml","<UXML><Style src=\"../Theme/forgotten.uss\" /></UXML>");
             var absent=Scan(root);
             Expect(absent.status=="REVIEW_REQUIRED" && absent.findings.Any(x=>x.kind=="MISSING_REFERENCE_PATH_REVIEW"),
