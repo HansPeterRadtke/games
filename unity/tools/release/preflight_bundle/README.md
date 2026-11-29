@@ -21,3 +21,13 @@ source, AI-assisted development and explicit **no external publication** rights
 remain clear when the archive is imported. Internal native test receipts do
 not grant an Asset Store licence; current commercial buyer EULA/provider
 terms must be separately reviewed by the existing one shared seller.
+
+## Private native screenshot crop provenance check — November 29, 2026
+
+An additional first-party offline QA utility, qa/verify_native_screenshot_crop_provenance.py, verifies that gallery candidate PNG excerpts are unaltered native Editor screenshot pixels. It reads a bounded private JSON manifest with original full Editor screenshot paths, SHA-256 digests, crop bounding boxes, output sizes and crop file digests, then verifies all source and output bytes and RGBA pixels exactly. The tool rejects symlink/traversing paths, sources outside the approved private producer tree, mismatched dimensions, changed original or crop images, non-PNG images and missing or oversized artifacts. It is read-only and does NOT crop images itself, launch Unity, guarantee source screenshot authenticity beyond the preserved accepted native receipt, or generate marketing artwork.
+
+For the current private four-module original Unity2022 and Unity6 sources, replay the protected four-crop evidence with:
+
+    python3 unity/tools/release/preflight_bundle/qa/verify_native_screenshot_crop_provenance.py --manifest /data/var/marketplace-account-setup/unity-producer-current/wave156-four-module-gallery-proof/PROVENANCE_CALTASK_d62b48b4d59e73d419cb.json
+
+Expected independently verified result: four exact lossless native Editor crops, original files unmodified. The current crops contain dense diagnostics and are only private supplemental technical evidence, NOT polished or approved Asset Store gallery assets and NEVER screenshots of the newer untested UXML/prefab products. The one shared sales worker may inspect the complete private QA and commercial/release note adjacent to the manifest, but must not publish the images or source-only candidates without separate approval. This private QA utility is NOT part of the original accepted native buyer .unitypackage; no buyer root contents, original license or GUIDs are changed by its addition.
