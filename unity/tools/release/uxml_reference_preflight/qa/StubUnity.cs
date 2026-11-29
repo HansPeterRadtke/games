@@ -20,11 +20,21 @@ namespace UnityEngine
     public static class GUILayout
     {
         public static readonly List<string> Buttons=new List<string>();
+        // Test-only simulated click used to exercise Editor-window workflows.
+        public static string NextClickedLabel;
         public static void Space(int px){}
         public static void Label(string text,object style){}
         public static GUILayoutOption Height(int px)=>new GUILayoutOption();
         public static bool Button(string text,params GUILayoutOption[] o)
-        {Buttons.Add(text);return false;}
+        {
+            Buttons.Add(text);
+            if (text == NextClickedLabel)
+            {
+                NextClickedLabel = null;
+                return true;
+            }
+            return false;
+        }
     }
 }
 namespace UnityEditor

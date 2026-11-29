@@ -65,6 +65,10 @@ namespace HPR.UxmlTemplateImpact
         public const int MaximumUxml = 1200;
         public const int MaximumDirectories = 4000;
         public const int MaximumFilesystemEntries = 30000;
+        // A single valid two-megabyte UXML can contain tens of thousands of
+        // Template/Instance records. Bound their in-memory cardinality too.
+        public const int MaximumDeclarations = 12000;
+        public const int MaximumInstances = 24000;
         public const int MaximumEdges = 12000;
         public const int MaximumFindings = 1600;
         public const int MaximumCycles = 200;
@@ -279,6 +283,49 @@ namespace HPR.UxmlTemplateImpact
             state[current] = 2;
         }
 
+        // A user-visible navigation helper: find the actual path names behind
+        // direct or transitive impact counts, not just aggregate numbers.
+        // Uses only already-inspected edges and never scans more source files.
+        public static List<string> AffectedConsumerPaths(
+            TemplateImpactReport report, string templatePath,
+            bool transitive, int maximumVisible = 80)
+        {
+            var empty = new List<string>();
+            if (report == null || string.IsNullOrEmpty(templatePath) ||
+                maximumVisible < 1 || maximumVisible > 80 ||
+                report.edges == null || report.edges.Count > MaximumEdges ||
+                report.nodes == null || report.nodes.Count > MaximumUxml)
+                return empty;
+            var inverse = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+            foreach (var edge in report.edges)
+            {
+                if (edge == null || string.IsNullOrEmpty(edge.consumer) ||
+                    string.IsNullOrEmpty(edge.template)) continue;
+                if (!inverse.TryGetValue(edge.template, out var parents))
+                {
+                    parents = new SortedSet<string>(StringComparer.Ordinal);
+                    inverse.Add(edge.template, parents);
+                }
+                parents.Add(edge.consumer);
+            }
+            if (!inverse.TryGetValue(templatePath, out var direct)) return empty;
+            if (!transitive)
+                return direct.Where(x => x != templatePath).Take(maximumVisible).ToList();
+            var visited = new SortedSet<string>(StringComparer.Ordinal);
+            var queue = new Queue<string>(direct);
+            int steps = 0;
+            while (queue.Count > 0)
+            {
+                if (++steps > MaximumTraversalSteps) return empty;
+                string source = queue.Dequeue();
+                if (source == templatePath || !visited.Add(source)) continue;
+                if (inverse.TryGetValue(source, out var grandparents))
+                    foreach (var higher in grandparents)
+                        if (!visited.Contains(higher)) queue.Enqueue(higher);
+            }
+            return visited.Take(maximumVisible).ToList();
+        }
+
         public static TemplateImpactReport Scan(string assetsRoot,
             Func<string, string> guidResolver = null,
             Func<int, bool> cancelAtFile = null,
@@ -364,7 +411,14 @@ namespace HPR.UxmlTemplateImpact
                                 int line=loc.HasLineInfo()?loc.LineNumber:0;
                                 if(xml.LocalName=="Template")
                                 {
-                                    r.templateDeclarationsVisited++;
+                                    if (++r.templateDeclarationsVisited > MaximumDeclarations)
+                                    {
+                                        r.incomplete = true;
+                                        Review(r, path, line, "(template declarations)",
+                                            "TEMPLATE_DECLARATION_LIMIT",
+                                            "Too many Template declarations to inspect safely. Narrow the source project before treating this result as complete.");
+                                        break;
+                                    }
                                     var alias=xml.GetAttribute("name");
                                     var src=xml.GetAttribute("src");
                                     var legacy=xml.GetAttribute("path");
@@ -385,12 +439,19 @@ namespace HPR.UxmlTemplateImpact
                                 }
                                 else if(xml.LocalName=="Instance" || xml.LocalName=="TemplateContainer")
                                 {
+                                    if (++r.templateInstancesVisited > MaximumInstances)
+                                    {
+                                        r.incomplete = true;
+                                        Review(r, path, line, "(template instances)",
+                                            "TEMPLATE_INSTANCE_LIMIT",
+                                            "Too many Template instances to inspect safely. No complete dependency map can be issued.");
+                                        break;
+                                    }
                                     var alias=xml.GetAttribute("template");
                                     if(string.IsNullOrWhiteSpace(alias))
                                         Review(r,path,line,alias??"(template)","INSTANCE_TEMPLATE_NAME_MISSING",
                                             "A template instance requires a declaration name.");
-                                    else {info.used.Add(new Instance {alias=alias,line=line});
-                                        r.templateInstancesVisited++;}
+                                    else info.used.Add(new Instance {alias=alias,line=line});
                                 }
                                 if(r.incomplete)break;
                             }

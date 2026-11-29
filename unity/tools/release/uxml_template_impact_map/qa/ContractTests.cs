@@ -43,10 +43,21 @@ public static class ContractTests
       var chain=Run(p);
       Check(chain.status=="CLEAR_WITH_LIMITS" && chain.edgesValidated==2,"two-edge valid chain clear within scope");
       Check(Node(chain,"Assets/Shared/Leaf.uxml").directConsumers==1 && Node(chain,"Assets/Shared/Leaf.uxml").transitiveConsumers==2,"transitive consumer count includes grandparent");
+      var affected=TemplateImpactScanner.AffectedConsumerPaths(chain,"Assets/Shared/Leaf.uxml",true);
+      Check(affected.SequenceEqual(new[]{"Assets/Shared/Row.uxml","Assets/UI/Main.uxml"}),
+          "actual affected source paths enumerate direct and indirect consumers in stable order");
+      var directOnly=TemplateImpactScanner.AffectedConsumerPaths(chain,"Assets/Shared/Leaf.uxml",false);
+      Check(directOnly.SequenceEqual(new[]{"Assets/Shared/Row.uxml"}),
+          "direct-only consumer drilldown excludes indirect users");
+      Check(TemplateImpactScanner.AffectedConsumerPaths(chain,"Assets/Shared/Leaf.uxml",true,1).Count==1,
+          "affected path selection respects its visible-row safety bound");
       Put(p,"Shared/Leaf.uxml",Uxml(Decl("back","/Assets/UI/Main.uxml"),Use("back")));
       var cycle=Run(p);
       Check(cycle.status=="REVIEW_REQUIRED" && cycle.possibleCycles>=1,"real instantiated three-way cycle is reported");
       Check(cycle.findings.Any(f=>f.kind=="POTENTIAL_UXML_TEMPLATE_CYCLE"),"cycle is review not automatic edit");
+      Check(!TemplateImpactScanner.AffectedConsumerPaths(cycle,"Assets/Shared/Leaf.uxml",true)
+                .Contains("Assets/Shared/Leaf.uxml"),
+          "reverse-consumer navigation stops safely at cyclic root without listing itself");
       Put(p,"Shared/Leaf.uxml",Uxml("<Label/>"));
       Put(p,"UI/Main.uxml",Uxml(Decl("self","Main.uxml"),Use("self")));
       var self=Run(p);
@@ -99,6 +110,28 @@ public static class ContractTests
       string oversized=Path.Combine(p,"Assets","Shared","Row.uxml");
       File.WriteAllBytes(oversized,new byte[TemplateImpactScanner.MaximumFileBytes+1]);
       Check(Run(p).status=="INCOMPLETE","oversized UXML input never issues safe certification");
+      // Under the file-size cap a malicious valid XML can still contain huge
+      // numbers of tiny Template/Instance elements. Neither may grow without
+      // a global in-memory record budget or yield a false all-clear result.
+      var dense=NewProject();
+      try
+      {
+        Put(dense,"Dense.uxml","<UXML>"+
+            string.Concat(Enumerable.Range(0,TemplateImpactScanner.MaximumDeclarations+1)
+                .Select(i=>"<Template name=\"t"+i+"\" src=\"missing.uxml\"/>"))+"</UXML>");
+        var tooManyDeclarations=Run(dense);
+        Check(tooManyDeclarations.status=="INCOMPLETE" &&
+              tooManyDeclarations.findings.Any(f=>f.kind=="TEMPLATE_DECLARATION_LIMIT"),
+            "Template declarations beyond the in-memory budget fail closed");
+        Put(dense,"Dense.uxml","<UXML>"+
+            string.Concat(Enumerable.Repeat("<Instance template=\"missing\"/>",
+                TemplateImpactScanner.MaximumInstances+1))+"</UXML>");
+        var tooManyInstances=Run(dense);
+        Check(tooManyInstances.status=="INCOMPLETE" &&
+              tooManyInstances.findings.Any(f=>f.kind=="TEMPLATE_INSTANCE_LIMIT"),
+            "Template instance cardinality is bounded before building source edges");
+      }
+      finally {Directory.Delete(dense,recursive:true);}
       // Test original Editor-window rendering and safe create-only report
       // against shared private Unity API doubles (NOT a native GUI result).
       var uiProject=NewProject();
@@ -148,6 +181,22 @@ public static class ContractTests
             "UI caps only rendered findings to eighty");
         Check(large.findings.Count==100 && EditorGUILayout.HelpBoxes.Any(x=>x.Contains("100")),
             "full findings retained with truncation warning");
+        // Actual click on one ranked dependency source reveals precisely the
+        // direct and transitive consuming source files, not only a count.
+        var navigable=new TemplateImpactReport{status="CLEAR_WITH_LIMITS",uxmlFilesVisited=3};
+        navigable.nodes.Add(new TemplateImpactNode{path="Assets/Shared/Leaf.uxml",directConsumers=1,transitiveConsumers=2});
+        navigable.nodes.Add(new TemplateImpactNode{path="Assets/Shared/Row.uxml",directConsumers=1,transitiveConsumers=1});
+        navigable.nodes.Add(new TemplateImpactNode{path="Assets/UI/Main.uxml",directConsumers=0,transitiveConsumers=0});
+        navigable.edges.Add(new TemplateImpactEdge{consumer="Assets/UI/Main.uxml",template="Assets/Shared/Row.uxml"});
+        navigable.edges.Add(new TemplateImpactEdge{consumer="Assets/Shared/Row.uxml",template="Assets/Shared/Leaf.uxml"});
+        member.SetValue(win,navigable);
+        GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();
+        GUILayout.NextClickedLabel="Show affected consumers: Assets/Shared/Leaf.uxml";
+        draw.Invoke(win,null);
+        Check(GUILayout.Buttons.Count(x=>x.StartsWith("Select consumer:"))==2,
+            "clicked shared template displays both actual impacted document navigation buttons");
+        Check(EditorGUILayout.Labels.Any(x=>x.Contains("Consumers of Assets/Shared/Leaf.uxml")),
+            "active consumer drilldown names its selected template");
       }
       finally
       {

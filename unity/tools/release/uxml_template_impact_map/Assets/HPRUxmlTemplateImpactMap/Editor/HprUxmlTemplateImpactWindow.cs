@@ -16,6 +16,7 @@ namespace HPR.UxmlTemplateImpact
         private Vector2 scroll;
         private bool showWarnings = true;
         private bool showImpact = true;
+        private string selectedTemplatePath;
         private string info = "No scan yet. Inspect used UXML templates without repairs.";
 
         [MenuItem("Tools/HPR/UI Toolkit Template Dependency Impact")]
@@ -64,6 +65,7 @@ namespace HPR.UxmlTemplateImpact
                         "HPR UXML Template Impact", "Inspecting saved UXML documents: "+count,
                         (float)count/Math.Max(1,TemplateImpactScanner.MaximumUxml)),
                     Application.unityVersion);
+                selectedTemplatePath = null;
                 info="Scan result: "+report.status;
             }
             catch(Exception e)
@@ -115,6 +117,41 @@ namespace HPR.UxmlTemplateImpact
                         var asset=AssetDatabase.LoadMainAssetAtPath(item.path);
                         if(asset!=null){Selection.activeObject=asset;EditorGUIUtility.PingObject(asset);}
                     }
+                    if(GUILayout.Button("Show affected consumers: "+item.path))
+                        selectedTemplatePath = item.path;
+                }
+            }
+            if (!string.IsNullOrEmpty(selectedTemplatePath))
+            {
+                var node = report.nodes.FirstOrDefault(n=>n.path==selectedTemplatePath);
+                if (node == null)
+                    selectedTemplatePath = null;
+                else
+                {
+                    EditorGUILayout.LabelField("Consumers of "+selectedTemplatePath+
+                        " | direct: "+node.directConsumers+
+                        " | indirect included: "+node.transitiveConsumers,
+                        EditorStyles.boldLabel);
+                    if (report.incomplete)
+                        EditorGUILayout.HelpBox("This scan was incomplete. The consumers shown here are only those observed; the full project impact is unknown.", MessageType.Warning);
+                    var affected = TemplateImpactScanner.AffectedConsumerPaths(
+                        report, selectedTemplatePath, true, 80);
+                    foreach (var path in affected)
+                    {
+                        if (GUILayout.Button("Select consumer: "+path))
+                        {
+                            var asset=AssetDatabase.LoadMainAssetAtPath(path);
+                            if (asset!=null)
+                            {
+                                Selection.activeObject=asset;
+                                EditorGUIUtility.PingObject(asset);
+                            }
+                        }
+                    }
+                    if (node.transitiveConsumers > affected.Count)
+                        EditorGUILayout.HelpBox("Only the first "+affected.Count+
+                            " consumers are displayed. Use JSON for the complete bounded graph.",
+                            MessageType.Warning);
                 }
             }
             showWarnings=EditorGUILayout.Foldout(showWarnings,"Template reference reviews and potential cycles");

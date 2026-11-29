@@ -48,7 +48,8 @@ def test_guids_do_not_reuse_other_first_party_unity_products():
 def test_bounded_readonly_core_reports_actual_use_cycles_and_impact():
     s=CORE.read_text()
     for text in ('DtdProcessing.Prohibit','XmlResolver=null','MaximumUxml',
-                 'MaximumDirectories','MaximumFilesystemEntries','MaximumEdges','MaximumCycles',
+                 'MaximumDirectories','MaximumFilesystemEntries',
+                 'MaximumDeclarations','MaximumInstances','MaximumEdges','MaximumCycles',
                  'MaximumTraversalSteps','MaximumFileBytes','MaximumTotalBytes',
                  'Regex.Match','HashSet<string> ambiguousAliases',
                  'POTENTIAL_UXML_TEMPLATE_CYCLE','INSTANCE_HAS_NO_DECLARATION_REVIEW',
@@ -68,7 +69,9 @@ def test_editor_window_never_overwrites_or_rebinds():
     for wanted in ('Tools/HPR/UI Toolkit Template Dependency Impact',
                    'FileMode.CreateNew','RequireUnlinkedFolder',
                    'EditorUtility.ClearProgressBar','Take(VisibleReviews)',
-                   'OrderByDescending(n=>n.transitiveConsumers)'):
+                   'OrderByDescending(n=>n.transitiveConsumers)',
+                   'Show affected consumers:', 'Select consumer:',
+                   'AffectedConsumerPaths('):
         assert wanted in s,wanted
     for banned in ('FileMode.Create,','AssetDatabase.DeleteAsset(',
                    'SetGenericBinding(', 'File.WriteAllText('):
