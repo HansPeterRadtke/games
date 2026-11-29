@@ -17,6 +17,8 @@ namespace UnityEngine
         public static string ToJson(object value,bool pretty) =>
             JsonSerializer.Serialize(value,new JsonSerializerOptions {
                 IncludeFields=true,WriteIndented=pretty});
+        public static T FromJson<T>(string text) =>
+            JsonSerializer.Deserialize<T>(text,new JsonSerializerOptions {IncludeFields=true});
     }
     public static class Debug {public static void LogException(Exception e){} }
     public static class GUILayout
@@ -87,5 +89,6 @@ namespace UnityEditor
     public static class EditorUtility
     {
         public static string SaveFilePanel(string title,string dir,string name,string ext)=>"";
+        public static string OpenFilePanel(string title,string dir,string ext)=>"";
     }
 }

@@ -1,0 +1,2 @@
+# Explicit hand-authored C# private QA definitions, not generated Unity IDE project files.
+!/*.csproj
