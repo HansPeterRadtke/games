@@ -37,6 +37,15 @@ public static class ContractTests
         Assert(pass.status=="CLEAR_WITH_LIMITS" && pass.outputsWithBinding==1,"present correct binding clear within limits");
         Assert(pass.prefabsVisited==1 && pass.directorsVisited==1 && pass.outputsRequiringTarget==1,"visited exactly one valid typed output");
         Assert(PrefabUtility.unloadCount==1 && EditorUtility.progressClears==1,"successful scan unloaded and cleared progress");
+        Setup(new[]{sample, new PlayableBinding {
+            sourceObject = sample.sourceObject, outputTargetType = sample.outputTargetType,
+            streamName = "Same key, distinct output" }});
+        var shared = BindingScanner.Scan();
+        Assert(shared.status == "REVIEW_REQUIRED" && shared.findings.Count == 1 &&
+            shared.findings[0].category == "REUSED_OUTPUT_BINDING_KEY_REVIEW",
+            "multiple required output streams sharing a key are reviewed, not broken automatically");
+        Assert(shared.outputsRequiringTarget == 2 && shared.outputsWithBinding == 2,
+            "shared keyed outputs still count as bound, without inventing missing bindings");
         Setup(new[]{sample},assign:false);var missing=BindingScanner.Scan();
         Assert(missing.status=="REVIEW_REQUIRED" && missing.outputsWithoutBinding==1,"missing expected generic binding review");
         Assert(missing.findings.Single().category=="MISSING_TRACK_BINDING_REVIEW","missing binding correctly classified");

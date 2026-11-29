@@ -91,6 +91,7 @@ namespace HPR.PlayableBindingAudit
                     "Playable asset exposes no enumerable outputs; cannot inspect its track bindings.");
                 return;
             }
+            var seenKeys = new HashSet<UnityEngine.Object>();
             foreach (var output in outputs)
             {
                 if (++report.outputBindingsVisited > MaximumOutputs)
@@ -112,6 +113,10 @@ namespace HPR.PlayableBindingAudit
                         "A typed output has no source object key, so its serialized binding cannot be checked.");
                     continue;
                 }
+                if (!seenKeys.Add(output.sourceObject))
+                    Flag(report, prefab, label, stream, "REUSED_OUTPUT_BINDING_KEY_REVIEW",
+                        "More than one typed output shares the same source-object binding key on this playable. Shared bindings may be intentional; verify both outputs receive their intended target.");
+                if (report.incomplete) return;
                 var bound = director.GetGenericBinding(output.sourceObject);
                 if (bound == null)
                 {

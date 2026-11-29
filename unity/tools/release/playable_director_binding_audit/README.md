@@ -12,3 +12,5 @@ Additional boundary: a component output sometimes uses a GameObject or a derived
 
 
 Private quality gates: The recorded original native author fixture tests saved prefab PlayableDirector bindings with a custom original PlayableAsset and ScriptPlayableBinding. Compiling it against actual installed Unity Editor assemblies is possible without launching a native project and is stronger than a stand-in contract test, but still not native acceptance. Both QA C# project files must be tracked despite the root ignore rule, and QA files must never be bundled into buyer Assets. Report as a source-tested private candidate only.
+
+Additional original source check: when two required outputs share the exact binding key, the read-only report labels `REUSED_OUTPUT_BINDING_KEY_REVIEW`; this is a possible ambiguous mapping, not an assertion of an invalid binding. A private positive/negative case confirms both outputs still count as bound when they resolve to the same object. This remains source-only QA until native Editor acceptance.

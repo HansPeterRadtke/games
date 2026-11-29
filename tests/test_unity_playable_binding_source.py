@@ -54,7 +54,8 @@ def test_buyer_editor_script_read_only_and_conservative():
         'ClearProgressBar()', 'FileMode.CreateNew', 'MaximumPrefabs',
         'MaximumDirectors', 'MaximumOutputs', 'MaximumFindings',
         'MISSING_TRACK_BINDING_REVIEW', 'BINDING_TYPE_REVIEW',
-        'UNINSPECTABLE_OUTPUT_KEY', 'INCOMPLETE', 'REVIEW_REQUIRED',
+        'UNINSPECTABLE_OUTPUT_KEY', 'REUSED_OUTPUT_BINDING_KEY_REVIEW',
+        'INCOMPLETE', 'REVIEW_REQUIRED',
         'CLEAR_WITH_LIMITS', 'Math.Min(MaxVisible', 'GroupBy(x => x.prefab',
     ):
         assert expected in code, expected
