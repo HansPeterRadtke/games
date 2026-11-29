@@ -1,0 +1,11 @@
+<!-- Private source-only compatibility compile. NOT native Unity Editor acceptance. -->
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup><ItemGroup>
+<Compile Include="$(CandidateSource)" />
+<Compile Include="$(CandidateNativeQA)" Condition="'$(CandidateNativeQA)' != ''" />
+<Compile Include="$(CandidateNativeAsset)" Condition="'$(CandidateNativeAsset)' != ''" />
+<Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.DirectorModule"><HintPath>$(UnityModules)/UnityEngine.DirectorModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+</ItemGroup></Project>
