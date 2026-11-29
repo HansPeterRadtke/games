@@ -54,6 +54,7 @@ namespace UnityEditor
         public static void LabelField(string text,object style=null){Labels.Add(text);}
         public static void HelpBox(string message,MessageType type){HelpBoxes.Add(message);}
         public static Vector2 BeginScrollView(Vector2 scroll)=>scroll;
+        public static bool Foldout(bool open,string label)=>open;
         public static void EndScrollView(){}
     }
     public static class EditorGUIUtility {public static void PingObject(UnityEngine.Object obj){} }

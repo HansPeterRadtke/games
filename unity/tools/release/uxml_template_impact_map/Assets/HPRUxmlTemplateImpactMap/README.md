@@ -1,0 +1,9 @@
+# HPR UI Toolkit Template Dependency Impact — PRIVATE, source-only
+
+Open Tools > HPR > UI Toolkit Template Dependency Impact. This **read-only** Editor tool scans saved UXML under Assets, finds actual `<Instance template="alias">` usages backed by `<Template name="alias" src="Other.uxml"/>` declarations, and maps which UXML documents directly or indirectly depend on a shared template. It separately reviews possible cyclical template references. **Declarations never instantiated are not treated as live edges.** It never modifies source, repairs references, saves assets, invokes Play Mode or opens URLs. A cycle warning is a possible source-level import risk, not proof that Unity imported or rendered wrongly.
+
+Legacy `path`-based Resources lookup and package/exposed/custom/runtime references are outside the analyzed graph and marked for human review; GUID-only sources need native AssetDatabase resolution. Scans are bounded by UXML count, total bytes, graph edges and reachability work, and fail as INCOMPLETE rather than issue a false clean certificate when they cannot inspect every source. An empty instance set is REVIEW_REQUIRED, not proof of a perfect UI. Export is new-only JSON outside the Unity project, not a write back to customer files.
+
+**NOT PUBLISHED**, **NOT NATIVE-ACCEPTED**, **NOT BUYER-READY**, no commercial rights. Native Unity 2022/6 import, UI mouse usability/screenshots, disabled-domain-reload Play/Edit, pipeline and platform tests, and seller legal/AI disclosures remain necessary. Do not include private `qa` fixture sources in buyer Assets.
+
+For large projects, directory enumeration itself is capped at thirty thousand filesystem entries. Linked ancestor directories are refused and the result becomes INCOMPLETE; no unexpected external locations are traversed. Findings and impact counts describe checked source text only, not guaranteed native Unity importer behavior.

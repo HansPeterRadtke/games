@@ -1,0 +1,2 @@
+# Hand-authored private QA project source must not inherit generated Unity *.csproj ignore.
+!/*.csproj
