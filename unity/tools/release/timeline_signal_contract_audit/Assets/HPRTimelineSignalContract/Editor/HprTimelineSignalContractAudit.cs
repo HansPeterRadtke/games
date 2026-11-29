@@ -43,10 +43,18 @@ namespace HPR.TimelineSignalContract
         private static string SignalId(UnityEngine.Object asset)
         {
             if(!asset)return null;
-            string path=AssetDatabase.GetAssetPath(asset);
-            if(string.IsNullOrEmpty(path))return null;
-            string guid=AssetDatabase.AssetPathToGUID(path);
-            return string.IsNullOrEmpty(guid)?null:guid;
+            // A single persistent .asset can contain several distinct signal
+            // sub-assets with ONE shared file GUID. GUID-only identity can
+            // collapse unrelated emitters and hide a missing reaction.
+            // Use Unity's persistent GUID + local file ID pair instead.
+            string guid;
+            long localId;
+            if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(
+                    asset,out guid,out localId) ||
+                string.IsNullOrEmpty(guid) || localId<=0)
+                return null;
+            return guid+":"+localId.ToString(
+                System.Globalization.CultureInfo.InvariantCulture);
         }
         private static string ObjectPath(Transform t,Transform root)
         {

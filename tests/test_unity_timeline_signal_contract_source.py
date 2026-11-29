@@ -54,7 +54,7 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
         "markerTrack","UnityEngine.Timeline.SignalEmitter",
         "UnityEngine.Timeline.SignalReceiver",
         "GetReaction","GetPersistentEventCount",
-        "AssetPathToGUID","SaveFilePanel","FileMode.CreateNew",
+        "TryGetGUIDAndLocalFileIdentifier","SaveFilePanel","FileMode.CreateNew",
         "Tools/HPR/Timeline Signal Contract Audit",
         "REVIEW_REQUIRED","INCOMPLETE","IsUnlinkedExistingDirectory",
         "Select source prefab","JsonUtility.ToJson",
@@ -116,7 +116,8 @@ def test_compiler_runs_installed_versions_no_private_stubs_in_buyer_folder():
     assert (QA/"ScanContractTests.cs").is_file()
     assert (QA/"ContractTests.cs").is_file()
     for name in ("ContractTests.csproj","ScanContractTests.csproj",
-                 "CompileAgainstInstalledEditor.csproj"):
+                 "CompileAgainstInstalledEditor.csproj",
+                 "InspectInstalledTimelineApi.csproj"):
         path=QA/name
         assert path.is_file() and path.stat().st_size>100
         tracked=subprocess.run(
@@ -130,6 +131,11 @@ def test_compiler_runs_installed_versions_no_private_stubs_in_buyer_folder():
     assert "NOT_NATIVE_EDITOR_IMPORT" in compiler
     assert "Unity.Timeline.dll" not in (
         QA/"CompileAgainstInstalledEditor.csproj").read_text()
+    static=(QA/"run_installed_timeline_abi_check.sh").read_text()
+    assert "2022.3.22f1" in static and "6000.6.8f1" in static
+    assert "Unity.Timeline.api" in static
+    assert "NOT_UNITY_EDITOR_IMPORT_OR_RUNTIME_SIGNAL_ACCEPTANCE" in static
+    assert "GetReaction" in (QA/"InspectInstalledTimelineApi.cs").read_text()
 
 
 def test_existing_product_integrity_and_no_3d_catalogue_overwrite():
@@ -146,7 +152,7 @@ def test_firstparty_qa_handles_missing_and_runtime_only_signals():
     for text in ("NO_MATCHING_SAVED_REACTION","REACTION_HAS_NO_SAVED_CALLBACK",
                  "EMITTER_WITHOUT_SIGNAL_ASSET","RECEIVER_OUTSIDE_INSPECTED_PREFAB",
                  "INCOMPLETE","EditorUtility.cleared","nested",
-                 "AssetDatabase.prefabPaths"):
+                 "AssetDatabase.prefabPaths","localFileId=22334455"):
         assert text in stub,text
     pure=(QA/"ContractTests.cs").read_text()
     for name in ("Untrusted","null array","missing signal",

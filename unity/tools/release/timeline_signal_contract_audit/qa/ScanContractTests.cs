@@ -93,6 +93,27 @@ public static class ScanContractTests
         Check(nested.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS"&&
             nested.emittersInspected==1,
             "child TrackAsset signal discoverable in optional public reflection API");
+        // Distinct SignalAssets as sub-assets may have the SAME asset-file GUID
+        // and SAME public name, but different local file IDs. The scanner must
+        // keep them distinct and flag the second missing receiver reaction.
+        Fixture(true,true,true);
+        var shared=PrefabUtility.prefabs["Assets/Example.prefab"];
+        var directed=shared.components.OfType<PlayableDirector>().Single();
+        var nestedTimeline=(TimelineAsset)directed.playableAsset;
+        nestedTimeline.markerTrack.markers.Add(new SignalEmitter{
+            asset=new SignalAsset {
+                name="DOOR_OPEN",
+                sourcePath="Assets/Signals/DoorOpen.asset",
+                localFileId=22334455
+            }
+        });
+        var twoSubAssets=HprTimelineSignalContractScan.ScanSavedPrefabs();
+        Check(twoSubAssets.emittersInspected==2 &&
+              twoSubAssets.sourceObservations==2 &&
+              twoSubAssets.issueCount==1 &&
+              twoSubAssets.findings.Single().rule=="NO_MATCHING_SAVED_REACTION",
+              "distinct signal sub-assets with shared .asset GUID/name cannot suppress a missing reaction");
+
         Fixture(true,true,true);
         EditorUtility.cancel=true;
         var canceled=HprTimelineSignalContractScan.ScanSavedPrefabs();

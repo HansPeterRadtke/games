@@ -11,6 +11,7 @@ namespace UnityEngine
     {
         public string name;
         public string sourcePath;
+        public long localFileId=11400000;
         public static implicit operator bool(Object value)=>value!=null;
     }
     public class Component : Object {public Transform transform;}
@@ -134,6 +135,13 @@ namespace UnityEditor
         public static string AssetPathToGUID(string path)=>
             !string.IsNullOrEmpty(path)&&path.StartsWith("Assets/")?
             "guid-"+path:null;
+        public static bool TryGetGUIDAndLocalFileIdentifier(
+            Object obj,out string guid,out long localId)
+        {
+            guid=obj==null?null:AssetPathToGUID(obj.sourcePath);
+            localId=obj==null?0:obj.localFileId;
+            return !string.IsNullOrEmpty(guid)&&localId>0;
+        }
         public static Object LoadMainAssetAtPath(string path)=>
             new Object{name=path};
     }
