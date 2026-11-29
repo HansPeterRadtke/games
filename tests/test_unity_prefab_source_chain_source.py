@@ -50,6 +50,7 @@ def test_conservative_serialized_prefab_source_scanner_limits_and_categories():
         'MaximumTraversalSteps','MaximumPrefabBytes','MaximumTotalPrefabBytes',
         'MaximumMetaBytes','ReadMetaGuid','File.ReadLines','long.TryParse',
         'selectedAssetsFolder','SOURCE_NOT_SCANNED',
+        'current.line=lineNumber','public bool sawParent;',
         '100100000','Source = new Regex','m_SourcePrefab:',
         'FileAttributes.ReparsePoint','DUPLICATE_META_GUID','PREFAB_META_MISSING_REVIEW',
         'UNRESOLVED_SOURCE_GUID_REVIEW','IMPORTED_SOURCE_ASSET_REVIEW',
@@ -122,3 +123,29 @@ def test_actual_installed_unity_assembly_qa_source_has_two_versions_and_not_nati
     assert 'SOURCE_COMPILED_AGAINST_INSTALLED_UNITY_2022_AND_6_DLLS_NOT_NATIVE_ACCEPTANCE' in run
     assert 'dotnet build' in run
     assert 'Editor/Unity -batchmode' not in run
+
+def test_authentic_first_party_prefab_fbx_sources_retain_expected_metas():
+    # Existing first-party original sample package, not a synthetic fixture.
+    source=ROOT/'unity/tools/release/fbx_source_take_visibility/Assets'
+    prefabs=sorted(source.rglob('*.prefab'))
+    assert len(prefabs)==2
+    fbxs=sorted(source.rglob('*.fbx'))
+    assert len(fbxs)==2
+    from re import search
+    meta_guids={}
+    for p in source.rglob('*.meta'):
+        m=search(r'(?m)^guid: ([0-9a-f]{32})$',p.read_text(errors='replace'))
+        assert m,p
+        assert m.group(1) not in meta_guids
+        meta_guids[m.group(1)]=p
+    assert len(meta_guids)>=14
+    for p in prefabs:
+        contents=p.read_text()
+        link=search(
+            r'm_SourcePrefab: \{fileID: 100100000, guid: ([0-9a-f]{32}), type: 3\}',
+            contents)
+        assert link,p
+        assert link.group(1) in meta_guids,p
+        assert str(meta_guids[link.group(1)]).endswith('.fbx.meta')
+        assert contents[:15].startswith('%YAML 1.1')
+        assert contents.splitlines()[190].lstrip().startswith('m_SourcePrefab:')

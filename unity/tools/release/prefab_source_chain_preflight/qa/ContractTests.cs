@@ -53,8 +53,41 @@ public static class ContractTests
     static string Hash(string file)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
     static PrefabSourceNode Node(PrefabSourceReport r,string path)=>r.nodes.Single(n=>n.prefab==path);
 
-    public static void Main()
+    public static void Main(string[] args)
     {
+        // Optional supplemental replay against genuine first-party original
+        // Unity-prefab/FBX source samples, never synthetic source generated
+        // for sale. No files are changed by this production scanner.
+        if (args.Length == 2 && args[0] == "--first-party-assets")
+        {
+            string originalAssets = args[1];
+            Expect(Directory.Exists(originalAssets) &&
+                Path.GetFileName(originalAssets) == "Assets",
+                "an existing first-party source Assets root is required");
+            var actual = PrefabSourceScanner.Scan(originalAssets);
+            Console.WriteLine("ORIGINAL_SOURCE_REPORT status=" + actual.status +
+                " prefabFiles=" + actual.prefabFilesVisited +
+                " sourceInstances=" + actual.sourceInstancesVisited +
+                " importedSourceAssets=" + actual.importedSourceAssets +
+                " edges=" + actual.edgesValidated + " reviews=" + actual.reviews);
+            foreach (var warning in actual.findings)
+                Console.WriteLine("ORIGINAL_SOURCE_REVIEW " + warning.kind +
+                    " " + warning.prefab + " line " + warning.line);
+            Expect(actual.prefabFilesVisited == 2 &&
+                   actual.sourceInstancesVisited == 2 &&
+                   actual.importedSourceAssets == 2,
+                   "two original first-party FBX-derived prefab sources are recognized");
+            Expect(actual.status == "REVIEW_REQUIRED" && !actual.incomplete,
+                "imported FBX subasset handles require native importer inspection, not a false clean certificate");
+            Expect(actual.findings.Count(f=>f.kind=="IMPORTED_SOURCE_ASSET_REVIEW" && f.line==191)==2,
+                "actual first-party Unity FBX prefab diagnostics identify exact source line 191");
+            Expect(!actual.findings.Any(f=>f.kind=="UNRESOLVED_SOURCE_GUID_REVIEW" ||
+                f.kind=="SOURCE_READ_INCOMPLETE" ||
+                f.kind=="DUPLICATE_META_GUID"),
+                "authentic first-party source GUIDs resolve with no false broken links");
+            Console.WriteLine("FIRST_PARTY_REAL_PREFAB_SOURCE_REPLAY_PASS");
+            return;
+        }
         var project=NewProject();
         try
         {
@@ -69,6 +102,15 @@ public static class ContractTests
                 "valid nested prefab source chain is clear within limited scope");
             Expect(good.edgesValidated==1 && good.nestedInstancesObserved==1,
                 "large 64-bit nested transform parent is valid");
+            Put(project,"NegativeParent.prefab",Prefab(A,-333111222444999L));
+            Meta(project,"NegativeParent.prefab",new string('1',32));
+            var negativeParent=Scan(project);
+            Expect(negativeParent.status=="CLEAR_WITH_LIMITS" &&
+                negativeParent.nestedInstancesObserved==2 &&
+                negativeParent.edgesValidated==2,
+                "signed negative 64-bit nested parent is a valid Unity YAML fileID");
+            File.Delete(Path.Combine(project,"Assets","NegativeParent.prefab"));
+            File.Delete(Path.Combine(project,"Assets","NegativeParent.prefab.meta"));
             Expect(Node(good,"Assets/Base.prefab").directDependents==1,
                 "base prefab has one directly depending prefab");
             Expect(Hash(nested)==before && Hash(basePrefab)==originalBaseBefore,
@@ -100,6 +142,9 @@ public static class ContractTests
             Expect(missing.status=="REVIEW_REQUIRED" &&
                 missing.findings.Any(f=>f.kind=="UNRESOLVED_SOURCE_GUID_REVIEW"),
                 "unknown local source GUID is a review not invented corruption");
+            Expect(missing.findings.Any(f=>f.kind=="UNRESOLVED_SOURCE_GUID_REVIEW" &&
+                f.line==8),
+                "synthetic unresolved prefab source warning reports exact m_SourcePrefab line");
             var external=Scan(project,g=>g==E?"Packages/com.example.base/Models/Base.fbx":"");
             Expect(external.findings.Any(f=>f.kind=="SOURCE_OUTSIDE_LOCAL_INDEX_REVIEW") &&
                 !external.findings.Any(f=>f.kind=="UNRESOLVED_SOURCE_GUID_REVIEW"),

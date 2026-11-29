@@ -84,7 +84,7 @@ namespace HPR.PrefabSourceChain
             @"^\s*m_SourcePrefab:\s*\{\s*fileID:\s*([0-9]+)\s*,\s*guid:\s*([0-9a-fA-F]{32})\s*,\s*type:\s*([0-9]+)\s*\}",
             RegexOptions.CultureInvariant);
         private static readonly Regex Parent = new Regex(
-            @"^\s*m_TransformParent:\s*\{\s*fileID:\s*([0-9]+)\s*\}",
+            @"^\s*m_TransformParent:\s*\{\s*fileID:\s*(-?[0-9]+)\s*\}",
             RegexOptions.CultureInvariant);
         private static readonly Regex MetaGuid = new Regex(
             @"^guid:\s*([0-9a-fA-F]{32})\s*$", RegexOptions.CultureInvariant);
@@ -94,7 +94,8 @@ namespace HPR.PrefabSourceChain
             public string guid;
             public long fileId;
             public int type;
-            public long parentFileId = -1;
+            public long parentFileId;
+            public bool sawParent;
             public bool sawSource;
             public bool invalidSource;
             public int line;
@@ -183,8 +184,10 @@ namespace HPR.PrefabSourceChain
                     "Source handle format differs from documented Unity prefab serialization.");
                 return;
             }
-            if (instance.parentFileId == 0) report.variantsObserved++;
-            else if (instance.parentFileId > 0) report.nestedInstancesObserved++;
+            if (instance.sawParent && instance.parentFileId == 0)
+                report.variantsObserved++;
+            else if (instance.sawParent)
+                report.nestedInstancesObserved++;
             else
                 Review(report, path, instance.line, instance.guid, "UNKNOWN_INSTANCE_PARENT_REVIEW",
                     "Prefab instance parent could not be classified as variant root or nested child.");
@@ -227,8 +230,8 @@ namespace HPR.PrefabSourceChain
                 report.edgesValidated++;
                 report.edges.Add(new PrefabSourceEdge {consumer=path,
                     sourcePrefab=target,sourceGuid=instance.guid,
-                    relation=instance.parentFileId==0 ? "VARIANT_SOURCE" :
-                        instance.parentFileId>0 ? "NESTED_SOURCE" : "UNCLASSIFIED_SOURCE",
+                    relation=instance.sawParent && instance.parentFileId==0 ? "VARIANT_SOURCE" :
+                        instance.sawParent ? "NESTED_SOURCE" : "UNCLASSIFIED_SOURCE",
                     line=instance.line});
             }
         }
@@ -453,6 +456,9 @@ namespace HPR.PrefabSourceChain
                                 {
                                     if (current.sawSource) current.invalidSource=true;
                                     current.sawSource=true;
+                                    // Point to the actual YAML source reference,
+                                    // not just the object header dozens of lines earlier.
+                                    current.line=lineNumber;
                                     var m=Source.Match(line);
                                     if(!m.Success)current.invalidSource=true;
                                     else
@@ -466,7 +472,9 @@ namespace HPR.PrefabSourceChain
                                 else if(line.TrimStart().StartsWith("m_TransformParent:",StringComparison.Ordinal))
                                 {
                                     var m=Parent.Match(line);
-                                    if(m.Success && !long.TryParse(m.Groups[1].Value, out current.parentFileId))
+                                    current.sawParent=true;
+                                    if(!m.Success ||
+                                        !long.TryParse(m.Groups[1].Value, out current.parentFileId))
                                         current.invalidSource=true;
                                 }
                             }
