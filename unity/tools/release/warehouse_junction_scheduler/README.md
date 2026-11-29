@@ -1,0 +1,23 @@
+# Original HPR Warehouse Junction Reservations — new private source-only Unity product
+
+Producer: existing owner-20261101-unity3d-newchat, distinct original warehouse AMR simulation scheduling component. This is NOT another overlapping Project Preflight checker or reexport of earlier accepted private products. It introduces a deterministic, bounded, non-physical time-slot reservation engine for explicitly routed warehouse robots, with a Unity MonoBehaviour authoring adapter and an Editor Inspector display. It is intended as a possible future code companion for independently verified original warehouse and AMR 3D art, but creates no new .blend, GLB, public 3D Place entry, native Unity Editor package or buyer media.
+
+Market scan as of November 29, 2026: Unity Asset Store has Industrial Conveyor Belt System (June 2026, USD 9.99 and few public favourites), Modular Conveyor Belt System with ten connected/sorting/storing prefabs and complete working scenes, Warehouse Robot Controller (animated robot/grid cargo/demo), Realistic Traffic Controller (USD 30 normal, USD 15 promotion with live sample and general traffic/lanes) and Simple Traffic System (USD 35, older mature category). This original product avoids duplicating general conveyors, robot art, pathfinding and driving by focusing on bounded shared-junction time-slot reservations with explicit capacity zones, parking, head-on and all-or-nothing batch review. Buyer willingness to pay for this narrower add-on, support burden, price, acceptance and realistic net owner income are UNKNOWN. A game developer studio or industrial digital-twin producer could plausibly use a demonstrable integrated version, but no paying buyer is verified.
+
+Important contradictory competition evidence from November 2026: the currently maintained Unity ISmart 2 Car Traffic System, priced at USD 50, explicitly advertises junction path reservations, conflict detection, multi-lane right of way, stuck/deadlock recovery, full source and a twenty-one-page guide. AstarIT Traffic CA, USD 34.99 (September 2026 release), advertises deterministic cellular traffic, multiple demonstration scenes, runtime Editor network tools and Unity 6 support. Mobile Traffic System v3 advertises pedestrian-aware crossing logic and more than three hundred vehicles. Those materially exceed this narrow source-only AMR time-slot planner in integration, demonstrations and physical vehicle behavior. The present code's differentiator is only a small self-contained deterministic source schedule for PREDEFINED warehouse AMR route conflict zones; it has no qualified paying buyer, no real native visual demo, and is commercially weaker than mature traffic packages until integrated with a genuine owner-produced AMR environment. Do not pitch it as a unique reservation algorithm or production-ready traffic system. There is no credible numeric conversion/sales or net owner income forecast yet.
+
+Additional verified competitor sources:
+https://assetstore.unity.com/packages/tools/behavior-ai/ismart-2-car-traffic-system-105065
+https://assetstore.unity.com/packages/tools/game-toolkits/astarit-traffic-ca-traffic-system-395076
+https://marketplace.unity.com/packages/tools/behavior-ai/mobile-traffic-system-v3-305800
+
+Real market source pages:
+https://assetstore.unity.com/packages/3d/environments/industrial/industrial-conveyor-belt-system-318614
+https://marketplace.unity.com/packages/tools/physics/modular-conveyor-belt-system-354922
+https://assetstore.unity.com/packages/3d/characters/robots/warehouse-robot-controller-389700
+https://assetstore.unity.com/packages/tools/behavior-ai/realistic-traffic-controller-258961
+https://assetstore.unity.com/packages/tools/behavior-ai/simple-traffic-system-159402
+
+Commercial ranking: existing previously native-tested four-module Project Preflight remains a nearer-term sale candidate under one sole seller, blocked by licence/native single-root buyer acceptance and official Marketplace rules. The new Warehouse Junction scheduler is a separate, potentially useful original private source candidate and must not be counted as shipped or sold; after full genuine Unity author/import and real demonstration with a qualified original 3D AMR it may be evaluated as a higher-value companion to the general producer's catalogue. The dedicated general 3D producer owns the original 3D Place listing and no worker may overwrite its catalogue.
+
+Actual source behavior, API, safety limits, setup and user quickstart are in Assets/HPRWarehouseJunction/README.md. All false physical safety claims are excluded. The owner did not authorize Unity Publisher Portal submission, new licence terms, customer communications, purchases or product sale.

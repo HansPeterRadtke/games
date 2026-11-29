@@ -1,0 +1,3 @@
+# Source provenance and AI use notice
+
+Original Unity-compatible scheduling C# core, component, Editor-only Inspector, private tests and documentation developed for Multiverse with OpenAI ChatGPT AI coding assistance. The package includes no third-party meshes, robot models, fonts, images, controller source, traffic libraries, external API keys, telemetry or packages. It uses UnityEngine and UnityEditor managed APIs and standard .NET. The single established shared seller must verify the actual AI tools/content disclosures, provenance, rights, official Unity submission terms and native buyer compatibility before approval. This unpublished private source is not represented as a certified robot safety system.

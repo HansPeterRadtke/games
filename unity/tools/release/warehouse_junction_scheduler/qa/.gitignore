@@ -1,0 +1,2 @@
+# Explicit first-party C# QA project files are source, not Unity-generated.
+!/*.csproj
