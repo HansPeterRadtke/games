@@ -31,6 +31,7 @@ namespace HPR.PrefabOverrideRisk
         public string status = "NOT_RUN";
         public int prefabsVisited;
         public int instancesVisited;
+        public int transformsVisited;
         public int modificationsVisited;
         public int reviews;
         public int instancesWithUncoveredOverrides;
@@ -49,6 +50,7 @@ namespace HPR.PrefabOverrideRisk
     public static class RiskScanner
     {
         public const int MaximumPrefabs = 2000;
+        public const int MaximumTransforms = 50000;
         public const int MaximumModifications = 100000;
         public const int MaximumStructuralRecords = 10000;
         public const int MaximumFindings = 2000;
@@ -293,6 +295,16 @@ namespace HPR.PrefabOverrideRisk
                     // represented in a loaded prefab's preview scene.
                     foreach (var transform in loaded.GetComponentsInChildren<Transform>(true))
                     {
+                        // Very large hierarchies can otherwise repeatedly
+                        // inspect nested instances without a bounded traversal.
+                        // This bounds processing, not Unity's native array allocation.
+                        if (++r.transformsVisited > MaximumTransforms)
+                        {
+                            r.incomplete = true;
+                            Flag(r, path, "(prefab)", "(hierarchy)", "SCAN_LIMIT",
+                                "Too many Transform records were visited. The result is incomplete; narrow to a smaller Assets folder.");
+                            break;
+                        }
                         if (transform == null) { r.incomplete = true; continue; }
                         var candidate = transform.gameObject;
                         if (PrefabUtility.IsAnyPrefabInstanceRoot(candidate))
@@ -400,6 +412,7 @@ namespace HPR.PrefabOverrideRisk
             EditorGUILayout.HelpBox(feedback, report.incomplete ? MessageType.Error :
                 report.status == "REVIEW_REQUIRED" ? MessageType.Warning : MessageType.Info);
             EditorGUILayout.LabelField("Prefabs: " + report.prefabsVisited +
+                "   Transforms: " + report.transformsVisited +
                 "   Instances: " + report.instancesVisited +
                 "   Property records: " + report.modificationsVisited +
                 "   Structural records: " + report.structuralRecordsVisited +

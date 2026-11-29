@@ -29,7 +29,7 @@ def test_vendor_source_guards_mutating_apis_and_reports_explicitly():
                      'HasIndexedCollectionProperty', 'MaximumStructuralRecords',
                      'STRUCTURAL_OVERRIDE_REVIEW', 'INDEXED_COLLECTION_OVERRIDE_REVIEW',
                      'status = "INCOMPLETE"', '"REVIEW_REQUIRED"',
-                     '"CLEAR_WITH_LIMITS"', 'MaximumPrefabs', 'MaximumFindings']:
+                     '"CLEAR_WITH_LIMITS"', 'MaximumPrefabs', 'MaximumTransforms', 'MaximumFindings']:
         assert expected in code, expected
     for banned in ['SaveAsPrefabAsset(', 'SetPropertyModifications(',
                    'RemoveUnusedOverrides(', 'RevertPrefabInstance(',

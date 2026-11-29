@@ -48,6 +48,20 @@ public static class ContractTests
         Assert(PrefabUtility.unloadCount == 1, "always unload isolated preview scene");
         Assert(EditorUtility.progressCalls == 1 && EditorUtility.progressClears == 1,
             "normal scan progress displays and reliably clears");
+        var boundRoot = Setup();
+        var normalChild = new GameObject {name="Unmodified child",isInstanceRoot=false};
+        boundRoot.nodes = new Transform[RiskScanner.MaximumTransforms + 1];
+        boundRoot.nodes[0] = new Transform {gameObject=boundRoot};
+        for (int k = 1; k < boundRoot.nodes.Length; ++k)
+            boundRoot.nodes[k] = new Transform {gameObject=normalChild};
+        var tooDeep = RiskScanner.Scan();
+        Assert(tooDeep.status == "INCOMPLETE" && tooDeep.incomplete,
+            "Oversized nested prefab hierarchy must not report clear");
+        Assert(tooDeep.transformsVisited == RiskScanner.MaximumTransforms + 1 &&
+            tooDeep.findings.Any(x => x.kind == "SCAN_LIMIT"),
+            "Hierarchy traversal cap and reason are included in original report");
+        Assert(PrefabUtility.unloadCount == 1 && EditorUtility.progressClears == 1,
+            "Hierarchy cap still unloads preview and clears Editor progress UI");
         Setup(); EditorUtility.cancelProgress = true;
         var cancelled = RiskScanner.Scan();
         Assert(cancelled.status == "INCOMPLETE" && cancelled.incomplete,
