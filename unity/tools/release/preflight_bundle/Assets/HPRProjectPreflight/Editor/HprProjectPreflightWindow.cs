@@ -26,6 +26,11 @@ namespace HPR.ProjectPreflight
         private HprProjectPreflightReport last;
         private DefaultAsset renderingFolder;
         private Vector2 scroll;
+        private bool showInput = false;
+        private bool showAnimator = true;
+        private bool showRendering = false;
+        private const int MaxVisibleFindingsPerSection = 12;
+        private const int MaximumCombinedJsonBytes = 4 * 1024 * 1024;
         private string message = "No project preflight has run.";
 
         [MenuItem("Tools/HPR/Project Preflight Bundle")]
@@ -86,20 +91,70 @@ namespace HPR.ProjectPreflight
                 "NO_ISSUES_IN_CHECKED_CONTRACTS" : "INCOMPLETE";
         }
 
+        // Fail closed when a private report location is a symlink into Assets,
+        // or when one of its parent folders is not an existing ordinary path.
+        private static void RequireOrdinaryDirectory(string folder)
+        {
+            var current = new DirectoryInfo(folder);
+            while (current != null)
+            {
+                if (!current.Exists || (current.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Select an existing ordinary unlinked output folder.");
+                current = current.Parent;
+            }
+        }
+
+        private static bool IsSelectableAssetPath(string path)
+        {
+            if (string.IsNullOrEmpty(path) ||
+                !path.StartsWith("Assets/", StringComparison.Ordinal) ||
+                path.IndexOf('\\') >= 0 || path.IndexOf('\0') >= 0)
+                return false;
+            var segments = path.Substring("Assets/".Length).Split('/');
+            foreach (var segment in segments)
+                if (segment.Length == 0 || segment == "." || segment == "..") return false;
+            return true;
+        }
+
+        private static void SelectAssetIfPresent(string path)
+        {
+            if (!IsSelectableAssetPath(path)) return;
+            var asset = AssetDatabase.LoadMainAssetAtPath(path);
+            if (asset != null)
+            {
+                Selection.activeObject = asset;
+                EditorGUIUtility.PingObject(asset);
+            }
+        }
+
+        private static void DrawOverflowNotice(int total, int shown)
+        {
+            if (total > shown)
+                EditorGUILayout.HelpBox("Showing first " + shown + " of " + total +
+                    " findings in this category. Export the full JSON for all original evidence.",
+                    MessageType.Warning);
+        }
+
         // The only permitted disk write is explicit create-only JSON export.
         public static void SaveReportFresh(HprProjectPreflightReport report, string path)
         {
-            if (report == null || string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path))
-                throw new ArgumentException("A completed report and an absolute destination are required.");
+            if (report == null || string.IsNullOrWhiteSpace(report.status) ||
+                string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path) ||
+                !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("A completed report and a new absolute JSON filename are required.");
             string full = Path.GetFullPath(path);
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            RequireOrdinaryDirectory(project);
+            RequireOrdinaryDirectory(Path.GetDirectoryName(full));
             if (full.Equals(project, StringComparison.OrdinalIgnoreCase) ||
                 full.StartsWith(project + Path.DirectorySeparatorChar,
                     StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Combined private report cannot be saved inside the Unity project.");
+            byte[] body = new UTF8Encoding(false).GetBytes(JsonUtility.ToJson(report, true));
+            if (body.Length > MaximumCombinedJsonBytes)
+                throw new IOException("Combined JSON report exceeded the four-megabyte output limit. No report was created.");
             using (var stream = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
-                writer.Write(JsonUtility.ToJson(report, true));
+                stream.Write(body, 0, body.Length);
         }
 
         private void ExportManually()
@@ -109,7 +164,7 @@ namespace HPR.ProjectPreflight
                 "hpr-project-preflight.json", "json");
             if (string.IsNullOrEmpty(path)) return;
             try { SaveReportFresh(last, path); message = "Report saved to the chosen NEW file."; }
-            catch (IOException e) { message = "Report not written: " + e.Message; }
+            catch (Exception e) { message = "Report not written: " + e.Message; }
         }
 
         private void OnGUI()
@@ -141,36 +196,88 @@ namespace HPR.ProjectPreflight
             EditorGUI.EndDisabledGroup();
             EditorGUILayout.HelpBox(message, MessageType.None);
             if (last == null) return;
-            GUILayout.Label("Combined status: " + last.status, EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("Combined result: " + last.status +
+                ". This is a source preflight, NOT a guarantee of Player, GPU or pipeline behavior.",
+                last.status == "INCOMPLETE" ? MessageType.Error :
+                last.status == "ISSUES_FOUND" ? MessageType.Warning : MessageType.Info);
+            EditorGUILayout.LabelField("Summary: Input " + last.input.definiteRisks +
+                " definite / " + last.input.uncertainRisks + " review  |  Animator " +
+                last.animator.definiteFindings + " findings  |  Rendering " +
+                (last.rendering == null ? 0 : last.rendering.definiteFailures) +
+                " broken / " + (last.rendering == null ? 0 : last.rendering.reviews) + " review",
+                EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Expand one category below. Detailed asset links can be opened in the Project window.",
+                EditorStyles.wordWrappedLabel);
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            GUILayout.Label("Input — mode: " + last.input.inputHandling + ", input package: " +
-                last.input.inputSystemPackage + ", definite: " + last.input.definiteRisks +
-                ", review: " + last.input.uncertainRisks);
-            foreach (var finding in last.input.findings)
+            int inputCount = last.input.findings == null ? 0 : last.input.findings.Count;
+            showInput = EditorGUILayout.Foldout(showInput, "INPUT  |  " + inputCount +
+                " saved source findings  |  mode " + last.input.inputHandling);
+            if (showInput)
             {
-                EditorGUILayout.LabelField(finding.severity + " " + finding.rule + " — " + finding.asset +
-                    (finding.line > 0 ? ":" + finding.line : ""), EditorStyles.wordWrappedLabel);
+                EditorGUILayout.HelpBox("Input package: " + last.input.inputSystemPackage +
+                    ". Project settings and runtime scripts are read-only; this is not a runtime input test.", MessageType.Info);
+                int shown = 0;
+                if (last.input.findings != null)
+                    foreach (var finding in last.input.findings)
+                    {
+                        if (shown >= MaxVisibleFindingsPerSection) break;
+                        GUILayout.Label(finding.severity + "  |  " + finding.rule, EditorStyles.boldLabel);
+                        EditorGUILayout.LabelField(finding.asset +
+                            (finding.line > 0 ? ":" + finding.line : ""), EditorStyles.wordWrappedLabel);
+                        if (IsSelectableAssetPath(finding.asset) && GUILayout.Button("Select input source: " + finding.asset))
+                            SelectAssetIfPresent(finding.asset);
+                        GUILayout.Space(7);
+                        shown++;
+                    }
+                DrawOverflowNotice(inputCount, shown);
             }
-            GUILayout.Space(8);
-            GUILayout.Label("Animator — controllers: " + last.animator.controllersChecked +
-                ", states: " + last.animator.statesChecked +
-                ", findings: " + last.animator.definiteFindings);
-            foreach (var finding in last.animator.findings)
-                EditorGUILayout.LabelField(finding.rule + " — " + finding.asset + " > " +
-                    finding.scope + " (" + finding.parameter + ")", EditorStyles.wordWrappedLabel);
-            GUILayout.Space(8);
-            if (last.rendering != null)
+            GUILayout.Space(9);
+            int animatorCount = last.animator.findings == null ? 0 : last.animator.findings.Count;
+            showAnimator = EditorGUILayout.Foldout(showAnimator, "ANIMATOR  |  " + animatorCount +
+                " findings  |  " + last.animator.controllersChecked + " controllers");
+            if (showAnimator)
             {
-                GUILayout.Label("Rendering — pipeline: " + last.rendering.pipeline +
-                    ", saved materials: " + last.rendering.materialSubassetsInspected +
-                    ", broken shaders: " + last.rendering.definiteFailures +
-                    ", reviews: " + last.rendering.reviews +
-                    ", unverified: " + last.rendering.unverified);
-                foreach (var finding in last.rendering.findings)
-                    EditorGUILayout.LabelField(finding.severity + " " + finding.code +
-                        " — " + finding.assetPath + " > " + finding.host,
-                        EditorStyles.wordWrappedLabel);
+                EditorGUILayout.HelpBox("Saved Animator parameter/transition contracts only; no animation playback simulation.", MessageType.Info);
+                int shown = 0;
+                if (last.animator.findings != null)
+                    foreach (var finding in last.animator.findings)
+                    {
+                        if (shown >= MaxVisibleFindingsPerSection) break;
+                        GUILayout.Label(finding.severity + "  |  " + finding.rule +
+                            "  |  " + finding.parameter, EditorStyles.boldLabel);
+                        EditorGUILayout.LabelField(finding.asset + " > " + finding.scope,
+                            EditorStyles.wordWrappedLabel);
+                        if (IsSelectableAssetPath(finding.asset) && GUILayout.Button("Select animator source: " + finding.asset))
+                            SelectAssetIfPresent(finding.asset);
+                        GUILayout.Space(7);
+                        shown++;
+                    }
+                DrawOverflowNotice(animatorCount, shown);
             }
+            GUILayout.Space(9);
+            int renderCount = last.rendering == null || last.rendering.findings == null ?
+                0 : last.rendering.findings.Count;
+            showRendering = EditorGUILayout.Foldout(showRendering, "RENDERING  |  " + renderCount +
+                " findings  |  " + (last.rendering == null ? "unknown" : last.rendering.pipeline));
+            if (showRendering && last.rendering != null)
+            {
+                EditorGUILayout.HelpBox("Saved shaders, material slots and pipeline-family heuristics. Only native render/Player testing confirms visuals.", MessageType.Info);
+                int shown = 0;
+                if (last.rendering.findings != null)
+                    foreach (var finding in last.rendering.findings)
+                    {
+                        if (shown >= MaxVisibleFindingsPerSection) break;
+                        GUILayout.Label(finding.severity + "  |  " + finding.code, EditorStyles.boldLabel);
+                        EditorGUILayout.LabelField(finding.assetPath + " > " + finding.host,
+                            EditorStyles.wordWrappedLabel);
+                        if (IsSelectableAssetPath(finding.assetPath) && GUILayout.Button("Select rendering source: " + finding.assetPath))
+                            SelectAssetIfPresent(finding.assetPath);
+                        GUILayout.Space(7);
+                        shown++;
+                    }
+                DrawOverflowNotice(renderCount, shown);
+            }
+            GUILayout.Space(12);
             EditorGUILayout.EndScrollView();
         }
     }

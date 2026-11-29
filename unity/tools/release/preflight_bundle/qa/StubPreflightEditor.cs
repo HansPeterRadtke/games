@@ -1,0 +1,91 @@
+// PRIVATE synthetic Editor GUI doubles. Do not distribute with product.
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+namespace UnityEngine
+{
+    public class Object {public string name;}
+    public struct Vector2 {public Vector2(float x,float y){} }
+    public class GUILayoutOption {}
+    public static class Application
+    {
+        public static string dataPath="/private/project/Assets";
+        public static string unityVersion="private-CSharp-editor-test";
+    }
+    public static class JsonUtility
+    {
+        public static string ToJson(object value,bool pretty) =>
+            JsonSerializer.Serialize(value,new JsonSerializerOptions {
+                IncludeFields=true,WriteIndented=pretty});
+    }
+    public static class Debug {public static void LogException(Exception e){} }
+    public static class GUILayout
+    {
+        public static readonly List<string> Labels=new List<string>();
+        public static readonly List<string> Buttons=new List<string>();
+        public static string NextClickedButton;
+        public static void Space(int px){}
+        public static void Label(string value,object style){Labels.Add(value);}
+        public static GUILayoutOption Height(int height)=>new GUILayoutOption();
+        public static bool Button(string title,params GUILayoutOption[] options)
+        {
+            Buttons.Add(title);
+            if(title==NextClickedButton)
+            {NextClickedButton=null;return true;}
+            return false;
+        }
+    }
+}
+namespace UnityEditor
+{
+    using UnityEngine;
+    public sealed class DefaultAsset : UnityEngine.Object{}
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class MenuItem : Attribute {public MenuItem(string text){} }
+    public class EditorWindow
+    {
+        public Vector2 minSize;
+        public static T GetWindow<T>(string title) where T:EditorWindow,new()=>new T();
+        public void Show(){}
+    }
+    public enum MessageType {None,Info,Warning,Error}
+    public static class EditorStyles
+    {
+        public static readonly object boldLabel=new object();
+        public static readonly object miniLabel=new object();
+        public static readonly object wordWrappedLabel=new object();
+    }
+    public static class EditorGUILayout
+    {
+        public static readonly List<string> Labels=new List<string>();
+        public static readonly List<string> HelpBoxes=new List<string>();
+        public static UnityEngine.Object ObjectField(string name,UnityEngine.Object value,
+            Type type,bool sceneAllowed)=>value;
+        public static bool Foldout(bool current,string title)
+        {Labels.Add(title);return current;}
+        public static void HelpBox(string msg,MessageType type){HelpBoxes.Add(msg);}
+        public static void LabelField(string title,object style=null){Labels.Add(title);}
+        public static void BeginHorizontal(){}
+        public static void EndHorizontal(){}
+        public static Vector2 BeginScrollView(Vector2 v)=>v;
+        public static void EndScrollView(){}
+    }
+    public static class EditorGUI
+    {
+        public static void BeginDisabledGroup(bool disabled){}
+        public static void EndDisabledGroup(){}
+    }
+    public static class EditorGUIUtility {public static void PingObject(UnityEngine.Object asset){} }
+    public static class Selection {public static UnityEngine.Object activeObject;}
+    public static class AssetDatabase
+    {
+        public static readonly List<string> RequestedPaths=new List<string>();
+        public static string GetAssetPath(DefaultAsset folder)=>"Assets";
+        public static UnityEngine.Object LoadMainAssetAtPath(string path)
+        {RequestedPaths.Add(path);return new DefaultAsset{name=path};}
+    }
+    public static class EditorUtility
+    {
+        public static string SaveFilePanel(string title,string dir,string name,string ext)=>"";
+    }
+}

@@ -1,0 +1,2 @@
+# Only hand-authored private QA project definitions override the repository-wide Unity-generated file ignore.
+!/*.csproj
