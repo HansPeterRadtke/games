@@ -27,7 +27,10 @@ public static class ScanContractTests
         var go=new GameObject("Cutscene");
         var timeline=new TimelineAsset {
             name="Sequence",
-            markerTrack=new TrackAsset()
+            markerTrack=new TrackAsset{
+                name="MarkerTrack",sourcePath="Assets/Timeline/Sequence.playable",
+                localFileId=9900001
+            }
         };
         var signal=new SignalAsset {
             name="DOOR_OPEN",sourcePath="Assets/Signals/DoorOpen.asset"
@@ -35,21 +38,30 @@ public static class ScanContractTests
         var emitter=new SignalEmitter{asset=signalPresent?signal:null};
         if(onNestedTrack)
         {
-            var parent=new TrackAsset();
-            var child=new TrackAsset();
+            var parent=new TrackAsset{
+                name="Group",sourcePath="Assets/Timeline/Sequence.playable",
+                localFileId=9900002
+            };
+            var child=new TrackAsset{
+                name="SignalChild",sourcePath="Assets/Timeline/Sequence.playable",
+                localFileId=9900003
+            };
             child.markers.Add(emitter);
             parent.children.Add(child);
             timeline.roots.Add(parent);
         }
         else timeline.markerTrack.markers.Add(emitter);
         // Multiple repeated emitters with same SignalAsset are legitimate.
-        go.Add(new PlayableDirector{playableAsset=timeline});
+        var director=go.Add(new PlayableDirector{playableAsset=timeline});
         if(receiver)
         {
             var sink=new SignalReceiver();
             if(reaction)
                 sink.reactions[signal]=new FakeEvent{calls=callback?1:0};
             go.Add(sink);
+            var track=onNestedTrack?timeline.roots.Single().children.Single():
+                timeline.markerTrack;
+            director.bindings[track]=sink;
         }
         PrefabUtility.prefabs["Assets/Example.prefab"]=go;
     }
@@ -93,6 +105,47 @@ public static class ScanContractTests
         Check(nested.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS"&&
             nested.emittersInspected==1,
             "child TrackAsset signal discoverable in optional public reflection API");
+        // A same-prefab receiver may know the emitted SignalAsset while the
+        // actual track output is unbound. Previously this falsely passed.
+        Fixture(true,true,true);
+        var brokenGo=PrefabUtility.prefabs["Assets/Example.prefab"];
+        var brokenDirector=brokenGo.components.OfType<PlayableDirector>().Single();
+        brokenDirector.bindings.Clear();
+        CheckFound(HprTimelineSignalContractScan.ScanSavedPrefabs(),
+            "SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER");
+
+        // A different receiver in this prefab has the reaction, while the
+        // actually bound receiver does not. No false source clear is allowed.
+        Fixture(true,true,true);
+        var wrongGo=PrefabUtility.prefabs["Assets/Example.prefab"];
+        var wrongDirector=wrongGo.components.OfType<PlayableDirector>().Single();
+        var wrongTrack=((TimelineAsset)wrongDirector.playableAsset).markerTrack;
+        wrongDirector.bindings[wrongTrack]=wrongGo.Add(new SignalReceiver());
+        CheckFound(HprTimelineSignalContractScan.ScanSavedPrefabs(),
+            "NO_MATCHING_SAVED_REACTION");
+
+        // Two distinct tracks in a single Timeline can emit the SAME
+        // SignalAsset; only one track is bound. Must not dedupe away the
+        // unbound track's finding because its local object ID differs.
+        Fixture(true,true,true);
+        var doubleTrackGo=PrefabUtility.prefabs["Assets/Example.prefab"];
+        var doubleTrackDirector=doubleTrackGo.components.OfType<PlayableDirector>().Single();
+        var doubleTrackTimeline=(TimelineAsset)doubleTrackDirector.playableAsset;
+        var secondTrack=new TrackAsset{
+            name="UnboundSignalTrack",
+            sourcePath="Assets/Timeline/Sequence.playable",
+            localFileId=9900004};
+        secondTrack.markers.Add(new SignalEmitter{
+            asset=doubleTrackTimeline.markerTrack.markers
+                .OfType<SignalEmitter>().Single().asset});
+        doubleTrackTimeline.roots.Add(secondTrack);
+        var separateTracks=HprTimelineSignalContractScan.ScanSavedPrefabs();
+        Check(separateTracks.emittersInspected==2 &&
+              separateTracks.sourceObservations==2 &&
+              separateTracks.issueCount==1 &&
+              separateTracks.findings.Single().rule=="SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER",
+              "same SignalAsset on distinct Timeline tracks retains unique track binding gap");
+
         // Distinct SignalAssets as sub-assets may have the SAME asset-file GUID
         // and SAME public name, but different local file IDs. The scanner must
         // keep them distinct and flag the second missing receiver reaction.

@@ -13,6 +13,10 @@ namespace HPR.TimelineSignalContract
         public string directorPath;
         public string signalId;
         public string signalName;
+        public string trackId;
+        public string trackName;
+        public bool bindingInspected;
+        public bool boundToSavedCandidateReceiver;
         public bool missingSignalAsset;
         public int persistentReceivers;
         public int persistentReactionEvents;
@@ -32,7 +36,7 @@ namespace HPR.TimelineSignalContract
     [Serializable]
     public sealed class SignalContractReport
     {
-        public string schema = "HPR_TIMELINE_SIGNAL_CONTRACT_V1";
+        public string schema = "HPR_TIMELINE_SIGNAL_CONTRACT_V2";
         public string status = "INCOMPLETE";
         public string reason = "Not scanned.";
         public int prefabsInspected;
@@ -42,7 +46,7 @@ namespace HPR.TimelineSignalContract
         public int issueCount;
         public bool coverageComplete;
         public List<SignalContractFinding> findings = new List<SignalContractFinding>();
-        public string limitations = "Saved prefab Timeline SignalEmitter and same-prefab candidate SignalReceiver source only. Missing reactions and callbacks may be intentionally bound in scenes or at runtime; Editor/playback performance, Timeline graph lifetime, build/runtime bindings and dynamically loaded Addressables are NOT tested. A missing signal does not prove the event will fail. No assets are repaired or modified.";
+        public string limitations = "Saved prefab SignalEmitter track output binding to same-prefab SignalReceiver candidate and saved reactions only. Scene override and runtime assignments may replace the saved track binding. Editor/Player playback, dynamic Addressables, Timeline graph lifetime and runtime callback execution are NOT tested. A review finding is not proof the event fails. No assets are repaired or modified.";
     }
     public static class HprTimelineSignalContractCore
     {
@@ -86,7 +90,11 @@ namespace HPR.TimelineSignalContract
                 if(item==null || !ValidId(item.prefabPath) ||
                     !ValidId(item.directorPath) ||
                     !ValidId(item.signalName) ||
+                    !ValidId(item.trackName) || !ValidId(item.trackId) ||
+                    !item.bindingInspected ||
                     (!item.missingSignalAsset && !ValidId(item.signalId)) ||
+                    (!item.boundToSavedCandidateReceiver && item.persistentReactionEvents>0) ||
+                    (item.boundToSavedCandidateReceiver && item.persistentReceivers==0) ||
                     (!item.anyReceiverInPrefab && item.persistentReceivers!=0) ||
                     item.persistentReceivers<0 || item.persistentReactionEvents<0 ||
                     item.persistentCallbacks<0 ||
@@ -100,6 +108,7 @@ namespace HPR.TimelineSignalContract
                 report.sourceObservations++;
                 var seenKey=item.prefabPath.Length+":"+item.prefabPath+
                     item.directorPath.Length+":"+item.directorPath+
+                    item.trackId.Length+":"+item.trackId+
                     item.signalName.Length+":"+item.signalName+
                     (item.signalId??"").Length+":"+(item.signalId??"");
                 if(!dedupe.Add(seenKey))
@@ -120,10 +129,15 @@ namespace HPR.TimelineSignalContract
                     rule="RECEIVER_OUTSIDE_INSPECTED_PREFAB";
                     detail="No candidate SignalReceiver found in this saved prefab. Scene-level or runtime receivers may exist, and track bindings may target other objects.";
                 }
+                else if(!item.boundToSavedCandidateReceiver)
+                {
+                    rule="SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER";
+                    detail="The signal track output is not bound to any candidate SignalReceiver inside this saved prefab. A scene override or runtime binding may be intentional.";
+                }
                 else if(item.persistentReactionEvents==0)
                 {
                     rule="NO_MATCHING_SAVED_REACTION";
-                    detail="A SignalReceiver is present, but no same-prefab saved receiver reaction references the emitted signal asset. Runtime registration or different scene receiver may be intentional.";
+                    detail="The saved track-bound SignalReceiver has no matching saved reaction for this emitted asset, even if another unbound candidate receiver does. Runtime registration or scene reassignment may still be intentional.";
                 }
                 else if(item.persistentCallbacks==0)
                 {
@@ -159,7 +173,7 @@ namespace HPR.TimelineSignalContract
                 "REVIEW_REQUIRED":"NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS";
             report.reason=report.issueCount>0?
                 "Possible source signal/reaction gaps; verify scene/runtime binding before treating these as defects.":
-                "Only the inspected saved prefab candidate receivers/reactions were checked. This cannot certify Unity build or Timeline playback.";
+                "Only inspected saved prefab track output receiver bindings and reactions were checked. This cannot certify Unity scene overrides, Player build or Timeline playback.";
             return report;
         }
     }

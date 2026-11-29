@@ -63,6 +63,10 @@ namespace UnityEngine.Playables
     public sealed class PlayableDirector:UnityEngine.Component
     {
         public UnityEngine.Object playableAsset;
+        public readonly Dictionary<UnityEngine.Object,UnityEngine.Object> bindings=
+            new Dictionary<UnityEngine.Object,UnityEngine.Object>();
+        public UnityEngine.Object GetGenericBinding(UnityEngine.Object track)=>
+            track!=null && bindings.TryGetValue(track,out var target)?target:null;
     }
 }
 namespace UnityEngine.Timeline
@@ -72,7 +76,7 @@ namespace UnityEngine.Timeline
     {
         public SignalAsset asset {get;set;}
     }
-    public class TrackAsset
+    public class TrackAsset:UnityEngine.Object
     {
         public readonly List<object> markers=new List<object>();
         public readonly List<TrackAsset> children=new List<TrackAsset>();

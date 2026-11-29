@@ -54,7 +54,8 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
         "markerTrack","UnityEngine.Timeline.SignalEmitter",
         "UnityEngine.Timeline.SignalReceiver",
         "GetReaction","GetPersistentEventCount",
-        "TryGetGUIDAndLocalFileIdentifier","SaveFilePanel","FileMode.CreateNew",
+        "TryGetGUIDAndLocalFileIdentifier","GetGenericBinding",
+        "SaveFilePanel","FileMode.CreateNew",
         "Tools/HPR/Timeline Signal Contract Audit",
         "REVIEW_REQUIRED","INCOMPLETE","IsUnlinkedExistingDirectory",
         "Select source prefab","JsonUtility.ToJson",
@@ -69,10 +70,13 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
 def test_original_bounded_classification_is_fail_closed_and_not_overclaimed():
     text=CORE.read_text()
     for required in (
+        "HPR_TIMELINE_SIGNAL_CONTRACT_V2",
+        "trackId","bindingInspected","boundToSavedCandidateReceiver",
         "MaxPrefabs=1500","MaxDirectors=10000",
         "MaxEmitters=25000","MaxFindings=2000",
         "EMITTER_WITHOUT_SIGNAL_ASSET",
         "RECEIVER_OUTSIDE_INSPECTED_PREFAB",
+        "SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER",
         "NO_MATCHING_SAVED_REACTION",
         "REACTION_HAS_NO_SAVED_CALLBACK",
         "coverageComplete=false","REVIEW_REQUIRED",
@@ -152,7 +156,9 @@ def test_firstparty_qa_handles_missing_and_runtime_only_signals():
     for text in ("NO_MATCHING_SAVED_REACTION","REACTION_HAS_NO_SAVED_CALLBACK",
                  "EMITTER_WITHOUT_SIGNAL_ASSET","RECEIVER_OUTSIDE_INSPECTED_PREFAB",
                  "INCOMPLETE","EditorUtility.cleared","nested",
-                 "AssetDatabase.prefabPaths","localFileId=22334455"):
+                 "AssetDatabase.prefabPaths","localFileId=22334455",
+                 "SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER",
+                 "same SignalAsset on distinct Timeline tracks"):
         assert text in stub,text
     pure=(QA/"ContractTests.cs").read_text()
     for name in ("Untrusted","null array","missing signal",

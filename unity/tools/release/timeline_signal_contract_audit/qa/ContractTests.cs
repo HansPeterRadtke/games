@@ -15,6 +15,8 @@ public static class ContractTests
             directorPath="Cutscene/Director",
             signalId=missing?null:id,
             signalName=missing?"(missing SignalAsset)":"DoorOpen",
+            trackId="track-guid:9900001",trackName="Signals",
+            bindingInspected=true,boundToSavedCandidateReceiver=hasReceiver,
             missingSignalAsset=missing,
             anyReceiverInPrefab=hasReceiver,
             persistentReceivers=hasReceiver?1:0,
@@ -39,7 +41,7 @@ public static class ContractTests
         Check(good.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS" &&
               good.issueCount==0 && good.coverageComplete,
               "fully found persistent in-prefab reaction is not falsely flagged");
-        Check(good.reason.Contains("cannot certify Unity build"),
+        Check(good.reason.Contains("cannot certify Unity scene overrides, Player build"),
               "source result never implies Player/PlayMode success");
         Has(Run(Input(missing:true,events:0,callbacks:0)),
             "EMITTER_WITHOUT_SIGNAL_ASSET");
@@ -49,17 +51,24 @@ public static class ContractTests
             "NO_MATCHING_SAVED_REACTION");
         Has(Run(Input(events:1,callbacks:0)),
             "REACTION_HAS_NO_SAVED_CALLBACK");
+        var unbound=Input();
+        unbound.boundToSavedCandidateReceiver=false;
+        unbound.persistentReactionEvents=0;
+        unbound.persistentCallbacks=0;
+        Has(Run(unbound),"SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER");
         var duplicate=Run(Input(),Input());
         Check(duplicate.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS" &&
               duplicate.sourceObservations==2 && duplicate.issueCount==0,
               "legitimate multiple emitters using same signal are not diagnosed as duplicate keys");
         var pairs=new[]{
             new SignalObservation{prefabPath="Assets/Z.prefab",directorPath="Root",signalId="z",
-                signalName="Alarm",persistentReceivers=1,anyReceiverInPrefab=true,
-                persistentReactionEvents=0},
+                signalName="Alarm",trackId="z-track:1",trackName="Signals",
+                bindingInspected=true,boundToSavedCandidateReceiver=true,
+                persistentReceivers=1,anyReceiverInPrefab=true,persistentReactionEvents=0},
             new SignalObservation{prefabPath="Assets/A.prefab",directorPath="Root",signalId="a",
-                signalName="Open",persistentReceivers=1,anyReceiverInPrefab=true,
-                persistentReactionEvents=0}
+                signalName="Open",trackId="a-track:1",trackName="Signals",
+                bindingInspected=true,boundToSavedCandidateReceiver=true,
+                persistentReceivers=1,anyReceiverInPrefab=true,persistentReactionEvents=0}
         };
         var sorted=HprTimelineSignalContractCore.Analyze(pairs,2,2,2,true);
         Check(sorted.status=="REVIEW_REQUIRED" && sorted.findings.Count==2 &&
@@ -98,6 +107,12 @@ public static class ContractTests
         Fail(new[]{x},1,1,1,true,"empty path");
         x=Input();x.signalId=null;
         Fail(new[]{x},1,1,1,true,"null persistent GUID");
+        x=Input();x.trackId=null;
+        Fail(new[]{x},1,1,1,true,"null TrackAsset persistent identity");
+        x=Input();x.bindingInspected=false;
+        Fail(new[]{x},1,1,1,true,"uncertain track binding cannot produce clean status");
+        x=Input();x.boundToSavedCandidateReceiver=false;
+        Fail(new[]{x},1,1,1,true,"unbound track cannot have positive bound reaction");
         x=Input();x.signalName=new string('X',300);
         Fail(new[]{x},1,1,1,true,"oversized name");
         x=Input();x.persistentReactionEvents=2;

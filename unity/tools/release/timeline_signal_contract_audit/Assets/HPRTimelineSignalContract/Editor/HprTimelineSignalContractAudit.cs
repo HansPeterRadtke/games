@@ -125,6 +125,16 @@ namespace HPR.TimelineSignalContract
             var visited=new HashSet<object>();
             foreach(object track in Tracks(timeline))
             {
+                var trackObject=track as UnityEngine.Object;
+                string trackId=SignalId(trackObject);
+                if(string.IsNullOrEmpty(trackId))
+                    throw new InvalidOperationException("Cannot identify persistent Timeline TrackAsset local file ID.");
+                // A signal on one track must not be treated as properly
+                // bound merely because another receiver in this prefab has
+                // a matching reaction. Inspect the actual saved director
+                // track output binding; runtime/scene overrides remain unknown.
+                object bound=director.GetGenericBinding(trackObject);
+                bool boundHere=receivers.Any(x=>ReferenceEquals(x,bound));
                 foreach(object marker in Enumerate(Call(track,"GetMarkers")))
                 {
                     if(marker==null || !visited.Add(marker))continue;
@@ -138,18 +148,13 @@ namespace HPR.TimelineSignalContract
                     if(!missing && string.IsNullOrEmpty(id))
                         throw new InvalidOperationException("Cannot identify persistent SignalAsset GUID.");
                     int matched=0,callbacks=0;
-                    if(asset!=null)
+                    if(asset!=null && boundHere)
                     {
-                        foreach(object receiver in receivers)
+                        object reaction=Call(bound,"GetReaction",asset);
+                        if(reaction!=null)
                         {
-                            // This is a source-only candidate receiver search, not
-                            // verified SignalTrack actual bind resolution.
-                            object reaction=Call(receiver,"GetReaction",asset);
-                            if(reaction!=null)
-                            {
-                                matched++;
-                                callbacks+=PersistentCallCount(reaction);
-                            }
+                            matched=1;
+                            callbacks=PersistentCallCount(reaction);
                         }
                     }
                     string label=asset!=null?asset.name:"(missing SignalAsset)";
@@ -158,6 +163,10 @@ namespace HPR.TimelineSignalContract
                         directorPath=objectPath,
                         signalId=id,
                         signalName=label,
+                        trackId=trackId,
+                        trackName=trackObject.name,
+                        bindingInspected=true,
+                        boundToSavedCandidateReceiver=boundHere,
                         missingSignalAsset=missing,
                         anyReceiverInPrefab=receivers.Count>0,
                         persistentReceivers=receivers.Count,
