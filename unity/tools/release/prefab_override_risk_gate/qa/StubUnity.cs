@@ -120,11 +120,25 @@ namespace UnityEditor
         public static bool throwOnUnload;
         public static bool otherNonDefaultOverrides;
         public static bool throwOnOverrideSummary;
+        public static bool throwOnStructuralQuery;
+        public static Dictionary<GameObject, List<int>> addedComponents = new Dictionary<GameObject, List<int>>();
+        public static Dictionary<GameObject, List<int>> removedComponents = new Dictionary<GameObject, List<int>>();
+        public static Dictionary<GameObject, List<int>> addedObjects = new Dictionary<GameObject, List<int>>();
+        public static Dictionary<GameObject, List<int>> removedObjects = new Dictionary<GameObject, List<int>>();
         public static GameObject LoadPrefabContents(string p) => prefabs[p];
         public static void UnloadPrefabContents(GameObject g)
         { unloadCount++; if (throwOnUnload) throw new InvalidOperationException("preview close failed"); }
         public static bool IsAnyPrefabInstanceRoot(GameObject g) => g.isInstanceRoot;
         public static PropertyModification[] GetPropertyModifications(GameObject g) => mods.GetValueOrDefault(g);
+        public static List<int> GetAddedComponents(GameObject g) => Structural(addedComponents, g);
+        public static List<int> GetRemovedComponents(GameObject g) => Structural(removedComponents, g);
+        public static List<int> GetAddedGameObjects(GameObject g) => Structural(addedObjects, g);
+        public static List<int> GetRemovedGameObjects(GameObject g) => Structural(removedObjects, g);
+        private static List<int> Structural(Dictionary<GameObject, List<int>> records, GameObject g)
+        {
+            if (throwOnStructuralQuery) throw new InvalidOperationException("Structural override API failed");
+            return records.TryGetValue(g, out var result) ? result : new List<int>();
+        }
         public static bool HasPrefabInstanceAnyOverrides(GameObject g, bool includeDefaultOverrides)
         {
             if (throwOnOverrideSummary) throw new InvalidOperationException("Prefab override API unavailable");

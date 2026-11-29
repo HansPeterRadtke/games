@@ -22,6 +22,11 @@ public static class ContractTests
         PrefabUtility.throwOnUnload = false;
         PrefabUtility.otherNonDefaultOverrides = false;
         PrefabUtility.throwOnOverrideSummary = false;
+        PrefabUtility.throwOnStructuralQuery = false;
+        PrefabUtility.addedComponents.Clear();
+        PrefabUtility.removedComponents.Clear();
+        PrefabUtility.addedObjects.Clear();
+        PrefabUtility.removedObjects.Clear();
         EditorApplication.isCompiling = false;
         EditorUtility.progressCalls = 0;
         EditorUtility.progressClears = 0;
@@ -112,6 +117,70 @@ public static class ContractTests
             "Default property records with other reported nondefault override require review");
         Setup(); PrefabUtility.throwOnOverrideSummary = true; PrefabUtility.mods.Clear();
         Assert(RiskScanner.Scan().status == "INCOMPLETE", "Override-summary API failure is not a clean pass");
+        var structuralInstance = Setup(new PropertyModification {
+            target = new FakeTarget { properties = new HashSet<string> { "m_Value" } },
+            propertyPath = "m_Value" });
+        PrefabUtility.addedComponents[structuralInstance] = new List<int>{1, 2};
+        PrefabUtility.removedComponents[structuralInstance] = new List<int>{3};
+        PrefabUtility.addedObjects[structuralInstance] = new List<int>{4, 5, 6};
+        PrefabUtility.removedObjects[structuralInstance] = new List<int>{7};
+        PrefabUtility.otherNonDefaultOverrides = true;
+        var structural = RiskScanner.Scan();
+        Assert(structural.status == "REVIEW_REQUIRED" && structural.reviews == 4,
+            "structural overrides remain visible even when valid property modifications exist");
+        Assert(structural.addedComponents == 2 && structural.removedComponents == 1 &&
+            structural.addedGameObjects == 3 && structural.removedGameObjects == 1 &&
+            structural.structuralRecordsVisited == 7 && structural.instancesWithStructuralOverrides == 1,
+            "all four official structural categories are counted independently");
+        Assert(structural.findings.All(x => x.kind == "STRUCTURAL_OVERRIDE_REVIEW"),
+            "intended structural edits are labeled review, never asserted defects");
+        Assert(structural.instancesWithUncoveredOverrides == 0,
+            "known structural edits do not generate duplicate unexplained-override warnings");
+        string indexed = "m_Waypoints.Array.data[2].m_Position";
+        Setup(new PropertyModification { target = new FakeTarget { properties =
+            new HashSet<string> { indexed } }, propertyPath = indexed });
+        var arrayReview = RiskScanner.Scan();
+        Assert(arrayReview.status == "REVIEW_REQUIRED" && arrayReview.indexedCollectionOverrides == 1,
+            "valid element-index override must be reviewed for source collection reorder");
+        Assert(arrayReview.findings.Count == 1 &&
+            arrayReview.findings[0].kind == "INDEXED_COLLECTION_OVERRIDE_REVIEW",
+            "valid collection path reported as reorder risk and not as broken property");
+        Setup(new PropertyModification { target = new FakeTarget { properties =
+            new HashSet<string> { indexed } }, propertyPath = indexed, isDefault = true });
+        Assert(RiskScanner.Scan().indexedCollectionOverrides == 0,
+            "default override is not an indexed collection risk");
+        Setup(new PropertyModification { target = new FakeTarget(), propertyPath = indexed });
+        var missingIndexed = RiskScanner.Scan();
+        Assert(missingIndexed.reviews == 1 && missingIndexed.indexedCollectionOverrides == 0 &&
+            missingIndexed.findings[0].kind == "SUSPECT_UNRESOLVED_PATH",
+            "unresolved array property is flagged once, not duplicated");
+        string looksSimilar = "m_Serialized.Array.data[x]";
+        Setup(new PropertyModification { target = new FakeTarget { properties =
+            new HashSet<string>{ looksSimilar } }, propertyPath = looksSimilar });
+        Assert(RiskScanner.Scan().indexedCollectionOverrides == 0,
+            "non-numeric Array.data-like name is not a collection-index signal");
+        Assert(PrefabUtility.unloadCount == 1 && EditorUtility.progressClears == 1,
+            "source preview and progress UI released after structural review");
+        var structureOnly = Setup();
+        PrefabUtility.removedObjects[structureOnly] = new List<int>{1};
+        PrefabUtility.mods.Clear(); PrefabUtility.otherNonDefaultOverrides = true;
+        var knownStructure = RiskScanner.Scan();
+        Assert(knownStructure.status == "REVIEW_REQUIRED" && knownStructure.removedGameObjects == 1,
+            "no property records does not hide known removed GameObject overrides");
+        Assert(knownStructure.instancesWithUncoveredOverrides == 0,
+            "known structure suppresses speculative uncovered category");
+        var partialStructure = Setup();
+        PrefabUtility.removedComponents[partialStructure] = null;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE",
+            "null structural API list cannot be treated as empty");
+        Setup(); PrefabUtility.throwOnStructuralQuery = true;
+        Assert(RiskScanner.Scan().status == "INCOMPLETE" && PrefabUtility.unloadCount == 1,
+            "structural API exception fails closed and releases preview prefab");
+        var overLimit = Setup();
+        PrefabUtility.addedObjects[overLimit] = Enumerable.Range(0,
+            RiskScanner.MaximumStructuralRecords + 1).ToList();
+        Assert(RiskScanner.Scan().status == "INCOMPLETE" &&
+            RiskScanner.MaximumStructuralRecords > 0, "structural record cap fails closed");
         Setup(); PrefabUtility.prefabs["Assets/Variant.prefab"].isInstanceRoot = false;
         var ordinaryPrefab = RiskScanner.Scan();
         Assert(ordinaryPrefab.instancesVisited == 0 && ordinaryPrefab.status == "REVIEW_REQUIRED",

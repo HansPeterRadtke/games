@@ -24,6 +24,10 @@ def test_vendor_source_guards_mutating_apis_and_reports_explicitly():
     for expected in ['LoadPrefabContents', 'UnloadPrefabContents',
                      'GetPropertyModifications', 'IsDefaultOverride',
                      'SerializedObject', 'FileMode.CreateNew',
+                     'GetAddedComponents', 'GetRemovedComponents',
+                     'GetAddedGameObjects', 'GetRemovedGameObjects',
+                     'HasIndexedCollectionProperty', 'MaximumStructuralRecords',
+                     'STRUCTURAL_OVERRIDE_REVIEW', 'INDEXED_COLLECTION_OVERRIDE_REVIEW',
                      'status = "INCOMPLETE"', '"REVIEW_REQUIRED"',
                      '"CLEAR_WITH_LIMITS"', 'MaximumPrefabs', 'MaximumFindings']:
         assert expected in code, expected
@@ -42,3 +46,44 @@ def test_rights_and_candidate_scope_are_not_misrepresented():
     assert 'NOT NATIVE-ACCEPTED' in info
     assert 'NOT PUBLISHED' in info
     assert 'competition' not in info.lower() or 'Prefab Override Panel' in info
+
+
+def test_vendor_docs_disclose_read_only_coverage_and_native_limitations():
+    source = (VENDOR / 'README.md').read_text()
+    for text in ('added and removed components', 'array or list positions',
+                 'not errors', 'SOURCE-LEVEL TESTED', 'still pending'):
+        assert text in source
+    assert 'Asset Store' in source
+    code = SOURCE.read_text()
+    assert 'r.instancesWithStructuralOverrides++' in code
+    assert 'if (addedComponents == null || removedComponents == null' in code
+    assert 'if (structural == 0 && nonDefaultPropertyRecords == 0' in code
+    assert 'FileMode.CreateNew' in code
+    assert 'EditorUtility.ClearProgressBar()' in code
+
+
+def test_vendor_guids_do_not_reuse_other_first_party_release_metadata():
+    def guids(files):
+        result = set()
+        for f in files:
+            found = re.search(r'(?m)^guid: ([0-9a-f]{32})$', f.read_text())
+            if found:
+                result.add(found.group(1))
+        return result
+    owner = guids((PRODUCT / 'Assets').rglob('*.meta'))
+    other = guids(p for p in (PRODUCT.parent).rglob('*.meta') if PRODUCT not in p.parents)
+    assert len(owner) == 6
+    assert not (owner & other), 'An original Unity asset GUID must never collide with another release.'
+
+
+def test_private_dual_unity_assembly_compile_contract_is_source_only():
+    runner = (PRODUCT / 'qa/run_installed_unity_compile.sh').read_text()
+    project = (PRODUCT / 'qa/CompileAgainstInstalledEditor.csproj').read_text()
+    for version in ('2022.3.22f1', '6000.6.8f1'):
+        assert version in runner
+    for assembly in ('UnityEditor.CoreModule', 'UnityEngine.CoreModule',
+                     'UnityEngine.IMGUIModule', 'UnityEngine.JSONSerializeModule'):
+        assert assembly in project
+    assert 'NOT_A_NATIVE_UNITY_EDITOR_RUN_OR_BUYER_ACCEPTANCE' in runner
+    assert 'dotnet build' in runner
+    assert 'Unity -batchmode' not in runner

@@ -34,8 +34,15 @@ namespace HPR.PrefabOverrideRisk
         public int modificationsVisited;
         public int reviews;
         public int instancesWithUncoveredOverrides;
+        public int instancesWithStructuralOverrides;
+        public int structuralRecordsVisited;
+        public int addedComponents;
+        public int removedComponents;
+        public int addedGameObjects;
+        public int removedGameObjects;
+        public int indexedCollectionOverrides;
         public bool incomplete;
-        public string limitation = "Conservative, read-only check of stored prefab override target/property paths. Added/removed component and GameObject overrides are not inspected; they are marked for review if Unity reports non-default overrides without property records. Default Transform overrides and modifications without inspectable targets are not diagnosed as runtime failures. Does not prove scene overrides, C# refactor compatibility, prefab merge correctness, or live Player results.";
+        public string limitation = "Read-only review of stored property paths, index-based collection overrides and counts of added/removed components and GameObjects. Collection-index and structural overrides may be intentional, not proven defects; runtime results are NOT validated. Default Transform overrides are not treated as errors. No certification of scene overrides, nested override routing, migration, C# refactoring or Player behavior.";
         public List<RiskFinding> findings = new List<RiskFinding>();
     }
 
@@ -43,6 +50,7 @@ namespace HPR.PrefabOverrideRisk
     {
         public const int MaximumPrefabs = 2000;
         public const int MaximumModifications = 100000;
+        public const int MaximumStructuralRecords = 10000;
         public const int MaximumFindings = 2000;
         private static void Flag(RiskReport r, string prefab, string objectPath,
             string property, string kind, string detail)
@@ -59,77 +67,157 @@ namespace HPR.PrefabOverrideRisk
             r.reviews++;
         }
 
+        private static bool HasIndexedCollectionProperty(string property)
+        {
+            // Unity serializes array/list element overrides by index. A valid
+            // indexed property may retarget a different element if the source
+            // collection is later reordered; this is a review, not an error.
+            if (string.IsNullOrEmpty(property)) return false;
+            const string token = "Array.data[";
+            int offset = 0;
+            while (offset < property.Length)
+            {
+                int index = property.IndexOf(token, offset, StringComparison.Ordinal);
+                if (index < 0) return false;
+                int begin = index + token.Length;
+                int end = property.IndexOf(']', begin);
+                bool boundary = index == 0 || property[index - 1] == '.';
+                bool numeric = end > begin;
+                if (numeric)
+                    for (int k = begin; k < end; ++k)
+                        if (property[k] < '0' || property[k] > '9') { numeric = false; break; }
+                if (boundary && numeric) return true;
+                offset = begin;
+            }
+            return false;
+        }
+
         private static void ScanInstance(GameObject instance, string assetPath, RiskReport r)
         {
             r.instancesVisited++;
-            var mods = PrefabUtility.GetPropertyModifications(instance);
-            // Unity explicitly allows null here, even though it may report
-            // non-default overrides of a different kind on the same instance.
-            // Never infer an absence of ALL overrides from an empty property list.
-            if (mods == null || mods.Length == 0)
+            // Unity separates property modifications from structural changes.
+            // Inspect all four official read-only structural lists even if
+            // GetPropertyModifications returns valid non-default properties.
+            var addedComponents = PrefabUtility.GetAddedComponents(instance);
+            var removedComponents = PrefabUtility.GetRemovedComponents(instance);
+            var addedObjects = PrefabUtility.GetAddedGameObjects(instance);
+            var removedObjects = PrefabUtility.GetRemovedGameObjects(instance);
+            if (addedComponents == null || removedComponents == null ||
+                addedObjects == null || removedObjects == null)
             {
-                if (PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false))
-                {
-                    r.instancesWithUncoveredOverrides++;
-                    Flag(r, assetPath, instance.name, "(other override)",
-                        "OTHER_OVERRIDES_NOT_COVERED",
-                        "Unity reports non-default overrides but exposes no property modification records. Added/removed objects or components are outside this scanner; review this prefab in the Inspector.");
-                }
+                r.incomplete = true;
+                Flag(r, assetPath, instance.name, "(structural override)",
+                    "INSPECTION_INCOMPLETE", "One or more structural override APIs returned no list; the scan cannot certify this prefab.");
                 return;
             }
-            int nonDefaultPropertyRecords = 0;
-            foreach (var mod in mods)
+            int addedComponentCount = addedComponents.Count;
+            int removedComponentCount = removedComponents.Count;
+            int addedObjectCount = addedObjects.Count;
+            int removedObjectCount = removedObjects.Count;
+            long structural = (long)addedComponentCount + removedComponentCount +
+                addedObjectCount + removedObjectCount;
+            if (r.structuralRecordsVisited + structural > MaximumStructuralRecords)
             {
-                if (++r.modificationsVisited > MaximumModifications)
-                {
-                    r.incomplete = true;
-                    return;
-                }
-                if (mod == null)
-                {
-                    Flag(r, assetPath, instance.name, "(unknown)", "SUSPECT_OVERRIDE",
-                        "Null serialized override record; review source prefab in Inspector.");
-                    continue;
-                }
-                string prop = mod.propertyPath ?? "";
-                if (mod.target == null)
-                {
-                    Flag(r, assetPath, instance.name, prop, "SUSPECT_MISSING_TARGET",
-                        "The stored override target could not be resolved by this Editor; verify the parent prefab and intended override.");
-                    continue;
-                }
-                if (string.IsNullOrEmpty(prop))
-                {
-                    Flag(r, assetPath, instance.name, "(empty)", "SUSPECT_EMPTY_PATH",
-                        "An override has no property path; inspect the parent prefab before changing anything.");
-                    continue;
-                }
-                // Default Transform/RectTransform overrides are a normal Unity
-                // construct. They are not used as evidence of a stale edit.
-                if (PrefabUtility.IsDefaultOverride(mod)) continue;
-                nonDefaultPropertyRecords++;
-                try
-                {
-                    var serialized = new SerializedObject(mod.target);
-                    if (serialized.FindProperty(prop) == null)
-                        Flag(r, assetPath, instance.name, prop, "SUSPECT_UNRESOLVED_PATH",
-                            "Unity did not expose the target property path; this may be an unused override or an unsupported serialized property. Review before removal.");
-                }
-                catch (Exception e)
-                {
-                    r.incomplete = true;
-                    Flag(r, assetPath, instance.name, prop, "INSPECTION_INCOMPLETE",
-                        "Unable to inspect this target using SerializedObject (" + e.GetType().Name + ").");
-                }
+                r.incomplete = true;
+                Flag(r, assetPath, instance.name, "(structural override)",
+                    "SCAN_LIMIT", "The bounded structural override limit was reached; no clear result can be issued.");
+                return;
+            }
+            r.structuralRecordsVisited += (int)structural;
+            r.addedComponents += addedComponentCount;
+            r.removedComponents += removedComponentCount;
+            r.addedGameObjects += addedObjectCount;
+            r.removedGameObjects += removedObjectCount;
+            if (structural > 0)
+            {
+                r.instancesWithStructuralOverrides++;
+                // Ordinary structural overrides are not errors: the scanner
+                // does not know whether this edit was intentional.
+                if (addedComponentCount > 0)
+                    Flag(r, assetPath, instance.name, "(added components)",
+                        "STRUCTURAL_OVERRIDE_REVIEW",
+                        addedComponentCount + " added component override(s). These may be intentional; verify the prefab before release.");
+                if (removedComponentCount > 0)
+                    Flag(r, assetPath, instance.name, "(removed components)",
+                        "STRUCTURAL_OVERRIDE_REVIEW",
+                        removedComponentCount + " removed component override(s). These may be intentional; verify the prefab before release.");
+                if (addedObjectCount > 0)
+                    Flag(r, assetPath, instance.name, "(added GameObjects)",
+                        "STRUCTURAL_OVERRIDE_REVIEW",
+                        addedObjectCount + " added child GameObject override(s). These may be intentional; verify the prefab before release.");
+                if (removedObjectCount > 0)
+                    Flag(r, assetPath, instance.name, "(removed GameObjects)",
+                        "STRUCTURAL_OVERRIDE_REVIEW",
+                        removedObjectCount + " removed child GameObject override(s). These may be intentional; verify the prefab before release.");
                 if (r.incomplete) return;
             }
-            if (nonDefaultPropertyRecords == 0 &&
+
+            int reviewsBeforeProperties = r.reviews;
+            var mods = PrefabUtility.GetPropertyModifications(instance);
+            int nonDefaultPropertyRecords = 0;
+            if (mods != null)
+            {
+                foreach (var mod in mods)
+                {
+                    if (++r.modificationsVisited > MaximumModifications)
+                    {
+                        r.incomplete = true;
+                        return;
+                    }
+                    if (mod == null)
+                    {
+                        Flag(r, assetPath, instance.name, "(unknown)", "SUSPECT_OVERRIDE",
+                            "Null serialized override record; review source prefab in Inspector.");
+                        continue;
+                    }
+                    string prop = mod.propertyPath ?? "";
+                    if (mod.target == null)
+                    {
+                        Flag(r, assetPath, instance.name, prop, "SUSPECT_MISSING_TARGET",
+                            "The stored override target could not be resolved by this Editor; verify the parent prefab and intended override.");
+                        continue;
+                    }
+                    if (string.IsNullOrEmpty(prop))
+                    {
+                        Flag(r, assetPath, instance.name, "(empty)", "SUSPECT_EMPTY_PATH",
+                            "An override has no property path; inspect the parent prefab before changing anything.");
+                        continue;
+                    }
+                    // Default Transform/RectTransform overrides are normal.
+                    if (PrefabUtility.IsDefaultOverride(mod)) continue;
+                    nonDefaultPropertyRecords++;
+                    try
+                    {
+                        var serialized = new SerializedObject(mod.target);
+                        if (serialized.FindProperty(prop) == null)
+                            Flag(r, assetPath, instance.name, prop, "SUSPECT_UNRESOLVED_PATH",
+                                "Unity did not expose the target property path; this may be an unused override or an unsupported serialized property. Review before removal.");
+                        else if (HasIndexedCollectionProperty(prop))
+                        {
+                            r.indexedCollectionOverrides++;
+                            Flag(r, assetPath, instance.name, prop, "INDEXED_COLLECTION_OVERRIDE_REVIEW",
+                                "This property override follows a collection index. Reordering the source array or list can redirect it to another entry; verify intended identity before release.");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        r.incomplete = true;
+                        Flag(r, assetPath, instance.name, prop, "INSPECTION_INCOMPLETE",
+                            "Unable to inspect this target using SerializedObject (" + e.GetType().Name + ").");
+                    }
+                    if (r.incomplete) return;
+                }
+            }
+            // If Unity reports non-default overrides yet no property or
+            // structural list explains them, do not silently return clean.
+            if (structural == 0 && nonDefaultPropertyRecords == 0 &&
+                reviewsBeforeProperties == r.reviews &&
                 PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false))
             {
                 r.instancesWithUncoveredOverrides++;
-                Flag(r, assetPath, instance.name, "(other override)",
+                Flag(r, assetPath, instance.name, "(unexplained override)",
                     "OTHER_OVERRIDES_NOT_COVERED",
-                    "Only default property records were inspectable, but Unity reports non-default overrides. Inspect added/removed objects and components separately.");
+                    "Unity reports non-default overrides that are absent from the inspected categories; review this prefab in the Inspector.");
             }
         }
 
@@ -314,8 +402,14 @@ namespace HPR.PrefabOverrideRisk
             EditorGUILayout.LabelField("Prefabs: " + report.prefabsVisited +
                 "   Instances: " + report.instancesVisited +
                 "   Property records: " + report.modificationsVisited +
+                "   Structural records: " + report.structuralRecordsVisited +
                 "   Uncovered instances: " + report.instancesWithUncoveredOverrides +
                 "   Reviews: " + report.reviews);
+            EditorGUILayout.LabelField("Structural types — components added: " + report.addedComponents +
+                ", removed: " + report.removedComponents + "; objects added: " +
+                report.addedGameObjects + ", removed: " + report.removedGameObjects +
+                "; indexed collection overrides: " + report.indexedCollectionOverrides,
+                EditorStyles.miniLabel);
             if (report.instancesVisited == 0)
                 EditorGUILayout.HelpBox("No prefab instance roots or variant roots were inspected in the selected scope. This does NOT certify override safety.", MessageType.Warning);
             if (GUILayout.Button("Export NEW JSON report outside this project"))
