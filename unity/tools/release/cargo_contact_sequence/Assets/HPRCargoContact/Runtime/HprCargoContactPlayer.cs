@@ -23,6 +23,11 @@ namespace HPR.CargoContact
         private bool running;
         private bool paused;
         private string error="Not playing.";
+        // Rendering one jump from approach to completed dock is NOT a
+        // six-stage animation. Do not silently skip source contact states
+        // after a hitch, time-scale change or a bad caller-supplied delta.
+        // Stop unchanged; user can explicitly restart a new valid sequence.
+        public const float MaxVisibleFrameSeconds=0.20f;
 
         public HprCargoContactFrame LastFrame { get { return lastFrame; } }
         public bool Running { get { return running; } }
@@ -176,6 +181,8 @@ namespace HPR.CargoContact
             if(!running || paused)return false;
             if(!IsFinite(deltaSeconds) || deltaSeconds<0)
                 return Reject("Invalid/nonfinite or negative frame delta; no scene update.");
+            if(deltaSeconds>MaxVisibleFrameSeconds)
+                return Reject("Skipped visual frame exceeds maximum allowed pose step; stopped at previous contact pose without teleporting cargo.");
             float next=Math.Min(HprCargoContactPlanner.TotalSeconds(playback),
                 elapsed+deltaSeconds);
             // elapsed only commits after the corresponding pose has applied.

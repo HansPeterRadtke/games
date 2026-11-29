@@ -88,7 +88,9 @@ def test_runtime_player_requires_explicit_original_objects_and_refuses_physics()
                  "lastFrame","PlannedTotalSeconds",
                  "Advance(","Pause()","Resume()",
                  "StopWithoutReset","Copy()","Time.deltaTime",
-                 "Refused to teleport","profile.Copy()"):
+                 "Refused to teleport","profile.Copy()",
+                 "MaxVisibleFrameSeconds=0.20f",
+                 "deltaSeconds>MaxVisibleFrameSeconds"):
         assert item in text,item
     for forbidden in ("SetParent(","Physics.IgnoreCollision",
                       "MovePosition(","isKinematic =","AssetDatabase",
