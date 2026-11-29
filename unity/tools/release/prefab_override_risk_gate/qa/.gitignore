@@ -1,0 +1,3 @@
+# These authored C# test project definitions are version-controlled sources.
+# Override the repository-wide Unity-generated *.csproj ignore only in qa/.
+!/*.csproj

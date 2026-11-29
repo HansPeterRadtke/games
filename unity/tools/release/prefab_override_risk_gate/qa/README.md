@@ -7,11 +7,13 @@ Editor source against installed Unity 2022.3.22f1 and 6000.6.8f1 API assemblies
 without starting Unity. The latter needs local installed Editor DLLs and the
 .NET eight SDK. Both scripts clean only their own temporary build directories.
 
-**Important tracked-file guard:** The `games` repository root `.gitignore`
-ignores `*.csproj`. `qa/ContractTests.csproj` and
-`qa/CompileAgainstInstalledEditor.csproj` must be explicitly tracked. Without
-both, source-only checks can pass on one workstation but cannot be replayed
-from canonical Git on a new machine. Do not add binary `bin`/`obj` outputs.
+**Tracked-source maintenance guard:** The `games` repository root ignores
+generated Unity `*.csproj` files. This private `qa/.gitignore` explicitly
+unignores ONLY hand-authored test project files within this QA folder, while
+leaving Unity-generated project files elsewhere ignored. The authored
+`ContractTests.csproj` and `CompileAgainstInstalledEditor.csproj` are tracked
+in canonical Git. The source-only tests verify their tracking and that future
+QA `.csproj` files in this folder remain visible. Do not add `bin`/`obj` outputs.
 
 A successful source compilation against installed DLLs is *not* a live Editor
 project compilation, package import, supported-platform demonstration, buyer
