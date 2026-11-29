@@ -1,0 +1,10 @@
+<!-- Private source-only check: compiles original Editor source against actual Unity 2022 and Unity 6 DLLs, NOT a native project test. -->
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup><ItemGroup>
+<Compile Include="../Assets/HPRUxmlReferencePreflight/Editor/HprUxmlReferenceCore.cs"/>
+<Compile Include="../Assets/HPRUxmlReferencePreflight/Editor/HprUxmlReferenceWindow.cs"/>
+<Compile Include="HprUxmlNativeQa.cs"/>
+<Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+<Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+</ItemGroup></Project>

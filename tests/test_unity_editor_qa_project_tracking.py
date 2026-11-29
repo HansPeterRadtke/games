@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 QAS = (
     "unity/tools/release/prefab_override_risk_gate/qa",
     "unity/tools/release/playable_director_binding_audit/qa",
+    "unity/tools/release/uxml_reference_preflight/qa",
 )
 
 

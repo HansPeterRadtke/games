@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><DefineConstants>UNITY_EDITOR</DefineConstants></PropertyGroup><ItemGroup>
+<Compile Include="ContractTests.cs" />
+<Compile Include="StubUnity.cs" />
+<Compile Include="../Assets/HPRUxmlReferencePreflight/Editor/HprUxmlReferenceWindow.cs" />
+<Compile Include="../Assets/HPRUxmlReferencePreflight/Editor/HprUxmlReferenceCore.cs" />
+</ItemGroup></Project>

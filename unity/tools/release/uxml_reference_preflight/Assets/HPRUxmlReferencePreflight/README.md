@@ -1,0 +1,7 @@
+# HPR UI Toolkit UXML Reference Preflight — PRIVATE source-only candidate
+
+Open Tools > HPR > UI Toolkit UXML Reference Preflight. The tool reads saved `.uxml` sources under Assets, inspecting `<Style>` and `<Template>` `src` or `path` references to `.uss`/`.tss` and `.uxml` files. It recognizes relative references, official `/Assets/`, `/Packages/`, and `project://database/` forms. It makes no project changes. Missing and ambiguous paths produce reviews, not a native importer defect claim. A project GUID or imported sub-asset may resolve despite a stale text path.
+
+It does NOT parse all USS/TSS, import assets, validate custom localization/data-binding tags, guarantee UI Builder can open a file, test UI visuals, validate Addressables, or run Play Mode. Malformed XML or linked/uninspectable files produce `INCOMPLETE`, never a clean certificate. `CLEAR_WITH_LIMITS` applies only to checked subset. Scans have resource caps and cancellation. JSON export creates only a new file outside the Unity project in an ordinary existing unlinked directory; source files are never written.
+
+This is NOT NATIVE-ACCEPTED, NOT BUYER-READY, NOT PUBLISHED, and carries no commercial license. Private QA source does not ship. Seller must independently test Unity 2022 and Unity 6 exact buyer import, supported pipelines, Editor GUI screenshots, disabled-domain-reload Play Mode when required, real rights and AI disclosure before any upload.
