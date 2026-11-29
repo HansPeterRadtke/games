@@ -1,0 +1,2 @@
+# First-party authored QA projects are Git-tracked, unlike Unity-generated .csproj files.
+!/*.csproj

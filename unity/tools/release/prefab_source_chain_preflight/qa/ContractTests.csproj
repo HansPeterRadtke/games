@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup><ItemGroup>
+<Compile Include="ContractTests.cs" />
+<Compile Include="../Assets/HPRPrefabSourceChain/Editor/HprPrefabSourceChainCore.cs" />
+<Compile Include="../Assets/HPRPrefabSourceChain/Editor/HprPrefabSourceChainWindow.cs" />
+<Compile Include="../../uxml_reference_preflight/qa/StubUnity.cs" />
+</ItemGroup></Project>

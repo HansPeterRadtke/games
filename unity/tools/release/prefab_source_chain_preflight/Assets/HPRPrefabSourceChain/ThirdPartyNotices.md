@@ -1,0 +1,2 @@
+# Third-party material and AI assistance
+No third-party source, assemblies, Unity package binaries, paid fonts, screenshots or model assets are embedded. Original first-party Editor C# was written with AI assistance. The exact AI service/tool attribution, generated code sections, human validation and seller-facing disclosure must be truthfully verified before any permitted future publication. Unity Editor and .NET framework APIs are referenced but not redistributed.

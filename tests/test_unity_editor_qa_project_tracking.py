@@ -13,6 +13,7 @@ QAS = (
     "unity/tools/release/playable_director_binding_audit/qa",
     "unity/tools/release/uxml_reference_preflight/qa",
     "unity/tools/release/uxml_template_impact_map/qa",
+    "unity/tools/release/prefab_source_chain_preflight/qa",
 )
 
 
