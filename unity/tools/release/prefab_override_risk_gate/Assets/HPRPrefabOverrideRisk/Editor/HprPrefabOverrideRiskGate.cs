@@ -33,8 +33,9 @@ namespace HPR.PrefabOverrideRisk
         public int instancesVisited;
         public int modificationsVisited;
         public int reviews;
+        public int instancesWithUncoveredOverrides;
         public bool incomplete;
-        public string limitation = "Conservative, read-only check of stored prefab override target/property paths. Default Transform overrides and modifications without inspectable targets are not diagnosed as runtime failures. Does not prove scene overrides, C# refactor compatibility, prefab merge correctness, or live Player results.";
+        public string limitation = "Conservative, read-only check of stored prefab override target/property paths. Added/removed component and GameObject overrides are not inspected; they are marked for review if Unity reports non-default overrides without property records. Default Transform overrides and modifications without inspectable targets are not diagnosed as runtime failures. Does not prove scene overrides, C# refactor compatibility, prefab merge correctness, or live Player results.";
         public List<RiskFinding> findings = new List<RiskFinding>();
     }
 
@@ -62,7 +63,21 @@ namespace HPR.PrefabOverrideRisk
         {
             r.instancesVisited++;
             var mods = PrefabUtility.GetPropertyModifications(instance);
-            if (mods == null) return; // API may return null for no overrides.
+            // Unity explicitly allows null here, even though it may report
+            // non-default overrides of a different kind on the same instance.
+            // Never infer an absence of ALL overrides from an empty property list.
+            if (mods == null || mods.Length == 0)
+            {
+                if (PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false))
+                {
+                    r.instancesWithUncoveredOverrides++;
+                    Flag(r, assetPath, instance.name, "(other override)",
+                        "OTHER_OVERRIDES_NOT_COVERED",
+                        "Unity reports non-default overrides but exposes no property modification records. Added/removed objects or components are outside this scanner; review this prefab in the Inspector.");
+                }
+                return;
+            }
+            int nonDefaultPropertyRecords = 0;
             foreach (var mod in mods)
             {
                 if (++r.modificationsVisited > MaximumModifications)
@@ -92,6 +107,7 @@ namespace HPR.PrefabOverrideRisk
                 // Default Transform/RectTransform overrides are a normal Unity
                 // construct. They are not used as evidence of a stale edit.
                 if (PrefabUtility.IsDefaultOverride(mod)) continue;
+                nonDefaultPropertyRecords++;
                 try
                 {
                     var serialized = new SerializedObject(mod.target);
@@ -106,6 +122,14 @@ namespace HPR.PrefabOverrideRisk
                         "Unable to inspect this target using SerializedObject (" + e.GetType().Name + ").");
                 }
                 if (r.incomplete) return;
+            }
+            if (nonDefaultPropertyRecords == 0 &&
+                PrefabUtility.HasPrefabInstanceAnyOverrides(instance, false))
+            {
+                r.instancesWithUncoveredOverrides++;
+                Flag(r, assetPath, instance.name, "(other override)",
+                    "OTHER_OVERRIDES_NOT_COVERED",
+                    "Only default property records were inspectable, but Unity reports non-default overrides. Inspect added/removed objects and components separately.");
             }
         }
 
@@ -181,7 +205,7 @@ namespace HPR.PrefabOverrideRisk
                 if (r.incomplete) break;
             }
             r.status = r.incomplete ? "INCOMPLETE" :
-                (r.reviews > 0 || r.prefabsVisited == 0) ?
+                (r.reviews > 0 || r.prefabsVisited == 0 || r.instancesVisited == 0) ?
                 "REVIEW_REQUIRED" : "CLEAR_WITH_LIMITS";
             return r;
         }
@@ -259,8 +283,11 @@ namespace HPR.PrefabOverrideRisk
                 report.status == "REVIEW_REQUIRED" ? MessageType.Warning : MessageType.Info);
             EditorGUILayout.LabelField("Prefabs: " + report.prefabsVisited +
                 "   Instances: " + report.instancesVisited +
-                "   Overrides: " + report.modificationsVisited +
+                "   Property records: " + report.modificationsVisited +
+                "   Uncovered instances: " + report.instancesWithUncoveredOverrides +
                 "   Reviews: " + report.reviews);
+            if (report.instancesVisited == 0)
+                EditorGUILayout.HelpBox("No prefab instance roots or variant roots were inspected in the selected scope. This does NOT certify override safety.", MessageType.Warning);
             if (GUILayout.Button("Export NEW JSON report outside this project"))
             {
                 string path = EditorUtility.SaveFilePanel("New private prefab override report",
@@ -272,19 +299,42 @@ namespace HPR.PrefabOverrideRisk
                     catch (Exception e) { feedback = "Export not saved: " + e.Message; }
                 }
             }
+            if (report.findings.Count == 0)
+                EditorGUILayout.HelpBox(report.instancesVisited == 0 ?
+                    "No instance/variant override coverage in this scan." :
+                    "No suspicious property paths found in the checked instances. This is not a full prefab release certification.",
+                    MessageType.Info);
+            const int MaxVisibleFindings = 80;
+            int visible = Math.Min(MaxVisibleFindings, report.findings.Count);
+            if (report.findings.Count > visible)
+                EditorGUILayout.HelpBox("Showing the first " + visible + " of " +
+                    report.findings.Count + " review entries. Export JSON to inspect all findings.",
+                    MessageType.Warning);
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            foreach (var finding in report.findings)
+            // Group entries by prefab so a large project is not dominated by
+            // repeated navigation buttons and long unbroken identifier rows.
+            foreach (var group in report.findings.Take(visible)
+                .GroupBy(f => f.prefab, StringComparer.Ordinal))
             {
-                EditorGUILayout.LabelField(finding.kind + " — " + finding.prefab,
+                EditorGUILayout.LabelField(group.Key + "  (" + group.Count() + " reviews)",
                     EditorStyles.boldLabel);
-                EditorGUILayout.LabelField(finding.property, EditorStyles.miniLabel);
-                EditorGUILayout.LabelField(finding.detail, EditorStyles.wordWrappedLabel);
-                if (GUILayout.Button("Show prefab: " + finding.prefab))
+                if (GUILayout.Button("Select prefab: " + group.Key))
                 {
-                    var target = AssetDatabase.LoadMainAssetAtPath(finding.prefab);
-                    if (target != null) { Selection.activeObject = target; EditorGUIUtility.PingObject(target); }
+                    var target = AssetDatabase.LoadMainAssetAtPath(group.Key);
+                    if (target != null)
+                    {
+                        Selection.activeObject = target;
+                        EditorGUIUtility.PingObject(target);
+                    }
                 }
-                GUILayout.Space(9);
+                foreach (var finding in group)
+                {
+                    EditorGUILayout.LabelField(finding.kind + " — " + finding.property,
+                        EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField(finding.detail, EditorStyles.wordWrappedLabel);
+                    GUILayout.Space(4);
+                }
+                GUILayout.Space(10);
             }
             EditorGUILayout.EndScrollView();
         }

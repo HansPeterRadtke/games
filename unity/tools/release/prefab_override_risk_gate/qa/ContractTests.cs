@@ -20,6 +20,8 @@ public static class ContractTests
         PrefabUtility.mods.Clear();
         PrefabUtility.unloadCount = 0;
         PrefabUtility.throwOnUnload = false;
+        PrefabUtility.otherNonDefaultOverrides = false;
+        PrefabUtility.throwOnOverrideSummary = false;
         EditorApplication.isCompiling = false;
         var obj = new GameObject { name = "Variant", isInstanceRoot = true };
         obj.nodes = new[] { new Transform { gameObject = obj } };
@@ -62,7 +64,25 @@ public static class ContractTests
         Assert(nested.instancesVisited == 2 && nested.status == "REVIEW_REQUIRED",
             "nested prefab instance and source variant both inspected");
         Setup(); PrefabUtility.mods.Clear();
-        Assert(RiskScanner.Scan().status == "CLEAR_WITH_LIMITS", "Unity null modification list treated as no override");
+        Assert(RiskScanner.Scan().status == "CLEAR_WITH_LIMITS", "Null property records and no other override can clear within scope");
+        Setup(); PrefabUtility.mods.Clear(); PrefabUtility.otherNonDefaultOverrides = true;
+        var nullButPresent = RiskScanner.Scan();
+        Assert(nullButPresent.status == "REVIEW_REQUIRED", "Null property records cannot silently certify other overrides");
+        Assert(nullButPresent.instancesWithUncoveredOverrides == 1 &&
+            nullButPresent.findings[0].kind == "OTHER_OVERRIDES_NOT_COVERED",
+            "Explicit non-property override finding is preserved");
+        Setup(new PropertyModification { target = new FakeTarget(), propertyPath = "m_LocalPosition.x", isDefault = true });
+        PrefabUtility.otherNonDefaultOverrides = true;
+        var onlyDefaultButOther = RiskScanner.Scan();
+        Assert(onlyDefaultButOther.status == "REVIEW_REQUIRED" &&
+            onlyDefaultButOther.instancesWithUncoveredOverrides == 1,
+            "Default property records with other reported nondefault override require review");
+        Setup(); PrefabUtility.throwOnOverrideSummary = true; PrefabUtility.mods.Clear();
+        Assert(RiskScanner.Scan().status == "INCOMPLETE", "Override-summary API failure is not a clean pass");
+        Setup(); PrefabUtility.prefabs["Assets/Variant.prefab"].isInstanceRoot = false;
+        var ordinaryPrefab = RiskScanner.Scan();
+        Assert(ordinaryPrefab.instancesVisited == 0 && ordinaryPrefab.status == "REVIEW_REQUIRED",
+            "No instance roots were inspected, so avoid unqualified project-clear");
         Setup(); PrefabUtility.throwOnUnload = true;
         Assert(RiskScanner.Scan().status == "INCOMPLETE", "unload failure fails closed");
         Setup(); AssetDatabase.guids = new [] { "abc", "abc" };
@@ -139,6 +159,29 @@ public static class ContractTests
             }
             Directory.Delete(dir, recursive: true);
         }
+        var window = RiskWindow.Open();
+        var field = typeof(RiskWindow).GetField("report", System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        var onGui = typeof(RiskWindow).GetMethod("OnGUI", System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        Assert(field != null && onGui != null, "GUI code accessible in private test");
+        var sample = new RiskReport { status = "REVIEW_REQUIRED", prefabsVisited = 2,
+            instancesVisited = 2 };
+        for (int i = 0; i < 110; ++i)
+            sample.findings.Add(new RiskFinding { prefab = i % 2 == 0 ? "Assets/A.prefab" : "Assets/B.prefab",
+                property = "m_Path" + i, kind = "SUSPECT_UNRESOLVED_PATH", detail = "Review" });
+        field.SetValue(window, sample);
+        GUILayout.Buttons.Clear(); EditorGUILayout.Labels.Clear(); EditorGUILayout.HelpBoxes.Clear();
+        onGui.Invoke(window, null);
+        Assert(GUILayout.Buttons.Count(b => b.StartsWith("Select prefab:")) == 2,
+            "one prefab navigation button per displayed group, not one per finding");
+        Assert(EditorGUILayout.Labels.Count(x => x.StartsWith("SUSPECT_UNRESOLVED_PATH")) == 80,
+            "large scan truncates UI rows without truncating report data");
+        Assert(sample.findings.Count == 110 && EditorGUILayout.HelpBoxes.Any(x => x.Contains("110")),
+            "full findings retained and precise visible-count warning displayed");
+        Assert(EditorGUILayout.HelpBoxes.All(x => !x.Contains("Clear to release")),
+            "risk summary does not promise buyer certification");
+        Console.WriteLine("SIMULATED_GUI_READBACK groups=2 visible=80 total=110");
         Console.WriteLine("SIMULATED_EDITOR_API_CONTRACT_PASS assertions=" + verified);
         Console.WriteLine("NOT_NATIVE_UNITY_EDITOR_IMPORT_OR_BUYER_ACCEPTANCE");
     }

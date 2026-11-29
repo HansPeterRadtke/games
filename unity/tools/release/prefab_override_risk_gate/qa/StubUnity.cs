@@ -28,10 +28,15 @@ namespace UnityEngine
     public class GUILayoutOption { }
     public static class GUILayout
     {
+        public static List<string> Buttons = new List<string>();
         public static void Space(int n) { }
         public static void Label(string s, object style) { }
         public static GUILayoutOption Height(int n) => new GUILayoutOption();
-        public static bool Button(string s, params GUILayoutOption[] o) => false;
+        public static bool Button(string s, params GUILayoutOption[] o)
+        {
+            Buttons.Add(s);
+            return false;
+        }
     }
 }
 namespace UnityEditor
@@ -55,9 +60,11 @@ namespace UnityEditor
     public enum MessageType { None, Info, Warning, Error }
     public static class EditorGUILayout
     {
+        public static List<string> Labels = new List<string>();
+        public static List<string> HelpBoxes = new List<string>();
         public static UnityEngine.Object ObjectField(string s, UnityEngine.Object obj, Type t, bool scenes) => obj;
-        public static void HelpBox(string s, MessageType t) { }
-        public static void LabelField(string s, object style = null) { }
+        public static void HelpBox(string s, MessageType t) { HelpBoxes.Add(s); }
+        public static void LabelField(string s, object style = null) { Labels.Add(s); }
         public static Vector2 BeginScrollView(Vector2 v) => v;
         public static void EndScrollView() { }
     }
@@ -99,11 +106,18 @@ namespace UnityEditor
         public static Dictionary<GameObject, PropertyModification[]> mods = new Dictionary<GameObject, PropertyModification[]>();
         public static int unloadCount = 0;
         public static bool throwOnUnload;
+        public static bool otherNonDefaultOverrides;
+        public static bool throwOnOverrideSummary;
         public static GameObject LoadPrefabContents(string p) => prefabs[p];
         public static void UnloadPrefabContents(GameObject g)
         { unloadCount++; if (throwOnUnload) throw new InvalidOperationException("preview close failed"); }
         public static bool IsAnyPrefabInstanceRoot(GameObject g) => g.isInstanceRoot;
         public static PropertyModification[] GetPropertyModifications(GameObject g) => mods.GetValueOrDefault(g);
+        public static bool HasPrefabInstanceAnyOverrides(GameObject g, bool includeDefaultOverrides)
+        {
+            if (throwOnOverrideSummary) throw new InvalidOperationException("Prefab override API unavailable");
+            return otherNonDefaultOverrides;
+        }
         public static bool IsDefaultOverride(PropertyModification m) => m.isDefault;
     }
 }
