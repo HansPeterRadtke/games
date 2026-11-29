@@ -13,6 +13,8 @@ namespace HPR.PrefabSourceChain
     {
         private PrefabSourceReport report;
         private DefaultAsset selectedFolder;
+        private bool includeSavedScenes;
+        private string selectedPrefabForScenes;
         private Vector2 scroll;
         private bool showGraph = true;
         private bool showWarnings = true;
@@ -65,7 +67,9 @@ namespace HPR.PrefabSourceChain
                         "HPR Prefab Source Chain", "Inspecting serialized prefab "+visited,
                         (float)visited/Math.Max(1,PrefabSourceScanner.MaximumPrefabFiles)),
                     Application.unityVersion,
-                    selectedFolder == null ? "Assets" : AssetDatabase.GetAssetPath(selectedFolder));
+                    selectedFolder == null ? "Assets" : AssetDatabase.GetAssetPath(selectedFolder),
+                    includeSavedScenes);
+                selectedPrefabForScenes=null;
                 statusText="Scan result: "+report.status;
             }
             catch(Exception e)
@@ -86,6 +90,10 @@ namespace HPR.PrefabSourceChain
                 MessageType.Info);
             selectedFolder = (DefaultAsset)EditorGUILayout.ObjectField(
                 "Optional Assets folder", selectedFolder, typeof(DefaultAsset), false);
+            if(GUILayout.Button(includeSavedScenes?
+                "Include saved scene prefab references: YES":
+                "Include saved scene prefab references: NO"))
+                includeSavedScenes=!includeSavedScenes;
             if(GUILayout.Button("Scan saved prefab YAML sources",GUILayout.Height(32)))
                 ScanNow();
             if(report==null) {EditorGUILayout.HelpBox(statusText,MessageType.None);return;}
@@ -98,6 +106,16 @@ namespace HPR.PrefabSourceChain
                 "   Valid source edges: "+report.edgesValidated+
                 "   Possible cycles: "+report.possibleCycles+
                 "   Reviews: "+report.reviews);
+            if (report.scannedScenes)
+            {
+                EditorGUILayout.LabelField("Saved scenes scanned: "+report.sceneFilesVisited+
+                    " | scene prefab source instances: "+report.sceneSourceInstancesVisited+
+                    " | resolved local scene links: "+report.sceneLinks.Count,
+                    EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox(
+                    "Saved scene impact only covers this selected Assets folder. The source graph does not prove the scene loads or runs; imported FBX/model sources require native Unity review.",
+                    MessageType.Info);
+            }
             if(report.prefabFilesVisited==0 || report.sourceInstancesVisited==0)
                 EditorGUILayout.HelpBox("No text source chain inspected, so this is not a release clearance.",MessageType.Warning);
             if(GUILayout.Button("Export NEW private JSON outside project"))
@@ -116,15 +134,45 @@ namespace HPR.PrefabSourceChain
                     .ThenBy(n=>n.prefab,StringComparer.Ordinal).Take(30))
                 {
                     EditorGUILayout.LabelField(node.prefab+
-                        " | direct users: "+node.directDependents+
-                        " | transitive users: "+node.transitiveDependents,
+                        " | direct prefab users: "+node.directDependents+
+                        " | transitive prefab users: "+node.transitiveDependents+
+                        (report.scannedScenes?
+                            " | direct scenes: "+node.directSceneConsumers+
+                            " | affected scenes: "+node.affectedSceneConsumers:""),
                         EditorStyles.wordWrappedLabel);
                     if(GUILayout.Button("Select source: "+node.prefab))
                     {
                         var target=AssetDatabase.LoadMainAssetAtPath(node.prefab);
                         if(target!=null){Selection.activeObject=target;EditorGUIUtility.PingObject(target);}
                     }
+                    if(report.scannedScenes && node.affectedSceneConsumers>0 &&
+                        GUILayout.Button("Show affected scenes: "+node.prefab))
+                        selectedPrefabForScenes=node.prefab;
                 }
+            if(report.scannedScenes && !string.IsNullOrEmpty(selectedPrefabForScenes))
+            {
+                var scenes=PrefabSourceScanner.AffectedScenePaths(
+                    report,selectedPrefabForScenes,80);
+                EditorGUILayout.LabelField("Scenes affected by "+selectedPrefabForScenes,
+                    EditorStyles.boldLabel);
+                foreach(var scene in scenes)
+                {
+                    if(GUILayout.Button("Select scene: "+scene))
+                    {
+                        var asset=AssetDatabase.LoadMainAssetAtPath(scene);
+                        if(asset!=null)
+                        {
+                            Selection.activeObject=asset;
+                            EditorGUIUtility.PingObject(asset);
+                        }
+                    }
+                }
+                if(report.nodes.Any(n=>n.prefab==selectedPrefabForScenes &&
+                    n.affectedSceneConsumers>scenes.Count))
+                    EditorGUILayout.HelpBox("Only the first "+scenes.Count+
+                        " affected saved scenes are displayed. Export JSON for the full bounded source graph.",
+                        MessageType.Warning);
+            }
             showWarnings=EditorGUILayout.Foldout(showWarnings,"Unresolved and suspicious source links");
             const int MaxVisible=80;
             if(report.findings.Count>MaxVisible)

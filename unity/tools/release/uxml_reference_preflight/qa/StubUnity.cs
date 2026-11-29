@@ -71,8 +71,10 @@ namespace UnityEditor
     public static class Selection {public static UnityEngine.Object activeObject;}
     public static class AssetDatabase
     {
+        public static readonly List<string> RequestedPaths=new List<string>();
         public static string GetAssetPath(DefaultAsset folder)=>"Assets";
-        public static UnityEngine.Object LoadMainAssetAtPath(string path)=>new DefaultAsset();
+        public static UnityEngine.Object LoadMainAssetAtPath(string path)
+        { RequestedPaths.Add(path);return new DefaultAsset {name=path}; }
         public static string GUIDToAssetPath(string guid)=>"";
     }
     public static class EditorUtility

@@ -46,10 +46,14 @@ public static class ContractTests
         =>"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"+
           "--- !u!1 &100\nGameObject:\n  m_Name: Original Base\n"+
           "  m_CorrespondingSourceObject: {fileID: 0}\n";
+    static string Scene(string sourceGuid,string handle="100100000",string type="3")
+        =>"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"+
+          "--- !u!1001 &777\nPrefabInstance:\n"+
+          "  m_SourcePrefab: {fileID: "+handle+", guid: "+sourceGuid+", type: "+type+"}\n";
     static PrefabSourceReport Scan(string project,Func<string,string> external=null,
-        Func<int,bool> cancel=null,string scope="Assets") =>
+        Func<int,bool> cancel=null,string scope="Assets",bool scenes=false) =>
         PrefabSourceScanner.Scan(Path.Combine(project,"Assets"),external,cancel,
-            "source-only",scope);
+            "source-only",scope,scenes);
     static string Hash(string file)=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
     static PrefabSourceNode Node(PrefabSourceReport r,string path)=>r.nodes.Single(n=>n.prefab==path);
 
@@ -85,6 +89,34 @@ public static class ContractTests
                 f.kind=="SOURCE_READ_INCOMPLETE" ||
                 f.kind=="DUPLICATE_META_GUID"),
                 "authentic first-party source GUIDs resolve with no false broken links");
+            string genuineScene=Path.Combine(originalAssets,
+                "HPRFbxSourceTakes","Samples","Scenes","SourceTakeVisibilityDemo.unity");
+            string genuineSha=Hash(genuineScene);
+            var sceneReport=PrefabSourceScanner.Scan(originalAssets,null,null,
+                "source-only","Assets",true);
+            Expect(sceneReport.scannedScenes && sceneReport.sceneFilesVisited==1 &&
+                sceneReport.sceneSourceInstancesVisited==2 &&
+                sceneReport.sceneLinks.Count==2 && !sceneReport.incomplete,
+                "read one original saved Unity scene and precisely two local prefab instances");
+            Expect(sceneReport.sceneLinks.All(x=>x.kind=="PREFAB_SOURCE" &&
+                    x.scene=="Assets/HPRFbxSourceTakes/Samples/Scenes/SourceTakeVisibilityDemo.unity") &&
+                sceneReport.sceneLinks.Select(x=>x.line).OrderBy(x=>x)
+                    .SequenceEqual(new[]{182,439}),
+                "both genuine scene prefab source GUID links resolve at original lines 182 and 439");
+            foreach(var link in sceneReport.sceneLinks)
+            {
+                var node=Node(sceneReport,link.sourceAsset);
+                Expect(node.directSceneConsumers==1 && node.affectedSceneConsumers==1,
+                    "genuine saved scene is reported as a direct downstream dependency");
+                Expect(PrefabSourceScanner.AffectedScenePaths(sceneReport,link.sourceAsset)
+                    .SequenceEqual(new[]{link.scene}),
+                    "genuine scene consumer path is discoverable for each saved source prefab");
+            }
+            Expect(Hash(genuineScene)==genuineSha,
+                "read-only original scene graph analysis does not alter saved Unity scene bytes");
+            Expect(!actual.scannedScenes && actual.sceneFilesVisited==0 && actual.sceneLinks.Count==0,
+                "scene parsing is optional and does not silently change legacy source scans");
+            Console.WriteLine("ORIGINAL_SAVED_SCENE_TWO_PREFAB_GUID_SOURCE_LINKS_PASS");
             Console.WriteLine("FIRST_PARTY_REAL_PREFAB_SOURCE_REPLAY_PASS");
             return;
         }
@@ -247,6 +279,88 @@ public static class ContractTests
                 Expect(narrow.status=="CLEAR_WITH_LIMITS" && narrow.prefabFilesVisited==2 &&
                     narrow.edgesValidated==1 && narrow.selectedAssetsFolder=="Assets/Sections/One",
                     "selected folder scans only nested local prefab chain without unrelated file");
+                string scene=Put(scoped,"Sections/One/First.unity",
+                    Scene(new string('7',32)));
+                Meta(scoped,"Sections/One/First.unity",new string('e',32));
+                string sceneSha=Hash(scene);
+                var withScenes=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(withScenes.status=="CLEAR_WITH_LIMITS" &&
+                    withScenes.sceneFilesVisited==1 && withScenes.sceneSourceInstancesVisited==1,
+                    "the opt-in serialized Unity scene source was parsed in scoped mode");
+                Expect(withScenes.sceneLinks.Single().sourceAsset==
+                    "Assets/Sections/One/Nested.prefab" &&
+                    withScenes.sceneLinks.Single().line==5,
+                    "original scene source link has precise line and known local nested prefab GUID");
+                Expect(Node(withScenes,"Assets/Sections/One/Base.prefab").directSceneConsumers==0 &&
+                    Node(withScenes,"Assets/Sections/One/Base.prefab").affectedSceneConsumers==1 &&
+                    Node(withScenes,"Assets/Sections/One/Nested.prefab").directSceneConsumers==1,
+                    "a scene using a derived nested prefab affects the original base transitively");
+                Expect(PrefabSourceScanner.AffectedScenePaths(
+                    withScenes,"Assets/Sections/One/Base.prefab")
+                    .SequenceEqual(new[]{"Assets/Sections/One/First.unity"}),
+                    "base prefab can identify its indirect scene consumer accurately");
+                Expect(PrefabSourceScanner.AffectedScenePaths(
+                    withScenes,"Assets/Sections/One/Base.prefab",0).Count==0 &&
+                    PrefabSourceScanner.AffectedScenePaths(
+                    withScenes,"Assets/Sections/One/Never.prefab").Count==0,
+                    "scene consumer navigation refuses zero bounds and unknown source paths");
+                Expect(Hash(scene)==sceneSha,
+                    "scene source and saved bytes never change after inspection");
+                Put(scoped,"Sections/One/Second.unity",Scene(new string('6',32)));
+                Meta(scoped,"Sections/One/Second.unity",new string('d',32));
+                var twoScenes=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(Node(twoScenes,"Assets/Sections/One/Base.prefab").affectedSceneConsumers==2 &&
+                    PrefabSourceScanner.AffectedScenePaths(
+                        twoScenes,"Assets/Sections/One/Base.prefab",1).Count==1,
+                    "two direct/transitive saved scenes count uniquely and navigate with output cap");
+                Put(scoped,"Sections/One/Second.unity",Scene(new string('8',32)));
+                var outsideScene=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(outsideScene.status=="INCOMPLETE" &&
+                    outsideScene.findings.Any(x=>x.kind=="SCENE_SOURCE_OUTSIDE_SELECTED_SCOPE"),
+                    "a scene link to a local prefab outside scoped graph must fail closed");
+                Put(scoped,"Sections/One/Second.unity",Scene(new string('f',32)));
+                var unknownScene=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(unknownScene.status=="REVIEW_REQUIRED" &&
+                    unknownScene.findings.Any(x=>x.kind=="SCENE_UNRESOLVED_SOURCE_REVIEW"),
+                    "unresolved scene source GUID is review, not a fabricated broken asset");
+                Put(scoped,"Sections/One/Second.unity",Scene(guid,"100100001"));
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="INCOMPLETE",
+                    "unrecognized prefab source handle in serialized scene fails closed");
+                Put(scoped,"Sections/One/Second.unity","This is not Unity saved YAML");
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="INCOMPLETE",
+                    "unreadable or non YAML scene cannot be treated as a complete scan");
+                Put(scoped,"Sections/One/Second.unity",Scene(guid));
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="CLEAR_WITH_LIMITS",
+                    "returning to valid saved scenes restores the source scope only");
+                Put(scoped,"Sections/One/Second.unity",
+                    Scene(guid).Replace("m_SourcePrefab:","m_UnsupportedSourcePrefab:"));
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="INCOMPLETE",
+                    "a saved scene PrefabInstance without supported source cannot be certified");
+                Put(scoped,"Sections/One/Second.unity",
+                    Scene(guid)+"  m_SourcePrefab: {fileID: 100100000, guid: "+guid+", type: 3}\n");
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="INCOMPLETE",
+                    "duplicate source fields inside one saved scene prefab instance fail closed");
+                Put(scoped,"Sections/One/Second.unity",
+                    Scene(guid,"100100000","4"));
+                Expect(Scan(scoped,scope:"Assets/Sections/One",scenes:true).status=="INCOMPLETE",
+                    "unsupported Unity scene source type cannot yield complete impact");
+                Put(scoped,"Sections/One/Second.unity",
+                    Normal()+"  m_SourcePrefab: {fileID: 100100000, guid: "+guid+", type: 3}\n");
+                var unrelatedFields=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(unrelatedFields.status=="CLEAR_WITH_LIMITS" &&
+                    unrelatedFields.sceneLinks.Count==1,
+                    "source-like fields in ordinary GameObjects are not confused with PrefabInstance links");
+                Put(scoped,"Sections/One/Model.fbx","synthetic imported-model source");
+                Meta(scoped,"Sections/One/Model.fbx",new string('b',32));
+                Put(scoped,"Sections/One/Second.unity",Scene(new string('b',32)));
+                var modelScene=Scan(scoped,scope:"Assets/Sections/One",scenes:true);
+                Expect(modelScene.status=="REVIEW_REQUIRED" &&
+                    modelScene.sceneLinks.Any(x=>x.kind=="IMPORTED_MODEL_SOURCE") &&
+                    modelScene.findings.Any(x=>x.kind=="SCENE_IMPORTED_MODEL_SOURCE_REVIEW"),
+                    "serialized scene use of imported FBX is reported as native importer review, not broken source");
+                File.Delete(Path.Combine(scoped,"Assets","Sections","One","Model.fbx"));
+                File.Delete(Path.Combine(scoped,"Assets","Sections","One","Model.fbx.meta"));
+                Put(scoped,"Sections/One/Second.unity",Scene(guid));
                 Expect(Scan(scoped,scope:"Packages/Other").status=="INCOMPLETE" &&
                     Scan(scoped,scope:"Assets/../Other").status=="INCOMPLETE" &&
                     Scan(scoped,scope:"Assets/NoSuchFolder").status=="INCOMPLETE",
@@ -295,9 +409,17 @@ public static class ContractTests
                     "a symlinked report output cannot redirect writes into customer Assets");
                 Directory.Delete(alias);
                 var window=PrefabSourceChainWindow.Open();
+                var sceneEnabledField=typeof(PrefabSourceChainWindow).GetField("includeSavedScenes",
+                    BindingFlags.NonPublic|BindingFlags.Instance);
+                Expect(sceneEnabledField!=null && !((bool)sceneEnabledField.GetValue(window)),
+                    "new Editor saved-scene scan mode is initially opt-out and never silently changes old contracts");
                 var field=typeof(PrefabSourceChainWindow).GetField("report",BindingFlags.NonPublic|BindingFlags.Instance);
                 var onGui=typeof(PrefabSourceChainWindow).GetMethod("OnGUI",BindingFlags.NonPublic|BindingFlags.Instance);
                 Expect(field!=null && onGui!=null,"private fake Editor window has inspectable entrypoint");
+                GUILayout.NextClickedLabel="Include saved scene prefab references: NO";
+                onGui.Invoke(window,null);
+                Expect((bool)sceneEnabledField.GetValue(window),
+                    "buyer explicitly clicks YES to enable saved scene source analysis");
                 var display=new PrefabSourceReport{status="REVIEW_REQUIRED"};
                 display.nodes.Add(new PrefabSourceNode{prefab="Assets/Base.prefab",transitiveDependents=2});
                 display.nodes.Add(new PrefabSourceNode{prefab="Assets/Variant.prefab",transitiveDependents=1});
@@ -313,6 +435,28 @@ public static class ContractTests
                     "display limits visible findings to 80 without truncating data");
                 Expect(display.findings.Count==101 && EditorGUILayout.HelpBoxes.Any(x=>x.Contains("101")),
                     "full bounded findings retained and display explains overflow");
+                var sceneNavigation=new PrefabSourceReport {
+                    status="CLEAR_WITH_LIMITS",scannedScenes=true,sceneFilesVisited=1,
+                    sceneSourceInstancesVisited=1};
+                sceneNavigation.nodes.Add(new PrefabSourceNode{
+                    prefab="Assets/Base.prefab",affectedSceneConsumers=1});
+                sceneNavigation.sceneLinks.Add(new PrefabSourceSceneLink{
+                    scene="Assets/Scenes/OriginalScene.unity",
+                    sourceAsset="Assets/Base.prefab",sourceGuid=A,line=182,
+                    kind="PREFAB_SOURCE"});
+                field.SetValue(window,sceneNavigation);
+                GUILayout.Buttons.Clear();
+                GUILayout.NextClickedLabel="Show affected scenes: Assets/Base.prefab";
+                onGui.Invoke(window,null);
+                Expect(GUILayout.Buttons.Contains("Select scene: Assets/Scenes/OriginalScene.unity"),
+                    "the simulated Unity Editor can drill down from source prefab to saved scene");
+                GUILayout.NextClickedLabel="Select scene: Assets/Scenes/OriginalScene.unity";
+                AssetDatabase.RequestedPaths.Clear();
+                onGui.Invoke(window,null);
+                Expect(AssetDatabase.RequestedPaths.Contains(
+                    "Assets/Scenes/OriginalScene.unity") &&
+                    Selection.activeObject != null,
+                    "clicking original scene in window selects the precise Unity AssetDatabase path");
             }
             finally
             {

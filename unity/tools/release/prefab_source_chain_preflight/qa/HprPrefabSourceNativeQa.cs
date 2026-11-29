@@ -7,7 +7,9 @@ using System.Linq;
 using System.Security.Cryptography;
 using HPR.PrefabSourceChain;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public static class HprPrefabSourceNativeQa
 {
@@ -15,6 +17,7 @@ public static class HprPrefabSourceNativeQa
     const string Base="Assets/HPR_PREFAB_SOURCE_QA_PRIVATE/Base.prefab";
     const string Nested="Assets/HPR_PREFAB_SOURCE_QA_PRIVATE/Nested.prefab";
     const string Variant="Assets/HPR_PREFAB_SOURCE_QA_PRIVATE/Variant.prefab";
+    const string Scene="Assets/HPR_PREFAB_SOURCE_QA_PRIVATE/OriginalSceneUsingVariant.unity";
 
     static void Need(bool valid,string why)
     { if(!valid) throw new InvalidOperationException("HPR_SOURCE_CHAIN_NATIVE_QA: "+why); }
@@ -68,17 +71,39 @@ public static class HprPrefabSourceNativeQa
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         Need(File.Exists(Base) && File.Exists(Nested) && File.Exists(Variant),
             "An original saved prefab is missing");
-        string baseBefore=Hash(Base),nestedBefore=Hash(Nested),variantBefore=Hash(Variant);
+        // In a NEW approved disposable author project only, author a real
+        // source-using scene to verify the entire variant -> prefab -> scene
+        // impact chain from native Unity serializer output.
+        var nativeScene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var originalNested=AssetDatabase.LoadAssetAtPath<GameObject>(Nested);
+        Need(originalNested!=null,"Newly authored nested prefab cannot load in the native Editor");
+        var sceneInstance=PrefabUtility.InstantiatePrefab(originalNested) as GameObject;
+        Need(sceneInstance!=null,"Native Editor could not instantiate nested prefab in a saved scene");
+        Need(EditorSceneManager.SaveScene(nativeScene,Scene),
+            "Native Editor could not serialize an original scene using nested prefab");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        Need(File.Exists(Scene) && File.Exists(Scene+".meta"),
+            "New original scene or its GUID metadata is missing");
+        string baseBefore=Hash(Base),nestedBefore=Hash(Nested),
+            variantBefore=Hash(Variant),sceneBefore=Hash(Scene);
         var result=PrefabSourceScanner.Scan(Application.dataPath,
-            guid=>AssetDatabase.GUIDToAssetPath(guid),null,Application.unityVersion);
+            guid=>AssetDatabase.GUIDToAssetPath(guid),null,Application.unityVersion,
+            "Assets",true);
         Need(!result.incomplete && result.edgesValidated>=2 &&
-            result.nestedInstancesObserved>=1 && result.variantsObserved>=1,
-            "Real author prefab YAML source variants/nesting were not verified");
+            result.nestedInstancesObserved>=1 && result.variantsObserved>=1 &&
+            result.scannedScenes && result.sceneFilesVisited>=1 &&
+            result.sceneSourceInstancesVisited>=1,
+            "Real native author prefab/scene YAML source chain is incomplete");
         Need(result.nodes.Any(n=>n.prefab==Base && n.directDependents>=2),
             "Source importer dependency map did not identify both original children");
+        Need(result.nodes.Any(n=>n.prefab==Nested && n.directSceneConsumers>=1),
+            "Saved Unity Scene must directly depend on nested prefab source");
+        Need(result.nodes.Any(n=>n.prefab==Base && n.affectedSceneConsumers>=1) &&
+            PrefabSourceScanner.AffectedScenePaths(result,Base).Contains(Scene),
+            "Native source chain must find saved scene transitively through nested prefab");
         Need(baseBefore==Hash(Base) && nestedBefore==Hash(Nested) &&
-            variantBefore==Hash(Variant),
-            "Read-only source scan changed original prefab bytes");
+            variantBefore==Hash(Variant) && sceneBefore==Hash(Scene),
+            "Read-only source scan changed original prefab or saved scene bytes");
         Directory.CreateDirectory(evidence);
         PrefabSourceChainWindow.ExportFreshJson(
             Path.Combine(evidence,"native-author-source-chain.json"),result);
@@ -87,7 +112,11 @@ public static class HprPrefabSourceNativeQa
             "\nEdges="+result.edgesValidated+
             "\nVariants="+result.variantsObserved+
             "\nNested="+result.nestedInstancesObserved+
-            "\nORIGINAL_PREFAB_SOURCE_SHA_UNCHANGED=PASS\n");
+            "\nSavedScenes="+result.sceneFilesVisited+
+            "\nSceneLinks="+result.sceneLinks.Count+
+            "\nNATIVE_SERIALIZED_SCENE_PREFAB_TRANSITIVE_IMPACT=PASS"+
+            "\nORIGINAL_PREFAB_SOURCE_SHA_UNCHANGED=PASS"+
+            "\nORIGINAL_PREFAB_AND_SCENE_SOURCE_SHA_UNCHANGED=PASS\n");
     }
 }
 #endif

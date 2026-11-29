@@ -45,12 +45,18 @@ def test_original_meta_guids_are_stable_and_unique_across_release():
 def test_conservative_serialized_prefab_source_scanner_limits_and_categories():
     s=CORE.read_text()
     for marker in (
-        'MaximumPrefabFiles','MaximumMetadataFiles','MaximumFilesystemEntries',
+        'MaximumPrefabFiles','MaximumSceneFiles','MaximumSceneInstances',
+        'MaximumSceneFileBytes','MaximumTotalSceneBytes',
+        'MaximumMetadataFiles','MaximumFilesystemEntries',
         'MaximumInstances','MaximumLines','MaximumFindings',
         'MaximumTraversalSteps','MaximumPrefabBytes','MaximumTotalPrefabBytes',
         'MaximumMetaBytes','ReadMetaGuid','File.ReadLines','long.TryParse',
         'selectedAssetsFolder','SOURCE_NOT_SCANNED',
         'current.line=lineNumber','public bool sawParent;',
+        'scannedScenes=includeSavedScenes','ResolveSceneInstance',
+        'PrefabSourceSceneLink','SCENE_SOURCE_OUTSIDE_SELECTED_SCOPE',
+        'SCENE_SOURCE_READ_INCOMPLETE','AffectedScenePaths(',
+        'sceneFilesVisited','affectedSceneConsumers',
         '100100000','Source = new Regex','m_SourcePrefab:',
         'FileAttributes.ReparsePoint','DUPLICATE_META_GUID','PREFAB_META_MISSING_REVIEW',
         'UNRESOLVED_SOURCE_GUID_REVIEW','IMPORTED_SOURCE_ASSET_REVIEW',
@@ -76,7 +82,10 @@ def test_editor_window_does_not_modify_customer_files_or_overwrite_reports():
         'EditorUtility.ClearProgressBar','GroupBy(f=>f.prefab',
         'Select source:','PrefabSourceScanner.Scan(',
         'Take(MaxVisible)','SaveFilePanel', 'Optional Assets folder',
-        'AssetDatabase.GetAssetPath(selectedFolder)'
+        'AssetDatabase.GetAssetPath(selectedFolder)',
+        'Include saved scene prefab references: YES',
+        'Show affected scenes:','Select scene:',
+        'PrefabSourceScanner.AffectedScenePaths(', 'sceneLinks.Count'
     ):
         assert marker in s,marker
     for banned in ('FileMode.Create,','Directory.Delete(', 'AssetDatabase.SaveAssets(',
@@ -149,3 +158,27 @@ def test_authentic_first_party_prefab_fbx_sources_retain_expected_metas():
         assert str(meta_guids[link.group(1)]).endswith('.fbx.meta')
         assert contents[:15].startswith('%YAML 1.1')
         assert contents.splitlines()[190].lstrip().startswith('m_SourcePrefab:')
+
+
+def test_real_first_party_saved_unity_scene_refs_original_local_prefabs():
+    source=ROOT/'unity/tools/release/fbx_source_take_visibility/Assets'
+    scene=source/'HPRFbxSourceTakes/Samples/Scenes/SourceTakeVisibilityDemo.unity'
+    text=scene.read_text()
+    assert text.startswith('%YAML 1.1')
+    lines=text.splitlines()
+    assert len(lines)>=439
+    guids=[]
+    for line_number in (182,439):
+        match=re.search(
+            r'm_SourcePrefab: \{fileID: 100100000, guid: ([0-9a-f]{32}), type: 3\}',
+            lines[line_number-1])
+        assert match,line_number
+        guids.append(match.group(1))
+    metas=sorted(source.rglob('*.prefab.meta'))
+    assert len(metas)==2
+    known=[]
+    for path in metas:
+        match=re.search(r'(?m)^guid: ([0-9a-f]{32})$',path.read_text())
+        assert match,path
+        known.append(match.group(1))
+    assert set(guids)==set(known)

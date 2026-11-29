@@ -30,12 +30,24 @@ namespace HPR.PrefabSourceChain
     }
 
     [Serializable]
+    public sealed class PrefabSourceSceneLink
+    {
+        public string scene;
+        public string sourceAsset;
+        public string sourceGuid;
+        public string kind;
+        public int line;
+    }
+
+    [Serializable]
     public sealed class PrefabSourceNode
     {
         public string prefab;
         public int directDependents;
         public int transitiveDependents;
         public int referencesToPrefabs;
+        public int directSceneConsumers;
+        public int affectedSceneConsumers;
     }
 
     [Serializable]
@@ -47,11 +59,14 @@ namespace HPR.PrefabSourceChain
         public string scope = "ForceText YAML PrefabInstance m_SourcePrefab references under Assets";
         public string status = "NOT_RUN";
         public string selectedAssetsFolder = "Assets";
-        public string limitations = "Read-only Unity YAML source-path and meta GUID preflight only. No Unity importer, GameObject state, overrides, scripts, FBX subasset, binary serialization, package contents, runtime scene, pipeline, Player or UI acceptance. Some source GUIDs resolve only through Unity; an unresolved link is REVIEW, not proof of corruption.";
+        public string limitations = "Read-only bounded ForceText YAML prefab and OPTIONAL saved scene PrefabInstance source GUID preflight under the selected Assets folder. Scene consumers outside that folder are not scanned; no Unity importer, GameObject state, overrides, scripts, FBX subasset, binary serialization, package contents, scene runtime behavior, pipeline, Player or UI acceptance. Unresolved source GUID means REVIEW, not proof of corruption.";
         public bool incomplete;
         public int filesystemEntriesVisited;
         public int metadataFilesVisited;
         public int prefabFilesVisited;
+        public int sceneFilesVisited;
+        public int sceneSourceInstancesVisited;
+        public bool scannedScenes;
         public int sourceInstancesVisited;
         public int variantsObserved;
         public int nestedInstancesObserved;
@@ -62,11 +77,16 @@ namespace HPR.PrefabSourceChain
         public List<PrefabSourceFinding> findings = new List<PrefabSourceFinding>();
         public List<PrefabSourceEdge> edges = new List<PrefabSourceEdge>();
         public List<PrefabSourceNode> nodes = new List<PrefabSourceNode>();
+        public List<PrefabSourceSceneLink> sceneLinks = new List<PrefabSourceSceneLink>();
     }
 
     public static class PrefabSourceScanner
     {
         public const int MaximumPrefabFiles = 2500;
+        public const int MaximumSceneFiles = 1500;
+        public const int MaximumSceneInstances = 15000;
+        public const long MaximumSceneFileBytes = 6 * 1024 * 1024;
+        public const long MaximumTotalSceneBytes = 80 * 1024 * 1024;
         public const int MaximumMetadataFiles = 40000;
         public const int MaximumFilesystemEntries = 80000;
         public const int MaximumInstances = 20000;
@@ -236,6 +256,118 @@ namespace HPR.PrefabSourceChain
             }
         }
 
+        // An original saved Unity Scene can instantiate a prefab variant or
+        // model source while its importer is currently broken. These source
+        // references are a distinct graph layer: never claim scene runtime or
+        // scene object correctness from serialized GUIDs alone.
+        private static void ResolveSceneInstance(PrefabSourceReport report,
+            string scene, Instance instance, Dictionary<string,string> guids,
+            Func<string,string> externalGuidResolver,
+            Dictionary<string,SortedSet<string>> prefabGraph)
+        {
+            if (instance == null) return;
+            if (instance.invalidSource || !instance.sawSource)
+            {
+                report.incomplete=true;
+                Review(report,scene,instance.line,instance.guid ?? "",
+                    "SCENE_SOURCE_RECORD_UNREADABLE",
+                    "A saved scene PrefabInstance has no supported source link.");
+                return;
+            }
+            if (++report.sceneSourceInstancesVisited > MaximumSceneInstances)
+            {
+                report.incomplete=true;
+                Review(report,scene,instance.line,instance.guid,
+                    "SCENE_SOURCE_INSTANCE_LIMIT",
+                    "The bounded number of saved scene PrefabInstances was exceeded.");
+                return;
+            }
+            if (instance.fileId != 100100000 || instance.type != 3)
+            {
+                report.incomplete=true;
+                Review(report,scene,instance.line,instance.guid,
+                    "SCENE_UNSUPPORTED_PREFAB_HANDLE",
+                    "Scene source link does not match documented prefab source serialization.");
+                return;
+            }
+            if (instance.guid == new string('0',32))
+            {
+                Review(report,scene,instance.line,instance.guid,
+                    "SCENE_ZERO_SOURCE_GUID_REVIEW",
+                    "A scene PrefabInstance source GUID is zero; verify in Unity.");
+                return;
+            }
+            if (!guids.TryGetValue(instance.guid,out var sourceAsset))
+            {
+                string resolved=externalGuidResolver==null?null:
+                    externalGuidResolver(instance.guid);
+                Review(report,scene,instance.line,instance.guid,
+                    string.IsNullOrWhiteSpace(resolved)?
+                    "SCENE_UNRESOLVED_SOURCE_REVIEW":"SCENE_EXTERNAL_PACKAGE_SOURCE_REVIEW",
+                    string.IsNullOrWhiteSpace(resolved)?
+                    "This scene source GUID is not in the inspected local Assets metadata. It may be a missing asset or an installed package.":
+                    "Unity resolves source outside the local Assets metadata to "+
+                    resolved+". Confirm its actual imported behavior.");
+                return;
+            }
+            bool isPrefab=sourceAsset.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase);
+            if (isPrefab && !prefabGraph.ContainsKey(sourceAsset))
+            {
+                report.incomplete=true;
+                Review(report,scene,instance.line,instance.guid,
+                    "SCENE_SOURCE_OUTSIDE_SELECTED_SCOPE",
+                    "The scene references "+sourceAsset+
+                    " outside the selected prefab source scope. Widen the scan to verify its chain.");
+                return;
+            }
+            report.sceneLinks.Add(new PrefabSourceSceneLink {
+                scene=scene,sourceAsset=sourceAsset,sourceGuid=instance.guid,
+                kind=isPrefab?"PREFAB_SOURCE":"IMPORTED_MODEL_SOURCE",
+                line=instance.line});
+            if (!isPrefab)
+                Review(report,scene,instance.line,instance.guid,
+                    "SCENE_IMPORTED_MODEL_SOURCE_REVIEW",
+                    "The scene uses imported model source "+sourceAsset+
+                    "; native Unity importer/subasset inspection is still required.");
+        }
+
+        // Derives real scene locations from the saved graph only. This never
+        // reads or opens scenes after initial scanning, and intentionally
+        // bounds result size for responsive Editor UI.
+        public static List<string> AffectedScenePaths(PrefabSourceReport report,
+            string prefabPath, int maxPaths=80)
+        {
+            var answer=new List<string>();
+            if (report==null || !report.scannedScenes || report.incomplete ||
+                string.IsNullOrEmpty(prefabPath) || maxPaths<1 ||
+                report.nodes==null || !report.nodes.Any(n=>n.prefab==prefabPath))
+                return answer;
+            var reversed=new Dictionary<string,SortedSet<string>>(StringComparer.Ordinal);
+            foreach(var node in report.nodes)
+                reversed[node.prefab]=new SortedSet<string>(StringComparer.Ordinal);
+            foreach(var edge in report.edges)
+                if (reversed.ContainsKey(edge.sourcePrefab) &&
+                    reversed.ContainsKey(edge.consumer))
+                    reversed[edge.sourcePrefab].Add(edge.consumer);
+            var sources=new HashSet<string>(StringComparer.Ordinal) {prefabPath};
+            var queue=new Queue<string>();
+            queue.Enqueue(prefabPath);
+            int visited=0;
+            while(queue.Count>0)
+            {
+                if(++visited>MaximumTraversalSteps) return new List<string>();
+                foreach(var consumer in reversed[queue.Dequeue()])
+                    if(sources.Add(consumer))queue.Enqueue(consumer);
+            }
+            return report.sceneLinks
+                .Where(link=>sources.Contains(link.sourceAsset))
+                .Select(link=>link.scene)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(x=>x,StringComparer.Ordinal)
+                .Take(maxPaths)
+                .ToList();
+        }
+
         private sealed class Frame
         {
             public string node;
@@ -303,12 +435,14 @@ namespace HPR.PrefabSourceChain
             Func<string,string> externalGuidResolver = null,
             Func<int,bool> cancelAtPrefab = null,
             string unityVersion = "source-only",
-            string selectedAssetsFolder = "Assets")
+            string selectedAssetsFolder = "Assets",
+            bool includeSavedScenes = false)
         {
             var result=new PrefabSourceReport {
                 unityVersion=unityVersion,
                 scannedUtc=DateTimeOffset.UtcNow.ToString("O"),
-                selectedAssetsFolder=selectedAssetsFolder
+                selectedAssetsFolder=selectedAssetsFolder,
+                scannedScenes=includeSavedScenes
             };
             try
             {
@@ -334,6 +468,7 @@ namespace HPR.PrefabSourceChain
                     throw new IOException("The selected Assets folder is missing or linked.");
                 var dirs=new Stack<string>();dirs.Push(root);
                 var prefabFiles=new List<string>();
+                var sceneFiles=new List<string>();
                 var metas=new List<string>();
                 while(dirs.Count>0)
                 {
@@ -356,6 +491,13 @@ namespace HPR.PrefabSourceChain
                         {
                             prefabFiles.Add(entry);
                             if (prefabFiles.Count>MaximumPrefabFiles)result.incomplete=true;
+                        }
+                        else if (includeSavedScenes &&
+                                 entry.EndsWith(".unity",StringComparison.OrdinalIgnoreCase) &&
+                                 Inside(selected,Path.GetFullPath(entry)))
+                        {
+                            sceneFiles.Add(entry);
+                            if (sceneFiles.Count>MaximumSceneFiles)result.incomplete=true;
                         }
                         else if (entry.EndsWith(".meta",StringComparison.OrdinalIgnoreCase))
                         {
@@ -503,6 +645,100 @@ namespace HPR.PrefabSourceChain
                             "Prefab source changed during this read; rerun on a stable revision.");
                     }
                 }
+                // Optional additional source layer: saved scenes which
+                // instantiate local prefabs/models, never scene runtime state.
+                long totalSceneBytes=0;
+                if (includeSavedScenes && !result.incomplete && sceneFiles.Count==0)
+                    Review(result,"(Assets)",0,"","SCENE_SCOPE_EMPTY_REVIEW",
+                        "No saved .unity scenes were found in the selected folder. No scene impact can be verified.");
+                if (includeSavedScenes)
+                    foreach(var full in sceneFiles.OrderBy(x=>x,StringComparer.Ordinal))
+                    {
+                        if(result.incomplete) break;
+                        string scene=AssetPath(root,full);
+                        var info=new FileInfo(full);
+                        if(!info.Exists || info.Length>MaximumSceneFileBytes ||
+                            totalSceneBytes+info.Length>MaximumTotalSceneBytes)
+                        {
+                            result.incomplete=true;
+                            Review(result,scene,0,"","SCENE_SOURCE_SIZE_LIMIT",
+                                "Saved scene is missing or its serialized source exceeds the bounded scan size.");
+                            break;
+                        }
+                        totalSceneBytes+=info.Length;
+                        long originalLength=info.Length;
+                        long originalWrite=info.LastWriteTimeUtc.Ticks;
+                        result.sceneFilesVisited++;
+                        if(!File.Exists(full+".meta"))
+                            Review(result,scene,0,"","SCENE_META_MISSING_REVIEW",
+                                "An original saved scene has no .meta identity; references may be unstable on import.");
+                        try
+                        {
+                            bool yaml=false;int lineNumber=0;
+                            Instance current=null;
+                            foreach(var line in File.ReadLines(full,new UTF8Encoding(false,true)))
+                            {
+                                if(++allLines>MaximumLines || line.Length>65536)
+                                {
+                                    result.incomplete=true;
+                                    Review(result,scene,lineNumber,"","SCENE_YAML_LINE_LIMIT",
+                                        "The combined source line budget was reached or a line was oversized.");
+                                    break;
+                                }
+                                lineNumber++;
+                                if(lineNumber==1)
+                                    yaml=line.StartsWith("%YAML",StringComparison.Ordinal);
+                                var header=Header.Match(line);
+                                if(header.Success)
+                                {
+                                    ResolveSceneInstance(result,scene,current,guids,
+                                        externalGuidResolver,graph);
+                                    current=header.Groups[1].Value=="1001"?
+                                        new Instance{line=lineNumber}:null;
+                                }
+                                else if(current!=null &&
+                                    line.TrimStart().StartsWith("m_SourcePrefab:",StringComparison.Ordinal))
+                                {
+                                    if(current.sawSource)current.invalidSource=true;
+                                    current.sawSource=true;
+                                    current.line=lineNumber;
+                                    var m=Source.Match(line);
+                                    if(!m.Success)current.invalidSource=true;
+                                    else
+                                    {
+                                        if(!long.TryParse(m.Groups[1].Value,out current.fileId) ||
+                                            !int.TryParse(m.Groups[3].Value,out current.type))
+                                            current.invalidSource=true;
+                                        current.guid=m.Groups[2].Value.ToLowerInvariant();
+                                    }
+                                }
+                                if(result.incomplete)break;
+                            }
+                            if(!result.incomplete)
+                                ResolveSceneInstance(result,scene,current,guids,
+                                    externalGuidResolver,graph);
+                            if(!yaml)
+                            {
+                                result.incomplete=true;
+                                Review(result,scene,1,"","SCENE_NOT_UNITY_YAML",
+                                    "Saved scene is not recognized ForceText Unity YAML.");
+                            }
+                        }
+                        catch(Exception e)
+                        {
+                            result.incomplete=true;
+                            Review(result,scene,0,"","SCENE_SOURCE_READ_INCOMPLETE",
+                                "A saved scene source could not be read ("+e.GetType().Name+").");
+                        }
+                        info.Refresh();
+                        if(!info.Exists || info.Length!=originalLength ||
+                            info.LastWriteTimeUtc.Ticks!=originalWrite)
+                        {
+                            result.incomplete=true;
+                            Review(result,scene,0,"","SCENE_CHANGED_DURING_SCAN",
+                                "The saved scene source was changed while reading; rerun on a stable project.");
+                        }
+                    }
                 int steps=0;
                 if (!result.incomplete) FindCycles(graph,result,ref steps);
                 var reverse=graph.Keys.ToDictionary(x=>x,
@@ -510,6 +746,11 @@ namespace HPR.PrefabSourceChain
                 foreach(var pair in graph)
                     foreach(var source in pair.Value)
                         reverse[source].Add(pair.Key);
+                var directSceneUsers=graph.Keys.ToDictionary(x=>x,
+                    x=>new SortedSet<string>(StringComparer.Ordinal),StringComparer.Ordinal);
+                foreach(var link in result.sceneLinks)
+                    if(directSceneUsers.ContainsKey(link.sourceAsset))
+                        directSceneUsers[link.sourceAsset].Add(link.scene);
                 foreach(var path in graph.Keys.OrderBy(x=>x,StringComparer.Ordinal))
                 {
                     if(result.incomplete)break;
@@ -522,10 +763,16 @@ namespace HPR.PrefabSourceChain
                         if(consumer==path || !seen.Add(consumer))continue;
                         foreach(var next in reverse[consumer])queue.Enqueue(next);
                     }
+                    var impactedScenes=new SortedSet<string>(directSceneUsers[path],
+                        StringComparer.Ordinal);
+                    foreach(var dependent in seen)
+                        impactedScenes.UnionWith(directSceneUsers[dependent]);
                     result.nodes.Add(new PrefabSourceNode {prefab=path,
                         directDependents=reverse[path].Count,
                         transitiveDependents=seen.Count,
-                        referencesToPrefabs=graph[path].Count});
+                        referencesToPrefabs=graph[path].Count,
+                        directSceneConsumers=directSceneUsers[path].Count,
+                        affectedSceneConsumers=impactedScenes.Count});
                 }
             }
             catch(Exception e)
