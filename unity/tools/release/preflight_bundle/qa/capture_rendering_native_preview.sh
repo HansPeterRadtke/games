@@ -4,7 +4,10 @@ set -euo pipefail
 out=${1:?Existing accepted four-module native buyer project required}
 visual=${2:-$out}
 qa=$(cd -- "$(dirname "$0")" && pwd)
-project="$out/buyer"
+project="${3:-$out/buyer}"
+if [[ "$project" != "$out/buyer" ]]; then
+  [[ "$project" = /data/tmp/hpr-preflight-one-root-native-*/buyer && -f "$out/exact-native-buyer-identity-after.json" ]]
+fi
 unity=${UNITY_BIN:-/data/apps/Unity/Hub/Editor/6000.6.8f1/Editor/Unity}
 # Native QA can legitimately use a new create-only receipt directory after
 # recovering an interrupted earlier fixture (never overwrite stale outputs).
@@ -16,7 +19,8 @@ fi
    "$visual" = /data/var/marketplace-account-setup/unity-producer-current/* &&
    -f "$accepted" &&
    $(grep -c '^real_saved_shader_and_empty_material_slot_in_combined_bundle=PASS' "$accepted") -eq 1 &&
-   -f "$project/Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs" &&
+   ( -f "$project/Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs" ||
+     -f "$project/Assets/HPRProjectPreflightSuite/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs" ) &&
    ! -e "$visual/actual-project-preflight-render-editor.png" &&
    ! -e /tmp/.X150-lock && -x "$unity" ]]
 [[ -d "$visual" && ! -L "$visual" ]]

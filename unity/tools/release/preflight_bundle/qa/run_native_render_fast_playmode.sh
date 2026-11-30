@@ -6,12 +6,16 @@ out=${1:?Already accepted independent native Unity6 buyer project required}
    -f "$out/combined-project-preflight-qa/receipt.txt" ||
    "$out" = /data/var/marketplace-account-setup/unity-producer-current/* &&
    -f "$out/combined-project-preflight-qa-with-runtime-fixture/receipt.txt" ]]
-project="$out/buyer"
+project="${2:-$out/buyer}"
+if [[ "$project" != "$out/buyer" ]]; then
+  [[ "$project" = /data/tmp/hpr-preflight-one-root-native-*/buyer && -f "$out/exact-native-buyer-identity-after.json" ]]
+fi
 source=$(cd -- "$(dirname "$0")" && pwd)/HprProjectPreflightRenderingFastPlaymode.cs
 unity=/data/apps/Unity/Hub/Editor/6000.6.8f1/Editor/Unity
 receipt="$out/native-render-domain-reload-disabled-receipt.txt"
 log="$out/native-render-domain-reload-disabled.unity.log"
-test -f "$project/Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs"
+[[ -f "$project/Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs" ||
+   -f "$project/Assets/HPRProjectPreflightSuite/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs" ]]
 test -f "$project/Assets/HPRPrivateRenderQA/TemporaryShader.mat"
 test -f "$project/Assets/HprAnimatorQaImpossible.controller"
 test -s "$project/Assets/HprPrivateRuntimeInputProbe.cs"

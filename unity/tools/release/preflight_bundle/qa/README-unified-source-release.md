@@ -1,6 +1,6 @@
 # Private Project Preflight single-root source staging
 
-**Status: SOURCE-ONLY, NOT NATIVE UNITY EXPORTED OR BUYER ACCEPTED, NOT PUBLISHED.** The two earlier Unity2022 and Unity6000 native accepted private packages remain unchanged and cannot be described as containing later source/UI updates.
+**Historical v1/v2 source stages: SOURCE-ONLY, NOT NATIVE UNITY EXPORTED OR BUYER ACCEPTED, NOT PUBLISHED.** See the v3 follow-up below for the independently tested exact one-root native candidate. The two earlier Unity2022 and Unity6000 native accepted private packages remain unchanged and cannot be described as containing later source/UI updates.
 
 ### Why this is a material release correction
 
@@ -60,3 +60,18 @@ Source-only tests include attempts to overwrite an existing owner directory, cor
 Run the unchanged all-four-module installed API source compiler using the NEW v2 output. The private new guide is an original truthful installation/user workflow rather than a fake native screenshot or proof that the software is accepted. A genuinely new broker-approved Unity Editor author ExportPackage and independent clean buyer import, supported URP/HDRP and disabled Domain Reload, original high-quality GUI media, valid commercial buyer EULA and sole seller approval all remain necessary. An exact private screenshot or revision of the old accepted four-root package is NOT a demonstration of v2 buyer usability.
 
 Official current Unity Asset Store one-root rule and human review policy: https://assetstore.unity.com/publishing/submission-guidelines . Contemporary seller frustration on November 23 despite clean validator: https://discussions.unity.com/t/package-rejections-despite-passing-asset-store-validator-with-0-errors-warnings/1742509 . A separate competitor Project Review already offers editor-only scene/prefab baselines at about $11.99 with insufficient ratings (https://assetstore.unity.com/packages/tools/utilities/project-review-380456), while the developer also announced LogicTruss, a broader read-only prefab/UnityEvent/reference graph tool on November 23 (https://discussions.unity.com/t/logictruss-trace-dependencies-unityevent-wiring-and-serializereference-graphs-across-your-unity-project-with-thirteen-project-health-audits/1742553/1). These sources support the choice to improve the established four-module release rather than launch an unvalidated sequence of overlapping thin paid scanners. They DO NOT establish this product's sales, pricing power, after-sale support or time to cash.
+
+
+### November 30 follow-up: private v3 native release candidate
+
+The v3 tool prepares a new, exact author stage from the verified v1 and v2 stages. It keeps the 35 Assets files, all 22 asset identities (including the original 20), and the four Editor scripts unchanged from the v2 stage. Only four pinned onboarding passages/files are corrected so the documentation refers to the separate native acceptance receipt without claiming commercial permission.
+
+    python3 -B unity/tools/release/preflight_bundle/qa/prepare_single_root_native_stage.py prepare --base /absolute/private/v1 --docs /absolute/private/v2 --output /absolute/private/new-v3
+
+With explicit fresh resource admission, the native runner uses separate create-only author and buyer projects, exports one root in the actual Unity Editor, imports the actual package into a fresh buyer, and independently verifies tar member paths, metadata bytes, asset identities and payload bytes. It exercises saved broken shader/empty material, Animator and Input fixtures and the combined audit, then verifies exact imported product bytes again:
+
+    bash unity/tools/release/preflight_bundle/qa/run_native_single_root_acceptance.sh /absolute/private/new-v3 /absolute/private/new-acceptance /data/tmp/hpr-preflight-one-root-native-UNIQUE 6000.6.8f1
+
+The exact Unity 6000.6.8f1 private candidate passed native author export, independent clean buyer import, rendering/Animator/Input combined QA, both archive identity readbacks, real Edit/Play/Edit with Domain Reload disabled, and the native graphical rescan. The actual screenshots are technical evidence; the interface is still dense and not approved retail media. The prior four-root releases are preserved. The legacy QA scripts accept a separate, explicitly scoped one-root buyer argument only when a final identity receipt exists; this avoids copying the buyer into an unrelated path merely for testing.
+
+No package is public or commercially licensed. Do not infer additional Unity versions, URP/HDRP coverage, retail media quality, store acceptance or sale from a source compile or this Unity6 test. Consult the exact version-specific native receipts. Unity's own CLI integrity and changed-asset diagnostics overlap the proposed paid tools; prioritise a useful integrated workflow and actual buyer value rather than additional overlapping listings.
