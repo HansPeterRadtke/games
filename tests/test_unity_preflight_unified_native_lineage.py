@@ -205,8 +205,10 @@ def test_actual_two_native_accepted_historical_archives_are_not_modified(tmp_pat
     for _,v in result["native_archives"].items():
         assert v["assets_in_original_native_export"]==20
         assert v["original_guids_and_meta_bytes_identical"]
-        assert len(v["unchanged_file_payloads"])==10
+        assert len(v["unchanged_file_payloads"])==8
         assert v["source_files_changed_since_native_acceptance"]==[
+            "Assets/HPRAnimatorContract/README.md",
+            "Assets/HPRInputReadiness/README.md",
             "Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs",
             "Assets/HPRProjectPreflight/README.md"
         ]

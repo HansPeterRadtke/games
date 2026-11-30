@@ -183,6 +183,7 @@ def test_real_accepted_unity2022_and_unity6000_lineage_is_preserved(stages):
     checked=VERIFY.audit(base,stage,NATIVE)
     expected=[
         "Assets/HPRAnimatorContract/README.md",
+        "Assets/HPRInputReadiness/README.md",
         "Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs",
         "Assets/HPRProjectPreflight/README.md",
         "Assets/HPRRenderReadiness/README.md",

@@ -49,6 +49,18 @@ def test_exact_version_neutral_guide_and_meta_preservation(candidate):
     assert "separate release receipt" in guide and "No commercial licence" in guide
     assert "NOT been exported from" not in guide
     assert (base/"SOURCE_ONLY_SINGLE_ROOT_PROVENANCE.json").is_file()
+    for readme in (stage/N.ROOT).rglob("README.md"):
+        text=readme.read_text().lower()
+        for obsolete in ("source-only buyer ux revision", "not native-tested",
+                         "the revised gui has not been opened", "source-only correction",
+                         "actual native validation was performed", "native engineering checks were performed",
+                         "default animator section displays no more than twelve"):
+            assert obsolete not in text, (readme, obsolete)
+    combined=(stage/N.ROOT/"HPRProjectPreflight/README.md").read_text()
+    assert "separate receipt for this exact archive" in combined
+    assert "same conservative overall result" in combined
+    assert "Search findings" in combined
+
 
 def test_refuses_existing_output(candidate):
     private,base,docs,stage,result=candidate

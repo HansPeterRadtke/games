@@ -100,6 +100,44 @@ public static class ContractTests
             incompleteInput.result="NO_OBVIOUS_RISK_DETECTED";
             Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="NO_ISSUES_IN_CHECKED_CONTRACTS",
                 "valid known clear statuses preserve original clear contract");
+            // Native module vocabulary changes must never yield an exported
+            // "clear" verdict while the Editor shows incomplete coverage.
+            clearRendering.findings.Add(new HprRenderingFinding{severity="FUTURE_SEVERITY",code="FUTURE_CHECK"});
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "unknown finding severity must propagate to canonical result");
+            clearRendering.findings.Clear();
+            incompleteInput.findings.Add(null);
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "null original finding is missing coverage");
+            incompleteInput.findings.Clear();
+            incompleteAnimator.findings=null;
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="INCOMPLETE",
+                "null finding list is missing coverage");
+            incompleteAnimator.findings=new List<AnimatorContractFinding>();
+            incompleteInput.findings.Add(new InputAuditFinding{severity="INFO",rule="LEGACY_DEPRECATION"});
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="NO_ISSUES_IN_CHECKED_CONTRACTS",
+                "informational notice alone is not a risk or review");
+            incompleteInput.findings.Add(new InputAuditFinding{severity="RISK",rule="LEGACY_API_IN_NEW_ONLY"});
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="ISSUES_FOUND",
+                "observed risk cannot be hidden by stale module count or status");
+            incompleteInput.findings.Clear();
+            clearRendering.findings.Add(new HprRenderingFinding{severity="REVIEW",code="EMPTY_RENDERER_MATERIAL_SLOT"});
+            Check(HprProjectPreflightWindow.Classify(incompleteInput,incompleteAnimator,clearRendering)=="REVIEW_REQUIRED",
+                "observed review cannot be hidden by stale module count");
+            clearRendering.findings.Clear();
+            var stale=new HprProjectPreflightReport{status="NO_ISSUES_IN_CHECKED_CONTRACTS",input=incompleteInput,
+                animator=incompleteAnimator,rendering=clearRendering};
+            stale.rendering.findings.Add(new HprRenderingFinding{severity="UNKNOWN",code="UNVERIFIED_SOURCE"});
+            string stalePath=outside+".stale.json";
+            try
+            {
+                HprProjectPreflightWindow.SaveReportFresh(stale,stalePath);
+                var exported=JsonUtility.FromJson<HprProjectPreflightReport>(File.ReadAllText(stalePath));
+                Check(exported.status=="INCOMPLETE"&&exported.rendering.findings.Count==1,
+                    "saved JSON status agrees with incomplete displayed status and retains evidence");
+                Check(stale.status=="NO_ISSUES_IN_CHECKED_CONTRACTS","export does not rewrite input object");
+            }
+            finally{if(File.Exists(stalePath))File.Delete(stalePath);}
             string originalSource=Path.Combine(root,"Assets","OriginalProjectData.txt");
             File.WriteAllText(originalSource,"unchanged customer data",new UTF8Encoding(false));
             string originalHash=Sha(originalSource);

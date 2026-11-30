@@ -54,7 +54,7 @@ def test_bundle_wide_private_rights_and_truthful_ai_provenance():
     for name in ('HPRInputReadiness','HPRAnimatorContract','HPRRenderReadiness','HPRProjectPreflight'):
         assert name in license and name in notices
     assert 'no commercial licence' in license.lower()
-    assert 'no external publication' in readme.lower()
+    assert 'commercial redistribution and marketplace publication are not authorized' in readme.lower()
     assert 'AI-assisted development' in notices
     assert 'No outside paid shader' in notices
 

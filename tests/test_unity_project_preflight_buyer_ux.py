@@ -72,7 +72,7 @@ def test_private_simulated_editor_and_real_unity_api_qa_sources_are_tracked():
 
 def test_original_accepted_four_module_native_buyer_packages_not_being_mislabeled():
     docs=(VENDOR/'README.md').read_text()
-    assert 'source-only buyer UX revision' in docs
-    assert 'not native-tested' in docs.lower()
-    assert 'original previously accepted private archives' in docs
+    assert 'separate receipt for this exact archive' in docs
+    assert 'source-only buyer UX revision' not in docs.lower()
+    assert 'Historical acceptance of another archive' in docs
     assert 'NOT PUBLISHED' in docs

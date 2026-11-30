@@ -79,10 +79,17 @@ namespace HPR.ProjectPreflight
                 (animator.status != "NO_ISSUES_IN_CHECKED_CONTRACTS" &&
                  animator.status != "ISSUES_FOUND") ||
                 input.definiteRisks < 0 || input.uncertainRisks < 0 ||
-                animator.definiteFindings < 0) return "INCOMPLETE";
-            if (input.definiteRisks > 0 || animator.definiteFindings > 0 || input.result == "RISKS_FOUND" || animator.status == "ISSUES_FOUND")
+                animator.definiteFindings < 0 ||
+                input.findings == null || animator.findings == null) return "INCOMPLETE";
+            var severities = input.findings.Select(f=>f?.severity)
+                .Concat(animator.findings.Select(f=>f?.severity)).ToArray();
+            if (severities.Any(v=>SeverityRank(v)==0)) return "INCOMPLETE";
+            if (input.definiteRisks > 0 || animator.definiteFindings > 0 ||
+                input.result == "RISKS_FOUND" || animator.status == "ISSUES_FOUND" ||
+                severities.Any(v=>SeverityRank(v)==1))
                 return "ISSUES_FOUND";
-            if (input.uncertainRisks > 0 || input.result == "REVIEW_REQUIRED")
+            if (input.uncertainRisks > 0 || input.result == "REVIEW_REQUIRED" ||
+                severities.Any(IsReviewSeverity))
                 return "REVIEW_REQUIRED";
             return "NO_ISSUES_IN_CHECKED_CONTRACTS";
         }
@@ -101,14 +108,34 @@ namespace HPR.ProjectPreflight
                 (rendering.status != "CLEAR_WITH_LIMITS" &&
                  rendering.status != "ERRORS_FOUND" && rendering.status != "REVIEW_REQUIRED"))
                 return "INCOMPLETE";
+            if (rendering.findings == null) return "INCOMPLETE";
+            var severities=rendering.findings.Select(f=>f?.severity).ToArray();
+            if (severities.Any(v=>SeverityRank(v)==0)) return "INCOMPLETE";
             if (previous == "ISSUES_FOUND" || rendering.definiteFailures > 0 ||
-                rendering.status == "ERRORS_FOUND")
+                rendering.status == "ERRORS_FOUND" || severities.Any(v=>SeverityRank(v)==1))
                 return "ISSUES_FOUND";
             if (previous == "REVIEW_REQUIRED" || rendering.reviews > 0 ||
-                rendering.status == "REVIEW_REQUIRED")
+                rendering.status == "REVIEW_REQUIRED" || severities.Any(IsReviewSeverity))
                 return "REVIEW_REQUIRED";
             return rendering.status == "CLEAR_WITH_LIMITS" ?
                 "NO_ISSUES_IN_CHECKED_CONTRACTS" : "INCOMPLETE";
+        }
+
+        private static bool IsReviewSeverity(string v)=>v=="REVIEW"||v=="WARNING";
+
+        // One conservative outcome for screen and exported report. A caller's
+        // previously declared worse result is never silently weakened.
+        private static string EffectiveStatus(HprProjectPreflightReport report)
+        {
+            if (report==null) return "INCOMPLETE";
+            string actual=Classify(report.input,report.animator,report.rendering);
+            string declared=report.status;
+            if (actual=="INCOMPLETE" || (declared!="ISSUES_FOUND" &&
+                declared!="REVIEW_REQUIRED" && declared!="NO_ISSUES_IN_CHECKED_CONTRACTS"))
+                return "INCOMPLETE";
+            if (actual=="ISSUES_FOUND"||declared=="ISSUES_FOUND")return "ISSUES_FOUND";
+            if (actual=="REVIEW_REQUIRED"||declared=="REVIEW_REQUIRED")return "REVIEW_REQUIRED";
+            return "NO_ISSUES_IN_CHECKED_CONTRACTS";
         }
 
         // Fail closed when a private report location is a symlink into Assets,
@@ -369,7 +396,11 @@ namespace HPR.ProjectPreflight
                 full.StartsWith(project + Path.DirectorySeparatorChar,
                     StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Combined private report cannot be saved inside the Unity project.");
-            byte[] body = new UTF8Encoding(false).GetBytes(JsonUtility.ToJson(report, true));
+            // Preserve every original module record without mutating the caller.
+            var snapshot=new HprProjectPreflightReport {unityVersion=report.unityVersion,
+                status=EffectiveStatus(report),input=report.input,animator=report.animator,
+                rendering=report.rendering};
+            byte[] body = new UTF8Encoding(false).GetBytes(JsonUtility.ToJson(snapshot, true));
             if (body.Length > MaximumCombinedJsonBytes)
                 throw new IOException("Combined JSON report exceeded the four-megabyte output limit. No report was created.");
             using (var stream = new FileStream(full, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -426,9 +457,8 @@ namespace HPR.ProjectPreflight
             EditorGUILayout.HelpBox(message,message.StartsWith("Report not written:",StringComparison.Ordinal)?
                 MessageType.Warning:MessageType.None);
             RefreshGroups();
-            string status=last.status;
+            string status=EffectiveStatus(last);
             bool missing=last.input==null||last.animator==null||last.rendering==null;
-            if(missing||groups.Any(g=>SeverityRank(g.Severity)==0)) status="INCOMPLETE";
             string outcome=status=="ISSUES_FOUND"?"Definite release risks found":
                 status=="REVIEW_REQUIRED"?"Review required":
                 status=="NO_ISSUES_IN_CHECKED_CONTRACTS"?"No issues in checked contracts":"Audit incomplete";
