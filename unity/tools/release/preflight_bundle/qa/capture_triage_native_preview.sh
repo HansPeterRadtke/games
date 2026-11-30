@@ -73,11 +73,37 @@ if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
  xdotool mousemove --window "$win" 510 344 click 1
  xdotool type --clearmodifiers --delay 25 'TemporaryShader.mat'
 fi
+# Coordinates are the actual 1240x966 Unity6 v4 window controls observed
+# in the prior protected screenshot workflow. Only opt in for that layout.
+# Every input step must independently reach its expected real UI receipt;
+# a shifted layout or changed buyer control fails rather than faking success.
+observed_click(){
+ test "$(xdotool getwindowname "$win")" = "HPR Project Preflight"
+ xdotool getwindowgeometry "$win" | grep -q 'Geometry: 1240x966'
+ xdotool mousemove --window "$win" "$1" "$2" click 1
+}
 wait_capture SEARCH_PASS 03-filtered.png
+if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
+ observed_click 620 532
+fi
 wait_capture DETAIL_PASS 04-detail.png
+if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
+ observed_click 620 513
+fi
 wait_capture SOURCE_SELECTION_PASS 05-selected.png
+if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
+ observed_click 620 425
+fi
 wait_capture BACK_PASS 06-back.png
+if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
+ observed_click 510 344
+ xdotool key --clearmodifiers ctrl+a
+ xdotool type --clearmodifiers --delay 25 'HPR-Private-no-such-asset-177'
+fi
 wait_capture NO_MATCH_PASS 07-no-match.png
+if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
+ observed_click 620 403
+fi
 wait_capture CLEAR_PASS 08-cleared.png
 test -s "$out/ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS.txt"
 grep -q HPR_TRIAGE_NATIVE_ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS "$out/editor.unity.log"
