@@ -15,6 +15,9 @@ namespace HPR.InputActionContracts
     [Serializable] public sealed class Finding
     {
         public string severity, code, path, location, message;
+        // Exact saved asset identity; a path alone is not sufficient for imported subassets.
+        public string sourceGuid, sourceKind;
+        public long sourceLocalId;
     }
     [Serializable] public sealed class Report
     {
@@ -52,10 +55,19 @@ namespace HPR.InputActionContracts
                 api.findScheme.ReturnType!=typeof(int))return null;
             return api;
         }
-        static void Add(Report r,string severity,string code,string path,string loc,string msg)
+        static void Add(Report r,string severity,string code,string path,string loc,string msg,
+            Object source=null,string kind=null)
         {
             if(r.findings.Count>=MaxFindings-1 && code!="SCAN_INCOMPLETE")throw new InvalidOperationException("Finding limit reached. Select a narrower folder.");
-            r.findings.Add(new Finding{severity=severity,code=code,path=path,location=loc,message=msg});
+            var finding=new Finding{severity=severity,code=code,path=path,location=loc,message=msg};
+            if(source!=null)
+            {
+                if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(source,out string guid,out long id)||
+                    string.IsNullOrEmpty(guid)||id==0||AssetDatabase.AssetPathToGUID(path)!=guid)
+                    throw new InvalidOperationException("Saved source identity unavailable: "+path);
+                finding.sourceGuid=guid;finding.sourceLocalId=id;finding.sourceKind=kind;
+            }
+            r.findings.Add(finding);
             if(severity=="ERROR")r.errors++;
             else if(severity=="REVIEW")r.reviews++;
             else if(severity=="UNKNOWN")r.unverified++;
@@ -90,19 +102,19 @@ namespace HPR.InputActionContracts
                 if(a==null)
                 {
                     Add(r,string.IsNullOrEmpty(id)?"REVIEW":"ERROR","REFERENCE_WITHOUT_ACTION_ASSET",path,loc,
-                        "No saved action asset. An intentionally empty standalone reference may be assigned later; inspect its consumers.");
+                        "No saved action asset. An intentionally empty standalone reference may be assigned later; inspect its consumers.",obj,"reference");
                     return;
                 }
                 if(!api.asset.IsInstanceOfType(a))throw new InvalidOperationException("Unexpected action asset type");
                 if(!Guid.TryParse(id,out Guid g)||g==Guid.Empty)
                 {
-                    Add(r,"ERROR","INVALID_ACTION_ID",path,loc,"Assigned asset has an absent or malformed saved action identifier.");return;
+                    Add(r,"ERROR","INVALID_ACTION_ID",path,loc,"Assigned asset has an absent or malformed saved action identifier.",obj,"reference");return;
                 }
                 if(api.findAction.Invoke(a,new object[]{g})==null)
-                    Add(r,"ERROR","MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.");
+                    Add(r,"ERROR","MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.",obj,"reference");
             }
         }
-        static void Player(Report r,Api api,Component c,string path)
+        static void Player(Report r,Api api,Component c,string path,GameObject prefab)
         {
             string loc=Hierarchy(c);
             using(var s=new SerializedObject(c))
@@ -112,16 +124,37 @@ namespace HPR.InputActionContracts
                 if(a==null)
                 {
                     Add(r,"REVIEW","PLAYER_ACTION_ASSET_UNASSIGNED",path,loc,
-                        "No saved actions asset. This may be assigned by your own runtime code.");return;
+                        "No saved actions asset. This may be assigned by your own runtime code.",prefab,"prefab");return;
                 }
                 if(!api.asset.IsInstanceOfType(a))throw new InvalidOperationException("Unexpected PlayerInput action asset type");
                 if(string.IsNullOrEmpty(map))
-                    Add(r,"REVIEW","DEFAULT_MAP_UNSET",path,loc,"No default action map is configured. This can be intentional if the game explicitly enables actions.");
+                    Add(r,"REVIEW","DEFAULT_MAP_UNSET",path,loc,"No default action map is configured. This can be intentional if the game explicitly enables actions.",prefab,"prefab");
                 else if(api.findMap.Invoke(a,new object[]{map,false})==null)
-                    Add(r,"ERROR","MISSING_DEFAULT_MAP",path,loc,"Saved default map '"+map+"' does not resolve in the assigned action asset.");
+                    Add(r,"ERROR","MISSING_DEFAULT_MAP",path,loc,"Saved default map '"+map+"' does not resolve in the assigned action asset.",prefab,"prefab");
                 if(!string.IsNullOrEmpty(scheme)&&((int)api.findScheme.Invoke(a,new object[]{scheme}))<0)
-                    Add(r,"ERROR","MISSING_DEFAULT_SCHEME",path,loc,"Saved default control scheme '"+scheme+"' does not exist in the assigned action asset.");
+                    Add(r,"ERROR","MISSING_DEFAULT_SCHEME",path,loc,"Saved default control scheme '"+scheme+"' does not exist in the assigned action asset.",prefab,"prefab");
             }
+        }
+        // Never fall back to another object at the same path. A stale report
+        // is navigable only when its saved GUID and local identifier agree.
+        public static Object ResolveSource(Finding f)
+        {
+            if(f==null||string.IsNullOrEmpty(f.path)||!f.path.StartsWith("Assets/",StringComparison.Ordinal)||
+                f.path.Contains("\\")||f.path.Split('/').Any(v=>v==""||v=="."||v=="..")||
+                string.IsNullOrEmpty(f.sourceGuid)||f.sourceLocalId==0||
+                (f.sourceKind!="reference"&&f.sourceKind!="prefab")||
+                AssetDatabase.AssetPathToGUID(f.path)!=f.sourceGuid)return null;
+            var objects=f.sourceKind=="reference"?AssetDatabase.LoadAllAssetsAtPath(f.path):
+                new[]{AssetDatabase.LoadMainAssetAtPath(f.path)};
+            Object found=null;
+            foreach(var obj in objects??Array.Empty<Object>())
+            {
+                if(obj==null||!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj,out string guid,out long id)||
+                    guid!=f.sourceGuid||id!=f.sourceLocalId)continue;
+                if(found!=null)return null;
+                found=obj;
+            }
+            return found;
         }
         static bool Scope(string s)
         {
@@ -182,7 +215,7 @@ namespace HPR.InputActionContracts
                     {
                         if(c==null)throw new InvalidOperationException("PlayerInput component unavailable");
                         if(++r.playersInspected+r.referencesInspected+r.inputAssetsInspected>MaxObjects)throw new InvalidOperationException("Combined object cap reached.");
-                        Player(r,api,c,path);
+                        Player(r,api,c,path,prefab);
                     }
                 }
                 if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected==0)
@@ -214,36 +247,86 @@ namespace HPR.InputActionContracts
     public sealed class AuditWindow:EditorWindow
     {
         DefaultAsset folder;Report report;string search="",message="Choose a folder or scan all Assets.";
-        int page;Vector2 scroll;
+        int page,severityFilter;Vector2 scroll;
         public static AuditWindow Open()
         {
             var w=GetWindow<AuditWindow>("Input Action Contracts");w.minSize=new Vector2(680,440);w.Show();return w;
         }
         [MenuItem("Tools/HPR/Input Action Contracts")] static void Menu()=>Open();
+        internal static string TitleFor(string code)
+        {
+            switch(code)
+            {
+                case "REFERENCE_WITHOUT_ACTION_ASSET":return "Action asset missing";
+                case "INVALID_ACTION_ID":return "Invalid action identifier";
+                case "MISSING_ACTION_ID":return "Missing action reference";
+                case "PLAYER_ACTION_ASSET_UNASSIGNED":return "Player actions asset not assigned";
+                case "DEFAULT_MAP_UNSET":return "Default action map not set";
+                case "MISSING_DEFAULT_MAP":return "Missing default action map";
+                case "MISSING_DEFAULT_SCHEME":return "Missing default control scheme";
+                case "NO_INPUT_CONFIGURATION_IN_SCOPE":return "No saved input configuration inspected";
+                case "SCAN_INCOMPLETE":return "Scan coverage incomplete";
+                default:return "Unrecognized diagnostic";
+            }
+        }
+        static string StatusTitle(string status)
+        {
+            switch(status)
+            {
+                case "ISSUES_FOUND":return "Saved configuration issues found";
+                case "REVIEW_REQUIRED":return "Review needed";
+                case "CLEAR_WITH_LIMITS":return "No issues in checked configuration";
+                default:return "Scan incomplete";
+            }
+        }
+        internal static List<Finding> FilterFindings(Report r,string query,int severity)
+        {
+            string q=query??"";
+            return (r?.findings??new List<Finding>()).Where(f=>f!=null&&
+                (severity==0||severity==1&&f.severity=="ERROR"||severity==2&&f.severity=="REVIEW"||
+                 severity==3&&f.severity!="ERROR"&&f.severity!="REVIEW")&&
+                (TitleFor(f.code)+" "+f.code+" "+f.path+" "+f.location+" "+f.message)
+                  .IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+        }
+        void ClearFilters()
+        {
+            GUI.FocusControl(null);GUIUtility.keyboardControl=0;EditorGUIUtility.editingTextField=false;
+            search="";page=severityFilter=0;
+        }
         void OnGUI()
         {
             GUILayout.Label("Input Action Contracts",EditorStyles.largeLabel);
             EditorGUILayout.HelpBox("Read-only saved Input System references and prefab PlayerInput defaults. No runtime or device certification.",MessageType.Info);
             folder=(DefaultAsset)EditorGUILayout.ObjectField("Assets folder (optional)",folder,typeof(DefaultAsset),false);
-            if(GUILayout.Button("Scan saved input configuration",GUILayout.Height(32)))
+            string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
+            bool busy=EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode;
+            if(busy)EditorGUILayout.HelpBox("Scan is available in stable Edit Mode only. Existing findings are from the previous scan.",MessageType.Info);
+            EditorGUI.BeginDisabledGroup(busy);
+            bool scan=GUILayout.Button("Scan saved input configuration",GUILayout.Height(32));
+            EditorGUI.EndDisabledGroup();
+            if(scan&&!busy)
             {
-                string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
                 try{report=Scanner.Scan(scope,(n,total)=>EditorUtility.DisplayCancelableProgressBar(
-                    "Input Action Contracts","Inspecting saved assets",total==0?0f:(float)n/total));page=0;message="Scan finished.";}
+                    "Input Action Contracts","Inspecting saved assets",total==0?0f:(float)n/total));ClearFilters();message="Scan finished.";}
                 finally{EditorUtility.ClearProgressBar();}
             }
             EditorGUILayout.LabelField(message,EditorStyles.wordWrappedLabel);
             if(report==null)return;
-            EditorGUILayout.HelpBox(report.status+" | "+report.errors+" errors, "+report.reviews+" reviews, "+report.unverified+" incomplete",
+            EditorGUILayout.LabelField("Scanned folder: "+report.folder,EditorStyles.wordWrappedLabel);
+            if(!string.Equals(scope,report.folder,StringComparison.Ordinal))
+                EditorGUILayout.HelpBox("Selected folder "+scope+" differs from the previous scan. Scan again to inspect the new folder.",MessageType.Warning);
+            EditorGUILayout.HelpBox(StatusTitle(report.status)+" | "+report.errors+" errors, "+report.reviews+" reviews, "+report.unverified+" incomplete",
                 report.status=="INCOMPLETE"?MessageType.Error:report.errors>0?MessageType.Warning:MessageType.Info);
             EditorGUILayout.LabelField("References "+report.referencesInspected+" | PlayerInput "+report.playersInspected+" | Prefabs "+report.prefabsInspected);
             var next=EditorGUILayout.TextField("Search findings",search);
             if(next!=search){search=next;page=0;}
-            if(GUILayout.Button("Clear search")){GUI.FocusControl(null);GUIUtility.keyboardControl=0;EditorGUIUtility.editingTextField=false;search="";page=0;}
-            var visible=report.findings.Where(f=>(f.code+" "+f.path+" "+f.location+" "+f.message).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0).ToArray();
-            EditorGUILayout.LabelField(visible.Length+" matching records of "+report.findings.Count);
-            if(visible.Length==0)EditorGUILayout.HelpBox("No matching records. The original scan result above is unchanged.",MessageType.Info);
-            int pages=Math.Max(1,(visible.Length+7)/8);page=Math.Min(page,pages-1);
+            int nextSeverity=EditorGUILayout.Popup("Severity",severityFilter,new[]{"All findings","Errors","Reviews","Incomplete"});
+            if(nextSeverity!=severityFilter){severityFilter=nextSeverity;page=0;}
+            if(GUILayout.Button("Clear filters"))ClearFilters();
+            var visible=FilterFindings(report,search,severityFilter);
+            EditorGUILayout.LabelField(visible.Count+" matching records of "+report.findings.Count);
+            if(visible.Count==0)EditorGUILayout.HelpBox("No matching records. The original scan result above is unchanged.",MessageType.Info);
+            int pages=Math.Max(1,(visible.Count+7)/8);page=Math.Min(page,pages-1);
             EditorGUILayout.BeginHorizontal();
             if(GUILayout.Button("Previous")&&page>0)page--;
             EditorGUILayout.LabelField("Page "+(page+1)+" of "+pages);
@@ -252,12 +335,20 @@ namespace HPR.InputActionContracts
             scroll=EditorGUILayout.BeginScrollView(scroll);
             foreach(var f in visible.Skip(page*8).Take(8))
             {
-                GUILayout.Label(f.severity+" — "+f.code,EditorStyles.boldLabel);
+                string severity=f.severity=="ERROR"?"Error":f.severity=="REVIEW"?"Review":"Incomplete";
+                GUILayout.Label(severity+" — "+TitleFor(f.code),EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(f.path+" | "+f.location,EditorStyles.wordWrappedLabel);
                 EditorGUILayout.LabelField(f.message,EditorStyles.wordWrappedLabel);
-                if(f.path!=null&&f.path.StartsWith("Assets/",StringComparison.Ordinal)&&GUILayout.Button("Select source asset"))
+                if((f.sourceKind=="reference"||f.sourceKind=="prefab")&&
+                    GUILayout.Button(f.sourceKind=="reference"?"Select exact reference":"Select source prefab"))
                 {
-                    var o=AssetDatabase.LoadMainAssetAtPath(f.path);if(o!=null){Selection.activeObject=o;EditorGUIUtility.PingObject(o);}
+                    try
+                    {
+                        var o=Scanner.ResolveSource(f);
+                        if(o!=null){Selection.activeObject=o;EditorGUIUtility.PingObject(o);message="Saved source selected.";}
+                        else message="Saved source identity has changed; rescan before selecting it.";
+                    }
+                    catch(Exception ex){message="Source selection failed; rescan. "+ex.GetBaseException().Message;}
                 }
                 GUILayout.Space(6);
             }

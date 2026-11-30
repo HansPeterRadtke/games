@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Compile Include="StubInputActionEditor.cs"/><Compile Include="BuyerWorkflowContractTests.cs"/><Compile Include="../Assets/HPRInputActionContracts/Editor/HprInputActionContractAudit.cs"/></ItemGroup>
+</Project>

@@ -63,6 +63,7 @@ public static class HprInputActionNativeQa
         var source=ScriptableObject.CreateInstance<InputActionAsset>();
         var map=source.AddActionMap("Gameplay");
         var move=map.AddAction("Move",InputActionType.Button,"<Keyboard>/space");
+        map.AddAction("Jump",InputActionType.Button,"<Keyboard>/j");
         source.AddControlScheme("Keyboard").WithRequiredDevice("<Keyboard>");
         string id=move.id.ToString();
         File.WriteAllText(AssetPath,source.ToJson());
@@ -105,6 +106,23 @@ public static class HprInputActionNativeQa
             var parts=pair.Split('|');Need(report.findings.Count(f=>f.path==parts[0]&&f.code==parts[1])==1,pair);
         }
         Need(!report.findings.Any(f=>f.path==Good||f.path==ValidPrefab||f.path==AssetPath),"valid native controls stay clear");
+        // The real importer produces distinct saved references at a shared file
+        // path; navigation must resolve their own local identities, not the main asset.
+        var imported=AssetDatabase.LoadAllAssetsAtPath(AssetPath).OfType<InputActionReference>().ToArray();
+        Need(imported.Length>=2,"multiple actual imported subassets required");
+        foreach(var reference in imported)
+        {
+            Need(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(reference,out string guid,out long id),"imported reference identity");
+            var finding=new Finding{path=AssetPath,sourceGuid=guid,sourceLocalId=id,sourceKind="reference"};
+            Need(Scanner.ResolveSource(finding)==reference,"exact native imported reference selected");
+        }
+        foreach(var finding in report.findings)
+        {
+            var resolved=Scanner.ResolveSource(finding);
+            Need(resolved!=null&&AssetDatabase.GetAssetPath(resolved)==finding.path,"actual finding source resolves");
+            Need(finding.sourceKind=="reference"?resolved is InputActionReference:resolved is GameObject,
+                "reference/prefab source type");
+        }
         var canceled=Scanner.Scan(Root,(n,total)=>true);
         Need(canceled.status=="INCOMPLETE"&&canceled.unverified==1,"cancel cannot become clear");
         var invalid=Scanner.Scan("Assets/../Assets");
@@ -113,6 +131,8 @@ public static class HprInputActionNativeQa
         Scanner.Export(report,output);
         var saved=JsonUtility.FromJson<Report>(File.ReadAllText(output));
         Need(saved.status==report.status&&saved.findings.Count==report.findings.Count,"native JSON result/evidence");
+        Need(saved.findings.Zip(report.findings,(a,b)=>a.sourceGuid==b.sourceGuid&&a.sourceLocalId==b.sourceLocalId&&
+            a.sourceKind==b.sourceKind).All(x=>x),"native JSON retains exact source identity");
         var bytes=Sha(output);bool refused=false;
         try{Scanner.Export(report,output);}catch(IOException){refused=true;}
         Need(refused&&Sha(output)==bytes,"create-only export never overwritten");
@@ -122,7 +142,7 @@ public static class HprInputActionNativeQa
         unchanged();
         File.WriteAllText(Path.Combine(Out,"native-receipt.txt"),"HPR_INPUT_ACTION_NATIVE_BUYER_PASS\nunity="+Application.unityVersion+
             "\nactual_inputactions_subassets=PASS\nvalid_and_broken_references=PASS\nnested_inactive_PlayerInput=PASS\n"+
-            "cancellation_and_create_only_export=PASS\nsaved_fixtures_unchanged=PASS\n"+
+            "cancellation_and_create_only_export=PASS\nsaved_fixtures_unchanged=PASS\nexact_native_source_identity=PASS\n"+
             "errors="+report.errors+"\nreviews="+report.reviews+"\n");
         Debug.Log("HPR_INPUT_ACTION_NATIVE_BUYER_PASS");
     }
