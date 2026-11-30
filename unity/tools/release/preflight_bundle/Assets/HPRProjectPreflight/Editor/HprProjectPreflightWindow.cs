@@ -2,6 +2,8 @@
 #if UNITY_EDITOR
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using HPR.InputReadiness;
 using HPR.AnimatorContract;
@@ -26,10 +28,17 @@ namespace HPR.ProjectPreflight
         private HprProjectPreflightReport last;
         private DefaultAsset renderingFolder;
         private Vector2 scroll;
-        private bool showInput = false;
-        private bool showAnimator = true;
-        private bool showRendering = false;
-        private const int MaxVisibleFindingsPerSection = 12;
+        private HprProjectPreflightReport groupedReport;
+        private List<TriageGroup> groups = new List<TriageGroup>();
+        private List<TriageGroup> filteredGroups = new List<TriageGroup>();
+        private string searchText = "", previousSearch = null;
+        private int categoryFilter, severityFilter, previousCategory = -1, previousSeverity = -1;
+        private int groupPage, detailPage;
+        private TriageGroup selectedGroup;
+        private GUIStyle heading, section, readable;
+        private const int GroupPageSize = 6, DetailPageSize = 8;
+        private static readonly string[] Categories = { "All checks", "Input", "Animator", "Rendering" };
+        private static readonly string[] Severities = { "All findings", "Definite risks", "Incomplete coverage", "Review and other" };
         private const int MaximumCombinedJsonBytes = 4 * 1024 * 1024;
         private string message = "No project preflight has run.";
 
@@ -138,12 +147,211 @@ namespace HPR.ProjectPreflight
             }
         }
 
-        private static void DrawOverflowNotice(int total, int shown)
+        internal sealed class TriageItem
         {
-            if (total > shown)
-                EditorGUILayout.HelpBox("Showing first " + shown + " of " + total +
-                    " findings in this category. Export the full JSON for all original evidence.",
-                    MessageType.Warning);
+            internal string Location, Detail;
+        }
+
+        internal sealed class TriageGroup
+        {
+            internal int Category;
+            internal string Severity, Rule, Asset;
+            internal readonly List<TriageItem> Items = new List<TriageItem>();
+            internal string Title => FriendlyRule(Rule);
+            internal string CategoryName => Categories[Category];
+        }
+
+        private static int SeverityRank(string severity)
+        {
+            if (severity == "ERROR" || severity == "RISK") return 1;
+            if (severity == "REVIEW" || severity == "WARNING" || severity == "INFO") return 2;
+            // Unknown or future module severity cannot silently become a benign review.
+            return 0;
+        }
+
+        private static string SeverityTitle(string severity)
+        {
+            switch (SeverityRank(severity))
+            {
+                case 0: return "Incomplete coverage";
+                case 1: return "Definite risk";
+                default: return "Review";
+            }
+        }
+
+        internal static string FriendlyRule(string rule)
+        {
+            switch (rule)
+            {
+                case "UNSATISFIABLE_TRANSITION_CONDITIONS": return "Transition conditions cannot all be true";
+                case "MISSING_PARAMETER": return "Animator parameter is missing";
+                case "DUPLICATE_PARAMETER": return "Duplicate Animator parameter";
+                case "PARAMETER_TYPE_MISMATCH": return "Transition parameter has the wrong type";
+                case "STATE_PARAMETER_TYPE_MISMATCH": return "State parameter has the wrong type";
+                case "BLEND_PARAMETER_TYPE_MISMATCH": return "Blend Tree parameter has the wrong type";
+                case "BROKEN_SHADER_REFERENCE": return "Material shader reference is missing";
+                case "EMPTY_RENDERER_MATERIAL_SLOT": return "Prefab has an empty material slot";
+                case "POTENTIAL_PIPELINE_SHADER_MISMATCH": return "Shader may not match this rendering pipeline";
+                case "LEGACY_API_IN_NEW_ONLY": return "Legacy input call in new-input-only project";
+                case "NEW_API_IN_LEGACY_ONLY": return "New input call in legacy-input-only project";
+                case "NEW_API_WITHOUT_PACKAGE": return "Input System call without the package";
+                case "SCAN_INCOMPLETE": return "Part of the scan could not be verified";
+                case "SCAN_LIMIT": return "Scan limit reached";
+                case "UNREADABLE_CONTROLLER": return "Animator Controller could not be inspected";
+                default:
+                    if (string.IsNullOrWhiteSpace(rule)) return "Unspecified source finding";
+                    string text = rule.Replace('_', ' ').ToLowerInvariant();
+                    return char.ToUpperInvariant(text[0]) + text.Substring(1);
+            }
+        }
+
+        internal static List<TriageGroup> GroupFindings(HprProjectPreflightReport report)
+        {
+            var map = new Dictionary<Tuple<int,string,string,string>,TriageGroup>();
+            Action<int,string,string,string,string,string> add = (category,severity,rule,asset,location,detail) =>
+            {
+                var key = Tuple.Create(category, severity ?? "", rule ?? "", asset ?? "");
+                TriageGroup g;
+                if (!map.TryGetValue(key, out g))
+                {
+                    g = new TriageGroup { Category=category, Severity=key.Item2, Rule=key.Item3, Asset=key.Item4 };
+                    map.Add(key,g);
+                }
+                g.Items.Add(new TriageItem { Location=location ?? "", Detail=detail ?? "" });
+            };
+            if (report?.input?.findings != null)
+                foreach (var f in report.input.findings)
+                    if (f != null) add(1,f.severity,f.rule,f.asset,
+                        f.line>0 ? "Line "+f.line : "",f.detail);
+            if (report?.animator?.findings != null)
+                foreach (var f in report.animator.findings)
+                    if (f != null) add(2,f.severity,f.rule,f.asset,
+                        (f.scope ?? "") + (string.IsNullOrEmpty(f.parameter) ? "" : " | Parameter: "+f.parameter),f.detail);
+            if (report?.rendering?.findings != null)
+                foreach (var f in report.rendering.findings)
+                    if (f != null) add(3,f.severity,f.code,f.assetPath,
+                        (f.host ?? "") + (string.IsNullOrEmpty(f.shader) ? "" : " | Shader: "+f.shader),f.explanation);
+            return map.Values.OrderBy(g=>SeverityRank(g.Severity)).ThenBy(g=>g.Category)
+                .ThenBy(g=>g.Rule,StringComparer.Ordinal).ThenBy(g=>g.Asset,StringComparer.Ordinal)
+                .ThenBy(g=>g.Severity,StringComparer.Ordinal).ToList();
+        }
+
+        internal static List<TriageGroup> FilterGroups(IEnumerable<TriageGroup> source,string query,int category,int severity)
+        {
+            string q=(query??"").Trim();
+            Func<string,bool> matches = value => (value??"").IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0;
+            return source.Where(g =>
+                (category==0 || g.Category==category) &&
+                (severity==0 || (severity==1 && SeverityRank(g.Severity)==1) ||
+                 (severity==2 && SeverityRank(g.Severity)==0) || (severity==3 && SeverityRank(g.Severity)==2)) &&
+                (q.Length==0 || matches(g.CategoryName) || matches(g.Severity) || matches(g.Rule) ||
+                 matches(g.Title) || matches(g.Asset) || g.Items.Any(i=>matches(i.Location)||matches(i.Detail))))
+                .ToList();
+        }
+
+        private void RefreshGroups()
+        {
+            if (!ReferenceEquals(groupedReport,last))
+            {
+                groupedReport=last;
+                groups=GroupFindings(last);
+                previousSearch=null;
+            }
+            if (previousSearch!=searchText || previousCategory!=categoryFilter || previousSeverity!=severityFilter)
+            {
+                previousSearch=searchText;
+                previousCategory=categoryFilter;
+                previousSeverity=severityFilter;
+                filteredGroups=FilterGroups(groups,searchText,categoryFilter,severityFilter);
+                groupPage=detailPage=0;
+                selectedGroup=null;
+                scroll=new Vector2();
+            }
+        }
+
+        private void EnsureStyles()
+        {
+            if (heading!=null) return;
+            heading=new GUIStyle(EditorStyles.boldLabel){fontSize=20,wordWrap=true};
+            section=new GUIStyle(EditorStyles.boldLabel){fontSize=14,wordWrap=true};
+            readable=new GUIStyle(EditorStyles.wordWrappedLabel){fontSize=12,wordWrap=true};
+        }
+
+        private static int Pager(int page,int count,int size,string noun)
+        {
+            int pages=Math.Max(1,(count+size-1)/size);
+            page=Math.Max(0,Math.Min(page,pages-1));
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginDisabledGroup(page==0);
+            if (GUILayout.Button("Previous "+noun) && page>0) page--;
+            EditorGUI.EndDisabledGroup();
+            EditorGUILayout.LabelField("Page "+(page+1)+" of "+pages);
+            EditorGUI.BeginDisabledGroup(page>=pages-1);
+            if (GUILayout.Button("Next "+noun) && page<pages-1) page++;
+            EditorGUI.EndDisabledGroup();
+            EditorGUILayout.EndHorizontal();
+            return page;
+        }
+
+        private void DrawTriage()
+        {
+            if (selectedGroup!=null)
+            {
+                var group=selectedGroup;
+                if (GUILayout.Button("Back to matching groups"))
+                {
+                    selectedGroup=null;
+                    detailPage=0;
+                    scroll=new Vector2();
+                }
+                GUILayout.Space(8);
+                GUILayout.Label(group.Title,section);
+                EditorGUILayout.LabelField(group.CategoryName+" | "+SeverityTitle(group.Severity)+
+                    " | "+group.Items.Count+" original findings",readable);
+                EditorGUILayout.LabelField(group.Asset,readable);
+                if (IsSelectableAssetPath(group.Asset)&&GUILayout.Button("Select source asset"))
+                    SelectAssetIfPresent(group.Asset);
+                EditorGUILayout.LabelField("Original rule: "+group.Rule+" | "+group.Severity,readable);
+                detailPage=Pager(detailPage,group.Items.Count,DetailPageSize,"details");
+                int first=detailPage*DetailPageSize;
+                for(int i=first;i<Math.Min(first+DetailPageSize,group.Items.Count);i++)
+                {
+                    var item=group.Items[i];
+                    GUILayout.Space(8);
+                    GUILayout.Label("Finding "+(i+1),EditorStyles.boldLabel);
+                    if(!string.IsNullOrEmpty(item.Location)) EditorGUILayout.LabelField(item.Location,readable);
+                    if(!string.IsNullOrEmpty(item.Detail)) EditorGUILayout.LabelField(item.Detail,readable);
+                }
+                return;
+            }
+
+            EditorGUILayout.LabelField(filteredGroups.Count+" matching groups | "+
+                filteredGroups.Sum(g=>g.Items.Count)+" findings in matched groups | "+
+                groups.Sum(g=>g.Items.Count)+" total findings",readable);
+            if(filteredGroups.Count==0)
+            {
+                EditorGUILayout.HelpBox(groups.Count==0?
+                    "No finding records are present. Check the overall audit coverage above.":
+                    "No groups match these filters. The original audit outcome has not changed.",MessageType.Info);
+                return;
+            }
+            groupPage=Pager(groupPage,filteredGroups.Count,GroupPageSize,"groups");
+            int start=groupPage*GroupPageSize;
+            for(int n=start;n<Math.Min(start+GroupPageSize,filteredGroups.Count);n++)
+            {
+                var g=filteredGroups[n];
+                GUILayout.Space(7);
+                GUILayout.Label(g.Title,section);
+                EditorGUILayout.LabelField(g.CategoryName+" | "+SeverityTitle(g.Severity)+" | "+
+                    g.Items.Count+(g.Items.Count==1?" finding":" findings"),readable);
+                EditorGUILayout.LabelField(string.IsNullOrEmpty(g.Asset)?"Project-wide finding":g.Asset,readable);
+                if(GUILayout.Button("Inspect group "+(n+1)))
+                {
+                    selectedGroup=g;
+                    detailPage=0;
+                    scroll=new Vector2();
+                }
+            }
         }
 
         // The only permitted disk write is explicit create-only JSON export.
@@ -180,115 +388,72 @@ namespace HPR.ProjectPreflight
 
         private void OnGUI()
         {
+            EnsureStyles();
             GUILayout.Space(8);
-            GUILayout.Label("HPR PROJECT PREFLIGHT", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Run three non-destructive audits for Input handling, Animator contracts, and saved Material/Renderer rendering risks. Possible pipeline mismatch is review only; no guaranteed Player compatibility.",
-                MessageType.Info);
-            EditorGUILayout.LabelField("Input and Animator: project-wide. Rendering: selected Assets folder only.",
-                EditorStyles.miniLabel);
-            renderingFolder = (DefaultAsset)EditorGUILayout.ObjectField(
-                "Optional rendering Materials/prefabs folder", renderingFolder,
-                typeof(DefaultAsset), false);
-            if (GUILayout.Button("Run Input + Animator + Rendering audits (read only)", GUILayout.Height(32)))
+            GUILayout.Label("Project preflight",heading);
+            EditorGUILayout.LabelField("Find and prioritize saved input, animation and rendering problems before release.",readable);
+            EditorGUILayout.HelpBox("Read-only checks. No automatic repairs or Player compatibility certification.",MessageType.Info);
+            renderingFolder=(DefaultAsset)EditorGUILayout.ObjectField("Optional rendering folder",renderingFolder,typeof(DefaultAsset),false);
+            if (GUILayout.Button("Run Input + Animator + Rendering audits (read only)",GUILayout.Height(32)))
             {
-                string scope = renderingFolder == null ? "Assets" : AssetDatabase.GetAssetPath(renderingFolder);
-                try { message = "Scanning three safe checks..."; last = ScanBoth(scope);
-                      message = "Scan complete. Review any findings before modifying assets."; }
-                catch (Exception e) { last = null; message = "Scan failed: " + e.Message;
-                                      Debug.LogException(e); }
+                string scope=renderingFolder==null?"Assets":AssetDatabase.GetAssetPath(renderingFolder);
+                try
+                {
+                    message="Scanning saved project assets...";
+                    last=ScanBoth(scope);
+                    message="Audit complete. Review coverage and prioritize the findings.";
+                }
+                catch(Exception e)
+                {
+                    last=null;
+                    message="Scan failed: "+e.Message;
+                    Debug.LogException(e);
+                }
             }
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Open Input Auditor")) HprInputReadinessAudit.Open();
-            if (GUILayout.Button("Open Animator Auditor")) HprAnimatorContractAudit.Open();
-            if (GUILayout.Button("Open Rendering Auditor")) HprRenderReadinessWindow.Open();
+            if(GUILayout.Button("Open Input Auditor")) HprInputReadinessAudit.Open();
+            if(GUILayout.Button("Open Animator Auditor")) HprAnimatorContractAudit.Open();
+            if(GUILayout.Button("Open Rendering Auditor")) HprRenderReadinessWindow.Open();
             EditorGUILayout.EndHorizontal();
-            EditorGUI.BeginDisabledGroup(last == null);
-            if (GUILayout.Button("Export combined JSON to NEW file")) ExportManually();
+            EditorGUI.BeginDisabledGroup(last==null);
+            if(GUILayout.Button("Export combined JSON to NEW file")) ExportManually();
             EditorGUI.EndDisabledGroup();
-            EditorGUILayout.HelpBox(message, MessageType.None);
-            if (last == null) return;
-            EditorGUILayout.HelpBox("Combined result: " + last.status +
-                ". This is a source preflight, NOT a guarantee of Player, GPU or pipeline behavior.",
-                last.status == "INCOMPLETE" ? MessageType.Error :
-                last.status == "ISSUES_FOUND" ? MessageType.Warning : MessageType.Info);
-            EditorGUILayout.LabelField("Summary: Input " + last.input.definiteRisks +
-                " definite / " + last.input.uncertainRisks + " review  |  Animator " +
-                last.animator.definiteFindings + " findings  |  Rendering " +
-                (last.rendering == null ? 0 : last.rendering.definiteFailures) +
-                " broken / " + (last.rendering == null ? 0 : last.rendering.reviews) + " review",
-                EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Expand one category below. Detailed asset links can be opened in the Project window.",
-                EditorStyles.wordWrappedLabel);
-            scroll = EditorGUILayout.BeginScrollView(scroll);
-            int inputCount = last.input.findings == null ? 0 : last.input.findings.Count;
-            showInput = EditorGUILayout.Foldout(showInput, "INPUT  |  " + inputCount +
-                " saved source findings  |  mode " + last.input.inputHandling);
-            if (showInput)
+            if(last==null)
             {
-                EditorGUILayout.HelpBox("Input package: " + last.input.inputSystemPackage +
-                    ". Project settings and runtime scripts are read-only; this is not a runtime input test.", MessageType.Info);
-                int shown = 0;
-                if (last.input.findings != null)
-                    foreach (var finding in last.input.findings)
-                    {
-                        if (shown >= MaxVisibleFindingsPerSection) break;
-                        GUILayout.Label(finding.severity + "  |  " + finding.rule, EditorStyles.boldLabel);
-                        EditorGUILayout.LabelField(finding.asset +
-                            (finding.line > 0 ? ":" + finding.line : ""), EditorStyles.wordWrappedLabel);
-                        if (IsSelectableAssetPath(finding.asset) && GUILayout.Button("Select input source: " + finding.asset))
-                            SelectAssetIfPresent(finding.asset);
-                        GUILayout.Space(7);
-                        shown++;
-                    }
-                DrawOverflowNotice(inputCount, shown);
+                EditorGUILayout.HelpBox(message,MessageType.None);
+                return;
             }
-            GUILayout.Space(9);
-            int animatorCount = last.animator.findings == null ? 0 : last.animator.findings.Count;
-            showAnimator = EditorGUILayout.Foldout(showAnimator, "ANIMATOR  |  " + animatorCount +
-                " findings  |  " + last.animator.controllersChecked + " controllers");
-            if (showAnimator)
-            {
-                EditorGUILayout.HelpBox("Saved Animator parameter/transition contracts only; no animation playback simulation.", MessageType.Info);
-                int shown = 0;
-                if (last.animator.findings != null)
-                    foreach (var finding in last.animator.findings)
-                    {
-                        if (shown >= MaxVisibleFindingsPerSection) break;
-                        GUILayout.Label(finding.severity + "  |  " + finding.rule +
-                            "  |  " + finding.parameter, EditorStyles.boldLabel);
-                        EditorGUILayout.LabelField(finding.asset + " > " + finding.scope,
-                            EditorStyles.wordWrappedLabel);
-                        if (IsSelectableAssetPath(finding.asset) && GUILayout.Button("Select animator source: " + finding.asset))
-                            SelectAssetIfPresent(finding.asset);
-                        GUILayout.Space(7);
-                        shown++;
-                    }
-                DrawOverflowNotice(animatorCount, shown);
-            }
-            GUILayout.Space(9);
-            int renderCount = last.rendering == null || last.rendering.findings == null ?
-                0 : last.rendering.findings.Count;
-            showRendering = EditorGUILayout.Foldout(showRendering, "RENDERING  |  " + renderCount +
-                " findings  |  " + (last.rendering == null ? "unknown" : last.rendering.pipeline));
-            if (showRendering && last.rendering != null)
-            {
-                EditorGUILayout.HelpBox("Saved shaders, material slots and pipeline-family heuristics. Only native render/Player testing confirms visuals.", MessageType.Info);
-                int shown = 0;
-                if (last.rendering.findings != null)
-                    foreach (var finding in last.rendering.findings)
-                    {
-                        if (shown >= MaxVisibleFindingsPerSection) break;
-                        GUILayout.Label(finding.severity + "  |  " + finding.code, EditorStyles.boldLabel);
-                        EditorGUILayout.LabelField(finding.assetPath + " > " + finding.host,
-                            EditorStyles.wordWrappedLabel);
-                        if (IsSelectableAssetPath(finding.assetPath) && GUILayout.Button("Select rendering source: " + finding.assetPath))
-                            SelectAssetIfPresent(finding.assetPath);
-                        GUILayout.Space(7);
-                        shown++;
-                    }
-                DrawOverflowNotice(renderCount, shown);
-            }
-            GUILayout.Space(12);
+            EditorGUILayout.HelpBox(message,message.StartsWith("Report not written:",StringComparison.Ordinal)?
+                MessageType.Warning:MessageType.None);
+            RefreshGroups();
+            string status=last.status;
+            bool missing=last.input==null||last.animator==null||last.rendering==null;
+            if(missing||groups.Any(g=>SeverityRank(g.Severity)==0)) status="INCOMPLETE";
+            string outcome=status=="ISSUES_FOUND"?"Definite release risks found":
+                status=="REVIEW_REQUIRED"?"Review required":
+                status=="NO_ISSUES_IN_CHECKED_CONTRACTS"?"No issues in checked contracts":"Audit incomplete";
+            GUILayout.Space(8);
+            EditorGUILayout.HelpBox(outcome+". "+(status=="INCOMPLETE"||missing?"Some coverage is not established. ":"")+
+                "This is not a guarantee of runtime or rendering compatibility.",
+                status=="INCOMPLETE"||missing?MessageType.Error:
+                status=="ISSUES_FOUND"?MessageType.Warning:MessageType.Info);
+            EditorGUILayout.LabelField("Input: "+(last.input==null?"unavailable":
+                last.input.definiteRisks+" risks, "+last.input.uncertainRisks+" reviews")+
+                "     Animator: "+(last.animator==null?"unavailable":last.animator.definiteFindings+" findings")+
+                "     Rendering: "+(last.rendering==null?"unavailable":
+                last.rendering.definiteFailures+" broken, "+last.rendering.reviews+" reviews"),readable);
+            EditorGUILayout.LabelField("Input and Animator are project-wide. Rendering scope: "+(last.rendering==null?"unavailable":last.rendering.folder??"Assets")+
+                " | Pipeline: "+(last.rendering?.pipeline??"unknown"),readable);
+            GUILayout.Space(5);
+            GUILayout.Label("Issue triage",section);
+            searchText=EditorGUILayout.TextField("Search findings",searchText??"");
+            categoryFilter=EditorGUILayout.Popup("Area",categoryFilter,Categories);
+            severityFilter=EditorGUILayout.Popup("Severity",severityFilter,Severities);
+            if(GUILayout.Button("Clear filters")) {searchText="";categoryFilter=severityFilter=0;}
+            RefreshGroups();
+            scroll=EditorGUILayout.BeginScrollView(scroll);
+            DrawTriage();
+            GUILayout.Space(10);
             EditorGUILayout.EndScrollView();
         }
     }

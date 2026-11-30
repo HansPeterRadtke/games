@@ -7,6 +7,7 @@ namespace UnityEngine
     public class Object {public string name;}
     public struct Vector2 {public Vector2(float x,float y){} }
     public class GUILayoutOption {}
+    public class GUIStyle {public int fontSize;public bool wordWrap;public GUIStyle(object other){}}
     public static class Application
     {
         public static string dataPath="/private/project/Assets";
@@ -63,6 +64,8 @@ namespace UnityEditor
         public static readonly List<string> HelpBoxes=new List<string>();
         public static UnityEngine.Object ObjectField(string name,UnityEngine.Object value,
             Type type,bool sceneAllowed)=>value;
+        public static int Popup(string label,int current,string[] choices)=>current;
+        public static string TextField(string label,string value)=>value;
         public static bool Foldout(bool current,string title)
         {Labels.Add(title);return current;}
         public static void HelpBox(string msg,MessageType type){HelpBoxes.Add(msg);}
@@ -88,7 +91,9 @@ namespace UnityEditor
     }
     public static class EditorUtility
     {
-        public static string SaveFilePanel(string title,string dir,string name,string ext)=>"";
+        public static string NextSavePath="";
+        public static string SaveFilePanel(string title,string dir,string name,string ext)
+        {var p=NextSavePath;NextSavePath="";return p;}
         public static string OpenFilePanel(string title,string dir,string ext)=>"";
     }
 }

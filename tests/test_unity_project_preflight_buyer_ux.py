@@ -14,14 +14,12 @@ QA = ROOT/'unity/tools/release/preflight_bundle/qa'
 
 def test_structured_three_category_gui_with_independent_export():
     s=SRC.read_text()
-    for part in ('showInput', 'showAnimator', 'showRendering',
-                 'MaxVisibleFindingsPerSection = 12',
-                 'INPUT  |  ', 'ANIMATOR  |  ', 'RENDERING  |  ',
-                 'Select input source:', 'Select animator source:',
-                 'Select rendering source:', 'DrawOverflowNotice(',
-                 'Export the full JSON for all original evidence.',
-                 'EditorGUILayout.Foldout', 'EditorStyles.boldLabel',
-                 'EditorStyles.wordWrappedLabel'):
+    for part in ('GroupFindings(', 'FilterGroups(', 'GroupPageSize = 6, DetailPageSize = 8',
+                 'Search findings', 'Severity', 'Clear filters', 'Inspect group ',
+                 'Back to matching groups', 'Select source asset', 'original findings',
+                 'No groups match these filters', 'original audit outcome has not changed',
+                 'EditorGUILayout.Popup', 'EditorGUILayout.TextField',
+                 'EditorStyles.boldLabel', 'EditorStyles.wordWrappedLabel'):
         assert part in s, part
     assert 'FileMode.CreateNew' in s
     for banned in ('AssetDatabase.DeleteAsset(', 'AssetDatabase.SaveAssets(',

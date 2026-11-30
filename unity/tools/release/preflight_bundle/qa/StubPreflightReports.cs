@@ -40,10 +40,10 @@ namespace HPR.AnimatorContract
 namespace HPR.RenderReadiness
 {
     public sealed class HprRenderingFinding
-    {public string severity,code,assetPath,host;}
+    {public string severity,code,assetPath,host,shader,explanation;}
     public sealed class HprRenderReadinessReport
     {
-        public string status,pipeline;
+        public string status,pipeline,folder;
         public int definiteFailures,reviews,unverified,materialSubassetsInspected;
         public List<HprRenderingFinding> findings=new List<HprRenderingFinding>();
     }

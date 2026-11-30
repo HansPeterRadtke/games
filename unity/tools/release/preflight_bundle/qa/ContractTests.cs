@@ -156,36 +156,95 @@ public static class ContractTests
                 "../Assets/Other.txt","Packages/External.asset","Assets\\Alternate.asset","Assets/hidden\0payload"})
                 Check(!Selectable(path),"invalid AssetDatabase navigation cannot be followed: "+path.Replace('\0','?'));
             Check(Selectable("Assets/Controllers/Move.controller"),"normal AssetDatabase navigation permitted");
+            var triage=Build(30);
+            triage.animator.findings.Add(new AnimatorContractFinding {severity="ERROR",
+                rule="ANIM_MISSING_PARAMETER_0",asset="Assets/Controllers/Move0.controller",
+                scope="Base Layer/Walk",parameter="Alternate",detail="late repeated controller problem"});
+            triage.input.findings.Add(new InputAuditFinding {severity="RISK",rule="LEGACY_API_IN_NEW_ONLY",
+                asset="Assets/Controls/Actual.cs",line=77,detail="legacy-only source call"});
+            triage.rendering.findings.Add(new HprRenderingFinding {severity="UNKNOWN",code="SCAN_INCOMPLETE",
+                assetPath="Assets/Unverified",host="",explanation="coverage incomplete"});
+            string rawBefore=JsonUtility.ToJson(triage,true);
+            var groups=HprProjectPreflightWindow.GroupFindings(triage);
+            Check(groups.Count==92 && groups.Sum(g=>g.Items.Count)==93,
+                "all original entries retained; exactly one duplicate grouped");
+            Check(groups[0].Severity=="UNKNOWN","unknown coverage sorts before known findings");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"late repeated",0,0).Single().Items.Count==2,
+                "search includes detail in repeated group and retains both original records");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"Move29",2,1).Single().Asset=="Assets/Controllers/Move29.controller",
+                "late findings remain discoverable; category and severity filters combine");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"legacy-only",1,1).Single().Severity=="RISK",
+                "Input RISK severity participates in definite risk filter");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"",3,2).Single().Severity=="UNKNOWN",
+                "unknown coverage remains separately visible");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"",1,3).Count==30,
+                "review filter includes nondefinite original warnings");
+            Check(HprProjectPreflightWindow.FilterGroups(groups,"NO_MATCH_EXPECTED",0,0).Count==0,
+                "empty filtered result is not a clean audit");
+            Check(HprProjectPreflightWindow.GroupFindings(new HprProjectPreflightReport()).Count==0,
+                "missing report modules do not crash the triage model");
+            Check(JsonUtility.ToJson(triage,true)==rawBefore,"grouping and filtering never change original report");
             var window=new HprProjectPreflightWindow();
             Field("last").SetValue(window,report);
-            Check(Field("showInput")!=null && Field("showAnimator")!=null && Field("showRendering")!=null,
-                "separate category foldouts can be opened without rescanning");
+            var unknown=Build(0);
+            unknown.input.findings.Add(new InputAuditFinding{severity="FUTURE_SEVERITY",rule="NEW_UNKNOWN_RULE",asset="Assets/Unknown.cs"});
+            Check(HprProjectPreflightWindow.FilterGroups(HprProjectPreflightWindow.GroupFindings(unknown),"",0,2).Count==1,
+                "unrecognized severity is incomplete coverage, never ordinary review");
+            string manual=outside+".manual.json";
+            try
+            {
+                EditorUtility.NextSavePath=manual;GUILayout.NextClickedButton="Export combined JSON to NEW file";
+                EditorGUILayout.HelpBoxes.Clear();Render(window);
+                Check(File.Exists(manual)&&EditorGUILayout.HelpBoxes.Any(m=>m.Contains("Report saved")),
+                    "successful export gives visible feedback while report is still present");
+                EditorUtility.NextSavePath=manual;GUILayout.NextClickedButton="Export combined JSON to NEW file";
+                EditorGUILayout.HelpBoxes.Clear();Render(window);
+                Check(EditorGUILayout.HelpBoxes.Any(m=>m.Contains("Report not written")) &&
+                    ReferenceEquals(Field("last").GetValue(window),report),
+                    "failed export is visible and does not discard the original report");
+            }
+            finally{if(File.Exists(manual))File.Delete(manual);}
             GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();EditorGUILayout.HelpBoxes.Clear();
             Render(window);
-            Check(GUILayout.Labels.Count(s=>s.StartsWith("ERROR  |  ANIM_MISSING_PARAMETER_"))==12,
-                "default Animator panel shows twelve structured rule summaries, not an unbounded dump");
-            Check(GUILayout.Buttons.Count(s=>s.StartsWith("Select animator source:"))==12,
-                "native asset navigation is exposed for displayed Animator findings");
-            Check(!GUILayout.Buttons.Any(s=>s.StartsWith("Select rendering source:")),
-                "collapsed rendering category does not overwhelm overview");
-            Check(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("12 of 30")),
-                "overflow message explains bounded UI and full JSON export");
-            Field("showInput").SetValue(window,true);
-            Field("showRendering").SetValue(window,true);
-            GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.HelpBoxes.Clear();
+            Check(GUILayout.Buttons.Count(s=>s.StartsWith("Inspect group "))==6,
+                "six compact group rows per page instead of a long diagnostic dump");
+            Check(EditorGUILayout.Labels.Any(s=>s.Contains("90 matching groups")),
+                "visible result count reports all groups, not merely the first page");
+            GUILayout.NextClickedButton="Next groups";
             Render(window);
-            Check(GUILayout.Buttons.Count(s=>s.StartsWith("Select input source:"))==12 &&
-                GUILayout.Buttons.Count(s=>s.StartsWith("Select rendering source:"))==12,
-                "all three independent findings sections have bounded, clickable source paths");
-            Check(EditorGUILayout.HelpBoxes.Count(s=>s.Contains("12 of 30"))==3,
-                "each issue category independently shows accurate truncation warning");
-            GUILayout.NextClickedButton="Select animator source: Assets/Controllers/Move0.controller";
+            Check((int)Field("groupPage").GetValue(window)==1,"next page is reachable");
+            Field("searchText").SetValue(window,"Move29");
+            GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();
+            Render(window);
+            Check((int)Field("groupPage").GetValue(window)==0 &&
+                GUILayout.Buttons.Count(s=>s.StartsWith("Inspect group "))==1,
+                "changed filter resets page and exposes the late matching asset");
+            GUILayout.NextClickedButton="Inspect group 1";
+            Render(window);
+            GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();
+            Render(window);
+            Check(EditorGUILayout.Labels.Any(s=>s.Contains("Assets/Controllers/Move29.controller")) &&
+                GUILayout.Buttons.Contains("Select source asset"),
+                "selected group displays exact original asset and its navigation action");
+            GUILayout.NextClickedButton="Select source asset";
             AssetDatabase.RequestedPaths.Clear();
             Render(window);
-            Check(AssetDatabase.RequestedPaths.Contains("Assets/Controllers/Move0.controller") &&
-                  Selection.activeObject != null &&
-                  Selection.activeObject.name == "Assets/Controllers/Move0.controller",
-                  "clicking original source pings exactly the requested Unity project asset");
+            Check(AssetDatabase.RequestedPaths.Contains("Assets/Controllers/Move29.controller") &&
+                Selection.activeObject.name=="Assets/Controllers/Move29.controller",
+                "navigation reaches exact original late asset");
+            GUILayout.NextClickedButton="Back to matching groups";
+            Render(window);
+            Check(Field("selectedGroup").GetValue(window)==null,"group detail can return to list");
+            Field("searchText").SetValue(window,"no-match-for-this");
+            EditorGUILayout.HelpBoxes.Clear();GUILayout.Buttons.Clear();
+            Render(window);
+            Check(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("No groups match")) &&
+                GUILayout.Buttons.All(s=>s!="Select source asset"),
+                "no filtered hits cannot imply that the audit is clear");
+            Field("last").SetValue(window,new HprProjectPreflightReport{status="INCOMPLETE"});
+            EditorGUILayout.HelpBoxes.Clear();
+            Render(window);
+            Check(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("Audit incomplete")),"missing report sources are shown as incomplete");
             Console.WriteLine("PRIVATE_PROJECT_PREFLIGHT_UI_AND_EXPORT_CONTRACT_PASS assertions="+checks);
             Console.WriteLine("NOT_NATIVE_UNITY_EDITOR_GUI_OR_BUYER_IMPORT_ACCEPTANCE");
         }

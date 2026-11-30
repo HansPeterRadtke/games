@@ -40,6 +40,9 @@ def guide():
     text = replace_once(text,
         "This revised source layout has no new genuine native GUI screenshot,\nno accepted Unity2022/Unity6 buyer import, no fresh fast Domain Reload\nPlay Mode acceptance, no verified URP/HDRP support and no seller rights.\nThe existing older native accepted four-root archives are separate and\ndo not certify this revision. Do not distribute until approved.",
         "Read the separate receipt for this exact archive before relying on native\nimport, GUI, fast Domain Reload or pipeline compatibility claims. Earlier\nfour-root archive acceptance does not certify this revision. Commercial\nrights, accurate marketing media and seller approval are separate gates.\nDo not distribute until approved.")
+    text = replace_once(text,
+        "summary and three collapsible source-finding sections. The separate\nindividual audit windows remain accessible through the combined view.\nWhere available, Select input source / animator source / rendering source\nhighlights the original saved asset. Only bounded findings are visible\nin the window; an explicit Export combined JSON to NEW file preserves\nthe complete bounded source report.",
+        "summary and issue triage. Search by rule, asset, or finding details;\nfilter by area or severity. Inspect a group to page through every original\nfinding and Select source asset to highlight its saved asset. The three\nindividual audit windows remain available. A filter with no hits is not\na clean audit. Export combined JSON to NEW file preserves the full\noriginal bounded source report.")
     return text
 
 def prepare(base, docs, output, approved=APPROVED):
