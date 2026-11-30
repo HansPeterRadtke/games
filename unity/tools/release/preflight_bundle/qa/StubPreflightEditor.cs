@@ -22,6 +22,14 @@ namespace UnityEngine
             JsonSerializer.Deserialize<T>(text,new JsonSerializerOptions {IncludeFields=true});
     }
     public static class Debug {public static void LogException(Exception e){} }
+    // Model only the focused IMGUI text buffer that caused the native v5 defect.
+    public static class GUIUtility {public static int keyboardControl;}
+    public static class GUI
+    {
+        public static int FocusReleaseCount;
+        public static void FocusControl(string name)
+        {if(string.IsNullOrEmpty(name)){GUIUtility.keyboardControl=0;FocusReleaseCount++;}}
+    }
     public static class GUILayout
     {
         public static readonly List<string> Labels=new List<string>();
@@ -65,7 +73,14 @@ namespace UnityEditor
         public static UnityEngine.Object ObjectField(string name,UnityEngine.Object value,
             Type type,bool sceneAllowed)=>value;
         public static int Popup(string label,int current,string[] choices)=>current;
-        public static string TextField(string label,string value)=>value;
+        public static string CachedFocusedText;
+        public static string LastDrawnText;
+        public static string TextField(string label,string value)
+        {
+            LastDrawnText=GUIUtility.keyboardControl!=0&&EditorGUIUtility.editingTextField&&CachedFocusedText!=null?
+                CachedFocusedText:value;
+            return LastDrawnText;
+        }
         public static bool Foldout(bool current,string title)
         {Labels.Add(title);return current;}
         public static void HelpBox(string msg,MessageType type){HelpBoxes.Add(msg);}
@@ -80,7 +95,8 @@ namespace UnityEditor
         public static void BeginDisabledGroup(bool disabled){}
         public static void EndDisabledGroup(){}
     }
-    public static class EditorGUIUtility {public static void PingObject(UnityEngine.Object asset){} }
+    public static class EditorGUIUtility
+    {public static bool editingTextField; public static void PingObject(UnityEngine.Object asset){} }
     public static class Selection {public static UnityEngine.Object activeObject;}
     public static class AssetDatabase
     {

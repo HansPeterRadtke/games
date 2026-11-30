@@ -92,7 +92,17 @@ public static class HprProjectPreflightTriageNativeQa
             { Need(filtered.Count==0&&report.status=="ISSUES_FOUND","No filtered hits must not change actual outcome");Receipt("NO_MATCH_PASS");step++; }
             else if(step==6&&search==""&&filtered.Count==groups.Count)
             {
-                Receipt("CLEAR_PASS");Receipt("ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS");
+                Receipt("CLEAR_PASS");step++;
+            }
+            else if(step==7&&search==Query)
+            {
+                Need(filtered.Count==1&&filtered[0].Asset==Material,
+                    "Typing a fresh query after clear without select-all must not append stale text");
+                Receipt("RETYPE_AFTER_CLEAR_PASS");step++;
+            }
+            else if(step==8&&search==""&&filtered.Count==groups.Count)
+            {
+                Receipt("SECOND_CLEAR_PASS");Receipt("ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS");
                 EditorApplication.update-=Observe;Application.logMessageReceived-=Error;step++;
             }
         }

@@ -479,7 +479,17 @@ namespace HPR.ProjectPreflight
             searchText=EditorGUILayout.TextField("Search findings",searchText??"");
             categoryFilter=EditorGUILayout.Popup("Area",categoryFilter,Categories);
             severityFilter=EditorGUILayout.Popup("Severity",severityFilter,Severities);
-            if(GUILayout.Button("Clear filters")) {searchText="";categoryFilter=severityFilter=0;}
+            if(GUILayout.Button("Clear filters"))
+            {
+                // IMGUI keeps the focused TextField's edit buffer independently
+                // of its backing string. Release that focus before the next
+                // repaint so the visible field agrees with the restored results.
+                GUI.FocusControl(null);
+                GUIUtility.keyboardControl=0;
+                EditorGUIUtility.editingTextField=false;
+                searchText="";
+                categoryFilter=severityFilter=0;
+            }
             RefreshGroups();
             scroll=EditorGUILayout.BeginScrollView(scroll);
             DrawTriage();

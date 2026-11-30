@@ -279,6 +279,29 @@ public static class ContractTests
             Check(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("No groups match")) &&
                 GUILayout.Buttons.All(s=>s!="Select source asset"),
                 "no filtered hits cannot imply that the audit is clear");
+            // Native v5 screenshot reproduced a focused IMGUI buffer that
+            // still draws the old query after the backing string is cleared.
+            GUIUtility.keyboardControl=41;EditorGUIUtility.editingTextField=true;
+            EditorGUILayout.CachedFocusedText="no-match-for-this";
+            int releases=GUI.FocusReleaseCount;
+            GUILayout.NextClickedButton="Clear filters";
+            Render(window);
+            Check((string)Field("searchText").GetValue(window)=="" &&
+                GUIUtility.keyboardControl==0 && !EditorGUIUtility.editingTextField &&
+                GUI.FocusReleaseCount==releases+1,
+                "clear resets keyboard focus and editor text buffer");
+            Render(window);
+            Check(EditorGUILayout.LastDrawnText=="" &&
+                ((System.Collections.ICollection)Field("filteredGroups").GetValue(window)).Count==90,
+                "following repaint has empty visible search and all groups");
+            GUIUtility.keyboardControl=42;EditorGUIUtility.editingTextField=true;
+            EditorGUILayout.CachedFocusedText="Move29";
+            Render(window);
+            Check((string)Field("searchText").GetValue(window)=="Move29" &&
+                ((System.Collections.ICollection)Field("filteredGroups").GetValue(window)).Count==1,
+                "new keyboard search after clear is accepted");
+            GUIUtility.keyboardControl=0;EditorGUIUtility.editingTextField=false;
+            EditorGUILayout.CachedFocusedText=null;
             Field("last").SetValue(window,new HprProjectPreflightReport{status="INCOMPLETE"});
             EditorGUILayout.HelpBoxes.Clear();
             Render(window);

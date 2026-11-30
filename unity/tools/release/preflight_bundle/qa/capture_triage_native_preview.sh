@@ -14,6 +14,7 @@ if test -e "$buyer/Assets/Editor/HprProjectPreflightTriageNativeQa.cs"; then
 else
  cp "$qa/HprProjectPreflightTriageNativeQa.cs" "$buyer/Assets/Editor/"
 fi
+OBSERVED_LAYOUT="${HPR_TRIAGE_OBSERVED_1240:-0}"
 export HPR_TRIAGE_GUI_OUT="$out"
 export HOME=/home/hans USER=hans LOGNAME=hans XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LP_NUM_THREADS=2
 for display in $(seq 181 199); do
@@ -105,6 +106,16 @@ if test "${HPR_TRIAGE_OBSERVED_1240:-0}" = 1; then
  observed_click 620 403
 fi
 wait_capture CLEAR_PASS 08-cleared.png
+if test "$OBSERVED_LAYOUT" = 1; then
+ observed_click 510 344
+ # Deliberately no Ctrl+A: a stale focused buffer would append the query.
+ xdotool type --clearmodifiers --delay 25 'TemporaryShader.mat'
+fi
+wait_capture RETYPE_AFTER_CLEAR_PASS 09-retyped.png
+if test "$OBSERVED_LAYOUT" = 1; then
+ observed_click 620 403
+fi
+wait_capture SECOND_CLEAR_PASS 10-cleared-again.png
 test -s "$out/ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS.txt"
 grep -q HPR_TRIAGE_NATIVE_ACTUAL_MOUSE_KEYBOARD_TRIAGE_PASS "$out/editor.unity.log"
 echo HPR_PREFLIGHT_TRIAGE_ACTUAL_MOUSE_KEYBOARD_PASS
