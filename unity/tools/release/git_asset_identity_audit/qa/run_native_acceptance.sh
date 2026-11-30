@@ -57,6 +57,8 @@ new=hashlib.sha256(b"private-native-Git-drift-test").hexdigest()[:32].encode()
 assert match[1]!=new
 (out/"original-native-prefab.meta").write_bytes(old)
 shutil.copy2(root/"Assets/HprPrivateNativeIdentity.prefab",out/"original-native-prefab.prefab")
+shutil.copy2(root/"Assets/HprPrivateNativeConsumer.unity",out/"original-native-consumer.unity")
+shutil.copy2(root/"Assets/HprPrivateNativeConsumer.unity.meta",out/"original-native-consumer.unity.meta")
 m.write_bytes(old[:match.start(1)]+new+old[match.end(1):])
 (out/"changed-native-prefab.meta").write_bytes(m.read_bytes())
 PY

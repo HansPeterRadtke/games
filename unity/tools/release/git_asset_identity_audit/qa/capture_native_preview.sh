@@ -11,6 +11,8 @@ if test ! -e "$buyer/.git"; then
 test ! -e "$buyer/Assets/HprPrivateNativeIdentity.prefab"
 cp "$out/original-native-prefab.prefab" "$buyer/Assets/HprPrivateNativeIdentity.prefab"
 cp "$out/original-native-prefab.meta" "$buyer/Assets/HprPrivateNativeIdentity.prefab.meta"
+cp "$out/original-native-consumer.unity" "$buyer/Assets/HprPrivateNativeConsumer.unity"
+cp "$out/original-native-consumer.unity.meta" "$buyer/Assets/HprPrivateNativeConsumer.unity.meta"
 git -C "$buyer" init -q
 git -C "$buyer" config user.name 'Private QA'
 git -C "$buyer" config user.email 'private-qa@example.invalid'
@@ -22,9 +24,10 @@ cp "$out/changed-native-prefab.meta" "$buyer/Assets/HprPrivateNativeIdentity.pre
 else
   cmp "$out/original-native-prefab.prefab" "$buyer/Assets/HprPrivateNativeIdentity.prefab"
   cmp "$out/changed-native-prefab.meta" "$buyer/Assets/HprPrivateNativeIdentity.prefab.meta"
+  cmp "$out/original-native-consumer.unity" "$buyer/Assets/HprPrivateNativeConsumer.unity"
   test "$(git -C "$buyer" remote | wc -l)" -eq 0
 fi
-sha256sum "$buyer/Assets/HprPrivateNativeIdentity.prefab" "$buyer/Assets/HprPrivateNativeIdentity.prefab.meta" > "$out/gui-before.sha256"
+sha256sum "$buyer/Assets/HprPrivateNativeIdentity.prefab" "$buyer/Assets/HprPrivateNativeIdentity.prefab.meta" "$buyer/Assets/HprPrivateNativeConsumer.unity" "$buyer/Assets/HprPrivateNativeConsumer.unity.meta" > "$out/gui-before.sha256"
 export HPR_GIT_NATIVE_OUT="$out"
 export HOME=/home/hans USER=hans LOGNAME=hans XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus LP_NUM_THREADS=2
 git -C "$buyer" ls-files --stage -z > "$out/gui-index-before"

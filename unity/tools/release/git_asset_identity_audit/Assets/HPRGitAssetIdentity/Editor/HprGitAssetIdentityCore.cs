@@ -20,9 +20,19 @@ namespace HPR.GitAssetIdentity
     }
 
     [Serializable]
+    public sealed class HprGitReferenceImpact
+    {
+        public string path, guid, priorMetadataPath, savedMetadataPath, detail;
+        public int line;
+    }
+
+    [Serializable]
     public sealed class HprGitIdentityReport
     {
-        public string schema="hpr-git-asset-identity-v1";
+        public string schema="hpr-git-asset-identity-v2";
+        public string referenceImpactStatus="NOT_SCANNED";
+        public int referenceFilesInspected, referenceFilesSkipped, referenceMatches;
+        public List<HprGitReferenceImpact> referenceFindings=new List<HprGitReferenceImpact>();
         public string status="INCOMPLETE";
         public string headCommit="", objectFormat="";
         public string reason="";
@@ -30,7 +40,7 @@ namespace HPR.GitAssetIdentity
         public bool incomplete;
         public int errors, reviews;
         public List<HprGitIdentityFinding> findings=new List<HprGitIdentityFinding>();
-        public string limits="Local Git HEAD, index and saved Assets metadata only. No file checkout, refresh, repair, network, build, runtime reference or subasset certification. Stop external edits during scan. Raw metadata differences can be intentional; folder metadata without a working directory may represent an empty folder. Package assets, LFS payloads, ignored Unity folders and nonmetadata contents are outside identity validation.";
+        public string limits="Local Git HEAD, index and saved Assets metadata only. No checkout, repair, network, build or runtime/subasset certification. Stop external edits during scan. Native plug-in folder contents are opaque. Package assets, LFS payloads and excluded folders are outside identity validation. Reference impact checks only bounded saved Unity scene/prefab YAML tokens for earlier changed or removed identifiers, not all actual object references.";
     }
 
     public static class HprGitAssetIdentityAudit
@@ -38,9 +48,21 @@ namespace HPR.GitAssetIdentity
         public const int MaxPaths=50000, MaxMetaBytes=1024*1024,
             MaxFindings=2000, MaxBlobReads=256;
         private const int MaxGitBytes=16*1024*1024;
+        public const int MaxReferenceFiles=4096, MaxReferenceFileBytes=4*1024*1024,
+            MaxReferenceTotalBytes=64*1024*1024, MaxReferenceMatches=2000;
         private static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
         private static readonly Regex GuidLine=new Regex(@"(?m)^guid: ([0-9a-fA-F]{32})\r?$",
             RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+
+        private static readonly Regex GuidField=new Regex(@"(?m)^guid[ \t]*:",
+            RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+        private static readonly Regex MergeMarker=new Regex(@"(?m)^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)(?:[ \t\r]|$)",
+            RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+        // Only ordinary Unity PPtr-style flow mappings. Matching text is
+        // evidence to inspect, not a native resolution of a referenced object.
+        private static readonly Regex ReferenceToken=new Regex(
+            @"\{[ \t\r\n]{0,32}fileID:[ \t\r\n]{0,32}(-?\d{1,20})[ \t\r\n]{0,32},[ \t\r\n]{0,32}guid:[ \t\r\n]{0,32}([a-fA-F0-9]{32})[ \t\r\n]{0,32},[ \t\r\n]{0,32}type:[ \t\r\n]{0,32}\d{1,3}[ \t\r\n]{0,32}\}",
+            RegexOptions.CultureInvariant,TimeSpan.FromSeconds(2));
 
         private sealed class Entry
         {
@@ -59,6 +81,17 @@ namespace HPR.GitAssetIdentity
             internal readonly CancellationToken token;
             internal readonly Stopwatch elapsed=Stopwatch.StartNew();
             internal readonly Dictionary<string,byte[]> blobs=new Dictionary<string,byte[]>(StringComparer.Ordinal);
+            internal readonly Dictionary<string,SortedSet<string>> earlierGuids=
+                new Dictionary<string,SortedSet<string>>(StringComparer.Ordinal);
+            internal readonly Dictionary<string,string> savedGuids=
+                new Dictionary<string,string>(StringComparer.Ordinal);
+            internal void RememberEarlier(string guid,string metadataPath)
+            {
+                if(guid==null)return;
+                if(!earlierGuids.TryGetValue(guid,out var paths))
+                    earlierGuids.Add(guid,paths=new SortedSet<string>(StringComparer.Ordinal));
+                paths.Add(metadataPath);
+            }
             internal string root, git;
             internal int oidLength;
             internal Scan(CancellationToken token){this.token=token;}
@@ -96,6 +129,22 @@ namespace HPR.GitAssetIdentity
         {
             return path.Split('/').Skip(1).Any(s=>s.StartsWith(".",StringComparison.Ordinal)||
                 s.EndsWith("~",StringComparison.Ordinal)||s.EndsWith(".tmp",StringComparison.OrdinalIgnoreCase)||s.Equals("CVS",StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool PluginName(string name)
+        {
+            return new[]{".bundle",".framework",".androidlib",".plugin"}.Any(
+                suffix=>name.EndsWith(suffix,StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Git does not store ordinary directories as separate index entries.
+        // Collapse a native plug-in's tracked descendants to the opaque root.
+        private static string PluginAncestor(string path)
+        {
+            var parts=path.Split('/');
+            for(int n=1;n<parts.Length-1;n++)
+                if(PluginName(parts[n]))return string.Join("/",parts.Take(n+1));
+            return null;
         }
 
         private static string FindGit(string project)
@@ -201,10 +250,23 @@ namespace HPR.GitAssetIdentity
                 if(Excluded(path))continue;
                 string mode=fields[0], oid=index?fields[1]:fields[2];
                 if(!ValidOid(oid,s.oidLength))throw new IOException("Invalid Git object identity.");
-                if((index&&fields[2]!="0")||(!index&&fields[1]!="blob")||
-                    (mode!="100644"&&mode!="100755"))
+                if(index&&fields[2]!="0")
                 {
-                    s.Add("INCOMPLETE","UNSUPPORTED_GIT_ENTRY",path,"Unmerged, linked, submodule or other nonregular entry; inspect manually.");
+                    s.Add("INCOMPLETE","UNSUPPORTED_GIT_ENTRY",path,"Unresolved Git merge; inspect manually.");
+                    continue;
+                }
+                string plugin=PluginAncestor(path);
+                if(plugin!=null)
+                {
+                    if(!result.ContainsKey(plugin))
+                        result.Add(plugin,new Entry{mode="container",oid=""});
+                    else if(result[plugin].mode!="container")
+                        s.Add("INCOMPLETE","PLUGIN_ROOT_CONFLICT",plugin,"Native plug-in directory conflicts with a non-directory Git entry.");
+                    continue;
+                }
+                if((!index&&fields[1]!="blob")||(mode!="100644"&&mode!="100755"))
+                {
+                    s.Add("INCOMPLETE","UNSUPPORTED_GIT_ENTRY",path,"Linked, submodule or other nonregular Unity asset entry; inspect manually.");
                     continue;
                 }
                 if(result.ContainsKey(path))
@@ -245,7 +307,7 @@ namespace HPR.GitAssetIdentity
                     }
                     bool folder=(flags&FileAttributes.Directory)!=0;
                     rows.Add(path,new Working{folder=folder,absolute=entry});
-                    if(folder)stack.Push(entry);
+                    if(folder&&!PluginName(Path.GetFileName(entry)))stack.Push(entry);
                 }
             }
             return rows;
@@ -255,8 +317,12 @@ namespace HPR.GitAssetIdentity
         {
             if(bytes==null||bytes.Length==0)return null;
             string text=Utf8.GetString(bytes);
-            var matches=GuidLine.Matches(text.TrimStart('\uFEFF'));
-            return matches.Count==1?matches[0].Groups[1].Value.ToLowerInvariant():null;
+            text=text.TrimStart('\uFEFF');
+            if(MergeMarker.IsMatch(text)||GuidField.Matches(text).Count!=1)return null;
+            var matches=GuidLine.Matches(text);
+            if(matches.Count!=1)return null;
+            string guid=matches[0].Groups[1].Value.ToLowerInvariant();
+            return guid.All(c=>c=='0')?null:guid;
         }
 
         private static byte[] ReadMeta(Working row)
@@ -307,6 +373,7 @@ namespace HPR.GitAssetIdentity
             var reported=new HashSet<string>(StringComparer.Ordinal);
             foreach(string path in paths.OrderBy(p=>p,StringComparer.Ordinal))
             {
+                s.Check();
                 // Include parent directories: Assets/Foo/a and Assets/foo/b
                 // can collide on a case-insensitive checkout even if files differ.
                 string part=path;
@@ -336,8 +403,12 @@ namespace HPR.GitAssetIdentity
                 s.Add("ERROR","INVALID_META_GUID",path,label+": a metadata file has no single valid Unity GUID.");
                 return;
             }
-            if(g1!=g2)s.Add("ERROR",code,path,label+": "+g1+" -> "+g2+
-                ". References using the earlier identifier may break.");
+            if(g1!=g2)
+            {
+                s.RememberEarlier(g1,path);
+                s.Add("ERROR",code,path,label+": "+g1+" -> "+g2+
+                    ". References using the earlier identifier may break.");
+            }
             else if(!a.SequenceEqual(b)&&Utf8.GetString(a).Replace("\r\n","\n")!=Utf8.GetString(b).Replace("\r\n","\n"))
                 s.Add("REVIEW","META_SETTINGS_DIFFER",path,label+": same GUID, differing metadata bytes.");
         }
@@ -357,12 +428,33 @@ namespace HPR.GitAssetIdentity
             else identities.Add(guid,path);
         }
 
+        private static void CheckFolderMetadata(Scan s,Dictionary<string,Entry> entries,string stage)
+        {
+            var parents=new HashSet<string>(StringComparer.Ordinal);
+            foreach(string path in entries.Keys)
+            {
+                s.Check();
+                int slash=path.LastIndexOf('/');
+                while(slash>="Assets/".Length)
+                {
+                    string parent=path.Substring(0,slash);
+                    if(!parents.Add(parent))break;
+                    if(!entries.ContainsKey(parent+".meta"))
+                        s.Add("ERROR",stage+"_FOLDER_META_MISSING",parent,
+                            "A tracked descendant exists, but the folder metadata is absent from "+stage+".");
+                    slash=parent.LastIndexOf('/');
+                }
+            }
+        }
+
         private static void Audit(Scan s,Dictionary<string,Entry> head,Dictionary<string,Entry> index,
             Dictionary<string,Working> work)
         {
             CaseCollisions(s,head.Keys,"Committed HEAD");
             CaseCollisions(s,index.Keys,"Git index");
             CaseCollisions(s,work.Keys,"Saved working tree");
+            CheckFolderMetadata(s,head,"HEAD");
+            CheckFolderMetadata(s,index,"INDEX");
             foreach(var pair in head)
             {
                 s.Check();
@@ -381,7 +473,7 @@ namespace HPR.GitAssetIdentity
                 {
                     if(!index.ContainsKey(pair.Key+".meta"))
                         s.Add("ERROR","INDEX_ASSET_META_MISSING",pair.Key,"Staged asset has no staged metadata partner.");
-                    if(!work.TryGetValue(pair.Key,out var saved)||saved.folder)
+                    if(!work.TryGetValue(pair.Key,out var saved)||saved.folder!=(pair.Value.mode=="container"))
                         s.Add("ERROR","INDEX_ASSET_MISSING_LOCALLY",pair.Key,"Indexed asset has no saved local file.");
                 }
             }
@@ -414,6 +506,8 @@ namespace HPR.GitAssetIdentity
                     byte[] committed=Blob(s,h,null,""),staged=Blob(s,i,null,"");
                     RegisterVersionGuid(s,headIds,committed,path,"DUPLICATE_HEAD_GUID","Committed HEAD");
                     RegisterVersionGuid(s,indexIds,staged,path,"DUPLICATE_INDEX_GUID","Git index");
+                    s.RememberEarlier(GuidOf(committed),path);
+                    s.RememberEarlier(GuidOf(staged),path);
                     if(h!=null&&i!=null&&h.oid!=i.oid)
                         CompareMeta(s,path,committed,staged,"STAGED_GUID_DIFFERS_FROM_HEAD","HEAD versus index");
                     continue;
@@ -436,18 +530,24 @@ namespace HPR.GitAssetIdentity
                 if(guid==null)
                 {
                     s.Add("ERROR","INVALID_META_GUID",path,"Saved metadata has no single valid Unity GUID.");
-                    RegisterVersionGuid(s,headIds,Blob(s,h,null,""),path,"DUPLICATE_HEAD_GUID","Committed HEAD");
-                    RegisterVersionGuid(s,indexIds,Blob(s,i,null,""),path,"DUPLICATE_INDEX_GUID","Git index");
+                    byte[] committed=Blob(s,h,null,""),staged=Blob(s,i,null,"");
+                    RegisterVersionGuid(s,headIds,committed,path,"DUPLICATE_HEAD_GUID","Committed HEAD");
+                    RegisterVersionGuid(s,indexIds,staged,path,"DUPLICATE_INDEX_GUID","Git index");
+                    s.RememberEarlier(GuidOf(committed),path);
+                    s.RememberEarlier(GuidOf(staged),path);
                     continue;
                 }
                 if(identities.TryGetValue(guid,out string other))
                     s.Add("ERROR","DUPLICATE_WORKING_GUID",path,"Same saved Unity GUID as "+other);
                 else identities.Add(guid,path);
+                s.savedGuids[guid]=identities[guid];
                 string currentOid=BlobHash(s,current);
                 byte[] headBody=Blob(s,h,current,currentOid);
                 byte[] indexBody=Blob(s,i,current,currentOid);
                 RegisterVersionGuid(s,headIds,headBody,path,"DUPLICATE_HEAD_GUID","Committed HEAD");
                 RegisterVersionGuid(s,indexIds,indexBody,path,"DUPLICATE_INDEX_GUID","Git index");
+                if(headBody!=null&&GuidOf(headBody)!=guid)s.RememberEarlier(GuidOf(headBody),path);
+                if(indexBody!=null&&GuidOf(indexBody)!=guid)s.RememberEarlier(GuidOf(indexBody),path);
                 if(h!=null&&i!=null&&h.oid!=i.oid)
                     CompareMeta(s,path,headBody,indexBody,"STAGED_GUID_DIFFERS_FROM_HEAD","HEAD versus index");
                 if(i!=null&&i.oid!=currentOid)
@@ -457,6 +557,102 @@ namespace HPR.GitAssetIdentity
                 // A normal file can be tracked without the corresponding folder metadata.
                 // Folder metadata absent from the index is already reported above.
             }
+        }
+
+        private static void ReferenceImpact(Scan s,Dictionary<string,Working> work)
+        {
+            if(s.earlierGuids.Count==0)
+            {
+                s.report.referenceImpactStatus="NOT_NEEDED";
+                return;
+            }
+            s.report.referenceImpactStatus="INCOMPLETE";
+            long total=0;
+            var candidates=work.Where(x=>!x.Value.folder&&
+                (x.Key.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||
+                 x.Key.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase)))
+                .OrderBy(x=>x.Key,StringComparer.Ordinal).ToArray();
+            if(candidates.Length==0)
+            {
+                s.report.referenceImpactStatus="NO_SAVED_SCENE_OR_PREFAB";
+                return;
+            }
+            int visited=0;
+            foreach(var item in candidates)
+            {
+                s.Check();
+                if(visited>=MaxReferenceFiles)
+                {
+                    s.report.referenceFilesSkipped+=candidates.Length-visited;
+                    break;
+                }
+                visited++;
+                string text;
+                try
+                {
+                    OrdinaryDirectory(Path.GetDirectoryName(item.Value.absolute));
+                    var before=new FileInfo(item.Value.absolute);
+                    if(!before.Exists||(before.Attributes&FileAttributes.ReparsePoint)!=0||
+                        before.Length<=0||before.Length>MaxReferenceFileBytes||
+                        total+before.Length>MaxReferenceTotalBytes)
+                    {
+                        s.report.referenceFilesSkipped++;
+                        continue;
+                    }
+                    long expected=before.Length;
+                    DateTime stamp=before.LastWriteTimeUtc;
+                    total+=expected;
+                    byte[] data;
+                    using(var stream=new FileStream(item.Value.absolute,FileMode.Open,FileAccess.Read,FileShare.Read))
+                        data=ReadBounded(stream,MaxReferenceFileBytes);
+                    var after=new FileInfo(item.Value.absolute);
+                    if(!after.Exists||after.Length!=expected||after.LastWriteTimeUtc!=stamp||data.Length!=expected)
+                        throw new IOException("Saved source changed while being read.");
+                    text=Utf8.GetString(data).TrimStart('\uFEFF');
+                    if(!text.StartsWith("%YAML ",StringComparison.Ordinal)||
+                        !text.Contains("%TAG !u!")||!text.Contains("--- !u!")||MergeMarker.IsMatch(text))
+                    {
+                        s.report.referenceFilesSkipped++;
+                        continue;
+                    }
+                }
+                catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is DecoderFallbackException)
+                {
+                    s.report.referenceFilesSkipped++;
+                    continue;
+                }
+                int cursor=0,line=1;
+                try
+                {
+                    foreach(Match m in ReferenceToken.Matches(text))
+                    {
+                        s.Check();
+                        if(!long.TryParse(m.Groups[1].Value,System.Globalization.NumberStyles.AllowLeadingSign,
+                            System.Globalization.CultureInfo.InvariantCulture,out long fileId)||fileId==0)continue;
+                        string guid=m.Groups[2].Value.ToLowerInvariant();
+                        if(!s.earlierGuids.TryGetValue(guid,out var earlier))continue;
+                        if(s.report.referenceFindings.Count>=MaxReferenceMatches)
+                        {
+                            s.report.referenceFilesSkipped+=candidates.Length-visited+1;
+                            return;
+                        }
+                        while(cursor<m.Index)if(text[cursor++]=='\n')line++;
+                        s.savedGuids.TryGetValue(guid,out string saved);
+                        s.report.referenceMatches++;
+                        s.report.referenceFindings.Add(new HprGitReferenceImpact{
+                            path=item.Key,line=line,guid=guid,
+                            priorMetadataPath=string.Join("; ",earlier),savedMetadataPath=saved??"",
+                            detail=saved==null?
+                                "Saved Unity source contains an earlier GUID that is absent from readable local metadata. Check the intended asset; external packages and subassets are not resolved.":
+                                "Saved Unity source contains an earlier GUID that still exists in readable local metadata. Inspect whether it now points at the intended asset."
+                        });
+                    }
+                    s.report.referenceFilesInspected++;
+                }
+                catch(RegexMatchTimeoutException){s.report.referenceFilesSkipped++;}
+            }
+            s.report.referenceImpactStatus=s.report.referenceFilesSkipped>0||s.report.incomplete?"INCOMPLETE":
+                s.report.referenceMatches>0?"CANDIDATES_FOUND":"NO_MATCHES_IN_CHECKED_TEXT";
         }
 
         public static HprGitIdentityReport Run(string projectRoot,CancellationToken cancellationToken=default(CancellationToken))
@@ -485,6 +681,7 @@ namespace HPR.GitAssetIdentity
                 s.report.workingAssets=work.Count(x=>!IsMeta(x.Key));
                 s.report.workingMetadata=work.Count(x=>IsMeta(x.Key));
                 Audit(s,head,index,work);
+                ReferenceImpact(s,work);
                 if(s.report.workingMetadata==0&&s.report.headPaths==0&&s.report.indexPaths==0)
                     s.Add("INCOMPLETE","EMPTY_SCOPE","Assets","No saved or tracked Unity asset metadata to compare.");
                 if(!rawIndex.SequenceEqual(Git(s,indexCommand))||
@@ -505,6 +702,8 @@ namespace HPR.GitAssetIdentity
                 // Do not expose raw external command output or private absolute paths.
                 s.report.reason="Audit could not finish: "+e.GetType().Name+". Check Git availability, permissions, scope and limits.";
             }
+            if(s.report.incomplete&&s.report.referenceImpactStatus!="NOT_SCANNED")
+                s.report.referenceImpactStatus="INCOMPLETE";
             s.report.status=s.report.incomplete?"INCOMPLETE":s.report.errors>0?"ISSUES_FOUND":
                 s.report.reviews>0?"REVIEW_REQUIRED":"CLEAR_WITH_LIMITS";
             return s.report;

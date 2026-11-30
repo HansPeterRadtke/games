@@ -43,6 +43,7 @@ public static class ContractTests
         Git(root,"add -- Assets");Git(root,"commit -q -m baseline");
         return root;
     }
+    static string Yaml(string content)=>"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1 &100\nGameObject:\n"+content;
     static bool Has(HprGitIdentityReport r,string code,string path=null)=>
         r.findings.Any(x=>x.code==code&&(path==null||x.path==path));
     static void Show(HprGitIdentityReport r)
@@ -139,6 +140,76 @@ public static class ContractTests
             Directory.CreateDirectory(Path.Combine(root,"Assets"));
             r=HprGitAssetIdentityAudit.Run(root);
             Check(r.status=="INCOMPLETE"&&Has(r,"EMPTY_SCOPE"),"empty scope cannot be clean evidence");
+            root=Fixture(parent,"native-plugin");
+            Put(root,"Assets/Example.bundle/Contents/MacOS/Example","native payload fixture, not executable");
+            Put(root,"Assets/Example.bundle.meta",Meta(G2));
+            Git(root,"add -- Assets");Git(root,"commit -q -m plugin");
+            r=HprGitAssetIdentityAudit.Run(root);Show(r);
+            Check(r.status=="CLEAR_WITH_LIMITS","opaque native plug-in internals do not require Unity metadata");
+            root=Fixture(parent,"folder-meta");
+            Asset(root,"Assets/Folder/Item.prefab",G2);
+            Git(root,"add -- Assets");Git(root,"commit -q -m missing-folder-meta");
+            Put(root,"Assets/Folder.meta",Meta(G3));
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(Has(r,"HEAD_FOLDER_META_MISSING","Assets/Folder")&&
+                  Has(r,"INDEX_FOLDER_META_MISSING","Assets/Folder"),"local-only folder metadata must not conceal committed missing folder identity");
+            root=Fixture(parent,"malformed-guid");
+            Put(root,"Assets/Player.prefab.meta",Meta(G1)+"guid: not-a-guid\n");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(Has(r,"INVALID_META_GUID"),"a second malformed top-level guid field must not be ignored");
+            Put(root,"Assets/Player.prefab.meta",Meta(G1)+"<<<<<<< HEAD\nuserData: one\n=======\nuserData: two\n>>>>>>> branch\n");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(Has(r,"INVALID_META_GUID"),"conflict markers cannot hide behind a single valid guid");
+            root=Fixture(parent,"native-plugin-symlink");
+            Put(root,"Assets/Example.framework/Versions/A/Example","opaque native source fixture");
+            File.CreateSymbolicLink(Path.Combine(root,"Assets/Example.framework/Example"),"Versions/A/Example");
+            Put(root,"Assets/Example.framework.meta",Meta(G2));
+            Git(root,"add -- Assets");Git(root,"commit -q -m framework");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.status=="CLEAR_WITH_LIMITS","internal framework links are opaque, never followed");
+            root=Fixture(parent,"impact");
+            Put(root,"Assets/Player.prefab",Yaml("  m_Name: Player\n"));
+            Put(root,"Assets/Player.prefab.meta",Meta(G1));
+            Put(root,"Assets/Example.unity",Yaml("  m_SourcePrefab: {fileID: 100100000, guid: "+G1+", type: 3}\n"+
+                "  m_Null: {fileID: 0, guid: "+G1+", type: 3}\n"+
+                "  m_Unrelated: {fileID: 1, guid: "+G3+", type: 3}\n"+
+                "  m_Second: {fileID: -123,\n    guid: "+G1+", type: 3}\n"));
+            Put(root,"Assets/Example.unity.meta",Meta(G3));
+            Git(root,"add -- Assets");Git(root,"commit -q -m native-style-text");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.status=="CLEAR_WITH_LIMITS"&&r.referenceImpactStatus=="NOT_NEEDED",
+                "unchanged identifiers need no reference impact scan");
+            Put(root,"Assets/Player.prefab.meta",Meta(G2));
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.referenceImpactStatus=="CANDIDATES_FOUND"&&r.referenceMatches==2&&
+                r.referenceFilesInspected==2&&r.referenceFindings.All(f=>f.guid==G1&&f.path=="Assets/Example.unity"&&
+                    f.priorMetadataPath=="Assets/Player.prefab.meta"&&f.savedMetadataPath==""),
+                "actual earlier GUID tokens matched, null and unrelated references excluded");
+            Check(r.referenceFindings[0].line==5&&r.referenceFindings[1].line==8,
+                "exact one-based line numbers, including multiline flow mapping");
+            Asset(root,"Assets/Reassigned.prefab",G1);
+            Put(root,"Assets/Reassigned.prefab",Yaml("  m_Name: Reassigned\n"));
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.referenceFindings.All(f=>f.savedMetadataPath=="Assets/Reassigned.prefab.meta"),
+                "reused old identifier is visible as existing local metadata, not claimed missing");
+            Asset(root,"Assets/Binary.prefab","44444444444444444444444444444444");
+            File.WriteAllBytes(Path.Combine(root,"Assets/Binary.prefab"),new byte[]{0,255,5,7});
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.referenceImpactStatus=="INCOMPLETE"&&r.referenceFilesSkipped==1&&r.referenceMatches==2,
+                "binary prefab makes impact coverage incomplete while retaining actual matches");
+            File.Delete(Path.Combine(root,"Assets/Binary.prefab"));
+            File.Delete(Path.Combine(root,"Assets/Binary.prefab.meta"));
+            Put(root,"Assets/Player.prefab.meta",Meta(G1)+"guid: malformed\n");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(Has(r,"INVALID_META_GUID")&&r.referenceMatches==2,
+                "invalid saved metadata still traces earlier committed identifier");
+            root=Fixture(parent,"impact-no-candidate");
+            Git(root,"rm -q -- Assets/Player.prefab Assets/Player.prefab.meta");
+            Asset(root,"Assets/Notes.txt",G2);
+            Git(root,"add -- Assets/Notes.txt Assets/Notes.txt.meta");
+            r=HprGitAssetIdentityAudit.Run(root);
+            Check(r.referenceImpactStatus=="NO_SAVED_SCENE_OR_PREFAB",
+                "no scene or prefab evidence cannot be mistaken for tested coverage");
             root=Fixture(parent,"sha256","sha256");
             Put(root,"Assets/Player.prefab.meta",Meta(G2));
             r=HprGitAssetIdentityAudit.Run(root);

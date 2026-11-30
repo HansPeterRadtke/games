@@ -52,3 +52,20 @@ def test_preflight_unknown_status_fails_closed():
     assert 'input.result != "NO_OBVIOUS_RISK_DETECTED"' in src
     assert 'animator.status != "NO_ISSUES_IN_CHECKED_CONTRACTS"' in src
     assert 'rendering.status != "CLEAR_WITH_LIMITS"' in src
+
+def test_reference_impact_is_bounded_and_separate_from_identity_and_native_plugins():
+    source=CORE.read_text()
+    for token in ("ReferenceImpact(", "referenceImpactStatus", "NO_SAVED_SCENE_OR_PREFAB",
+                  "MaxReferenceFileBytes", "MaxReferenceTotalBytes", "MaxReferenceMatches",
+                  "referenceFilesSkipped", "priorMetadataPath", "savedMetadataPath",
+                  "fileId==0", "PluginAncestor(", "CheckFolderMetadata(",
+                  "GuidField.Matches(text).Count!=1", "MergeMarker.IsMatch(text)"):
+        assert token in source,token
+    window=WINDOW.read_text()
+    for token in ("Saved reference impact", "Earlier ID not found in readable local metadata",
+                  "Technical details and full asset identifiers", "StatusLabel(", "FindingTitle("):
+        assert token in window,token
+    fixture=(PRODUCT/"qa/HprGitIdentityNativeQa.cs").read_text()
+    assert "PrefabUtility.InstantiatePrefab" in fixture
+    assert "EditorSceneManager.SaveScene" in fixture
+    assert "native_saved_scene_reference_impact=PASS" in fixture
