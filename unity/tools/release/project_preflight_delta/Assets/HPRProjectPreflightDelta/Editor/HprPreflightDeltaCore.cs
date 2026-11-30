@@ -119,6 +119,10 @@ namespace HPR.ProjectPreflightDelta
             return status == "ISSUES_FOUND" || status == "REVIEW_REQUIRED" ||
                 status == "NO_ISSUES_IN_CHECKED_CONTRACTS";
         }
+        private static bool KnownSeverity(string severity)
+        {return severity=="ERROR"||severity=="RISK"||severity=="REVIEW"||severity=="WARNING"||severity=="INFO";}
+        private static bool Risk(string severity)=>severity=="ERROR"||severity=="RISK";
+        private static bool Review(string severity)=>severity=="REVIEW"||severity=="WARNING";
         private static bool CheckedSnapshot(HprSavedPreflight snapshot)
         {
             return snapshot != null && ValidField(snapshot.unityVersion) &&
@@ -134,14 +138,40 @@ namespace HPR.ProjectPreflightDelta
                 snapshot.rendering.status != "INCOMPLETE" &&
                 snapshot.status != "INCOMPLETE" &&
                 snapshot.rendering.status != "NOT_SCANNED" &&
-                ValidField(snapshot.input.result) && ValidField(snapshot.animator.status) &&
-                ValidField(snapshot.rendering.status) &&
-                snapshot.input.result != "NOT_SCANNED" && snapshot.animator.status != "NOT_SCANNED" &&
+                (snapshot.input.result=="RISKS_FOUND"||snapshot.input.result=="REVIEW_REQUIRED"||
+                 snapshot.input.result=="NO_OBVIOUS_RISK_DETECTED") &&
+                (snapshot.animator.status=="ISSUES_FOUND"||snapshot.animator.status=="NO_ISSUES_IN_CHECKED_CONTRACTS") &&
+                (snapshot.rendering.status=="ERRORS_FOUND"||snapshot.rendering.status=="REVIEW_REQUIRED"||
+                 snapshot.rendering.status=="CLEAR_WITH_LIMITS") &&
+                snapshot.input.scriptsRead>=0 && snapshot.input.definiteRisks>=0 && snapshot.input.uncertainRisks>=0 &&
+                snapshot.animator.controllersChecked>=0 && snapshot.animator.statesChecked>=0 &&
+                snapshot.animator.transitionsChecked>=0 && snapshot.animator.definiteFindings>=0 &&
+                snapshot.rendering.materialPathsInspected>=0 && snapshot.rendering.materialSubassetsInspected>=0 &&
+                snapshot.rendering.prefabPathsInspected>=0 && snapshot.rendering.rendererSlotsInspected>=0 &&
+                snapshot.rendering.definiteFailures>=0 && snapshot.rendering.reviews>=0 &&
                 ValidField(snapshot.input.inputHandling) &&
                 ValidField(snapshot.input.inputSystemPackage) &&
                 ValidField(snapshot.rendering.pipeline) && ValidField(snapshot.rendering.folder) &&
                 snapshot.input.findings.Count + snapshot.animator.findings.Count +
-                    snapshot.rendering.findings.Count <= MaximumReportFindings;
+                    snapshot.rendering.findings.Count <= MaximumReportFindings &&
+                snapshot.input.findings.All(f=>f!=null&&KnownSeverity(f.severity)) &&
+                snapshot.animator.findings.All(f=>f!=null&&KnownSeverity(f.severity)) &&
+                snapshot.rendering.findings.All(f=>f!=null&&KnownSeverity(f.severity)) &&
+                !ContradictoryClear(snapshot);
+        }
+        // Historical source reports may carry a stale clear verdict. Do not
+        // turn such reports into accepted baselines, even if both are identical.
+        private static bool ContradictoryClear(HprSavedPreflight s)
+        {
+            if(s.status!="NO_ISSUES_IN_CHECKED_CONTRACTS")return false;
+            return s.input.result!="NO_OBVIOUS_RISK_DETECTED"||
+                s.animator.status!="NO_ISSUES_IN_CHECKED_CONTRACTS"||
+                s.rendering.status!="CLEAR_WITH_LIMITS"||
+                s.input.definiteRisks>0||s.input.uncertainRisks>0||s.animator.definiteFindings>0||
+                s.rendering.definiteFailures>0||s.rendering.reviews>0||
+                s.input.findings.Any(f=>Risk(f.severity)||Review(f.severity))||
+                s.animator.findings.Any(f=>Risk(f.severity)||Review(f.severity))||
+                s.rendering.findings.Any(f=>Risk(f.severity)||Review(f.severity));
         }
         private static Dictionary<string,Accumulator> Index(HprSavedPreflight snapshot)
         {
@@ -234,7 +264,9 @@ namespace HPR.ProjectPreflightDelta
                 baseline.animator.statesChecked != current.animator.statesChecked ||
                 baseline.animator.transitionsChecked != current.animator.transitionsChecked ||
                 baseline.rendering.materialPathsInspected != current.rendering.materialPathsInspected ||
-                baseline.rendering.prefabPathsInspected != current.rendering.prefabPathsInspected;
+                baseline.rendering.prefabPathsInspected != current.rendering.prefabPathsInspected ||
+                baseline.rendering.materialSubassetsInspected != current.rendering.materialSubassetsInspected ||
+                baseline.rendering.rendererSlotsInspected != current.rendering.rendererSlotsInspected;
             try
             {
                 DiffEntries(report,Index(baseline),Index(current));

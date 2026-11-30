@@ -164,6 +164,26 @@ public static class ContractTests
         Need(CheckDiff(old,same).status=="INCOMPLETE",
              "unsupported combined status fails closed rather than inventing a pass");
         same=Clone(old);
+        same.rendering.status="UNRECOGNIZED_MODULE_RESULT";
+        Need(CheckDiff(old,same).status=="INCOMPLETE","future module result cannot be compared as complete");
+        same=Clone(old);
+        same.input.findings[0].severity="FUTURE_SEVERITY";
+        Need(CheckDiff(old,same).status=="INCOMPLETE","future finding severity cannot produce misleading regressions");
+        same=Clone(old);
+        same.rendering.materialSubassetsInspected=-1;
+        Need(CheckDiff(old,same).status=="INCOMPLETE","negative source coverage is malformed");
+        same=Clone(old);
+        same.rendering.rendererSlotsInspected+=1;
+        Need(CheckDiff(old,same).sourceCoverageChanged&&CheckDiff(old,same).status=="REVIEW_REQUIRED",
+            "changed renderer slots within the same prefab count are still changed coverage");
+        same=Clone(old);
+        same.rendering.materialSubassetsInspected+=1;
+        Need(CheckDiff(old,same).sourceCoverageChanged&&CheckDiff(old,same).status=="REVIEW_REQUIRED",
+            "changed material subasset count is visible");
+        same=Clone(old);
+        same.status="NO_ISSUES_IN_CHECKED_CONTRACTS";
+        Need(CheckDiff(old,same).status=="INCOMPLETE","old report claiming clear despite retained errors is untrusted");
+        same=Clone(old);
         same.animator.findings=null;
         Need(CheckDiff(old,same).status=="INCOMPLETE",
              "missing serialized findings array cannot be interpreted as no errors");
