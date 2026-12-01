@@ -5,10 +5,10 @@ using System.Linq;
 using System.Text.Json;
 namespace UnityEngine
 {
-    public class Object {public string name;public string guid;public long localId;}
+    public class Object {public string name;public string guid;public long localId; public readonly Dictionary<string,UnityEditor.SerializedProperty> Fields=new Dictionary<string,UnityEditor.SerializedProperty>();}
     public class Component:Object {public Transform transform;}
     public class Transform:Component {public Transform parent;public int GetSiblingIndex()=>0;}
-    public class GameObject:Object {public Component[] GetComponentsInChildren(Type type,bool inactive)=>Array.Empty<Component>();}
+    public class GameObject:Object {public Component[] Components=Array.Empty<Component>();public Component[] GetComponentsInChildren(Type type,bool inactive)=>Components.Where(type.IsInstanceOfType).ToArray();}
     public struct Vector2 {public Vector2(float x,float y){}}
     public class GUIStyle {public int fontSize;public bool wordWrap;public GUIStyle(object style){}}
     public class GUILayoutOption {}
@@ -60,8 +60,9 @@ namespace UnityEditor
     }
     public class SerializedObject:IDisposable
     {
-        public SerializedObject(Object obj){}
-        public SerializedProperty FindProperty(string name)=>null;
+        readonly Object target;
+        public SerializedObject(Object obj){target=obj;}
+        public SerializedProperty FindProperty(string name)=>target.Fields.TryGetValue(name,out var p)?p:null;
         public void Dispose(){}
     }
     public enum MessageType{None,Info,Warning,Error}
@@ -106,7 +107,10 @@ namespace UnityEditor
         public static readonly List<string> Loads=new List<string>();
         public static string GetAssetPath(Object folder)=>folder is DefaultAsset a?a.path:"";
         public static bool IsValidFolder(string folder)=>folder!=null&&folder.StartsWith("Assets",StringComparison.Ordinal);
-        public static string[] FindAssets(string filter,string[] folders)=>Array.Empty<string>();
+        public static string[] FindAssets(string filter,string[] folders)=>Assets.Where(pair=>
+            folders.Any(f=>pair.Key.StartsWith(f+"/",StringComparison.Ordinal)) &&
+            pair.Value.Any(o=>filter=="t:Prefab"?o is GameObject:o.GetType().Name==filter.Substring(2)))
+            .Select(pair=>pair.Value[0].guid).Distinct().ToArray();
         public static string GUIDToAssetPath(string guid)=>Assets.FirstOrDefault(x=>x.Value.Any(v=>v.guid==guid)).Key??"";
         public static string AssetPathToGUID(string path)=>Assets.TryGetValue(path,out var a)&&a.Length>0?a[0].guid:"";
         public static Object[] LoadAllAssetsAtPath(string path)
@@ -122,5 +126,17 @@ namespace UnityEditor
         public static bool DisplayCancelableProgressBar(string title,string text,float v)=>false;
         public static void ClearProgressBar(){}
         public static string SaveFilePanel(string title,string dir,string name,string ext)=>"";
+    }
+}
+
+namespace UnityEngine.Events
+{
+    public enum UnityEventCallState {Off,EditorAndRuntime,RuntimeOnly}
+    public class UnityEventBase
+    {
+        public readonly List<(UnityEventCallState state,string method)> Calls=new List<(UnityEventCallState,string)>();
+        public int GetPersistentEventCount()=>Calls.Count;
+        public UnityEventCallState GetPersistentListenerState(int i)=>Calls[i].state;
+        public string GetPersistentMethodName(int i)=>Calls[i].method;
     }
 }

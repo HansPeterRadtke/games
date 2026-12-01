@@ -1,6 +1,7 @@
 // Copyright (c) Multiverse. Original private evaluation, Editor only.
 #if UNITY_EDITOR
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Events;
 using Object = UnityEngine.Object;
 
 namespace HPR.InputActionContracts
@@ -23,6 +25,7 @@ namespace HPR.InputActionContracts
     {
         public string schema="hpr-input-action-contracts-v1", unityVersion, folder, status="INCOMPLETE";
         public int inputAssetsInspected, referencesInspected, prefabsInspected, playersInspected;
+        public int playersUsingUnityEvents, actionEventRoutesInspected, persistentListenerEntriesInspected;
         public int errors,reviews,unverified;
         public List<Finding> findings=new List<Finding>();
     }
@@ -30,11 +33,14 @@ namespace HPR.InputActionContracts
     {
         public const int MaxPaths=2500, MaxObjects=8000, MaxFindings=4000;
         public const int MaxReportBytes=4*1024*1024;
+        public const int MaxEventRoutes=8000, MaxListenerEntries=16000;
         static readonly string AssemblyName="Unity.InputSystem";
         sealed class Api
         {
             public Type asset,reference,player;
-            public MethodInfo findAction,findMap,findScheme;
+            public MethodInfo findAction,findMap,findScheme,findActionByNameOrId;
+            public Type actionEvent;
+            public PropertyInfo notifications,eventRoutes,eventId,eventName;
         }
         static Api GetApi()
         {
@@ -53,6 +59,17 @@ namespace HPR.InputActionContracts
             api.findScheme=api.asset.GetMethod("FindControlSchemeIndex",new[]{typeof(string)});
             if(api.findAction==null||api.findMap==null||api.findScheme==null||
                 api.findScheme.ReturnType!=typeof(int))return null;
+            // The inspected installed Input System versions use these PUBLIC
+            // accessors without initializing actions or invoking callbacks.
+            api.findActionByNameOrId=api.asset.GetMethod("FindAction",new[]{typeof(string),typeof(bool)});
+            api.actionEvent=api.player.GetNestedType("ActionEvent",BindingFlags.Public);
+            api.notifications=api.player.GetProperty("notificationBehavior");
+            api.eventRoutes=api.player.GetProperty("actionEvents");
+            if(api.actionEvent!=null)
+            {
+                api.eventId=api.actionEvent.GetProperty("actionId");
+                api.eventName=api.actionEvent.GetProperty("actionName");
+            }
             return api;
         }
         static void Add(Report r,string severity,string code,string path,string loc,string msg,
@@ -114,6 +131,85 @@ namespace HPR.InputActionContracts
                     Add(r,"ERROR","MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.",obj,"reference");
             }
         }
+        // A saved enabled listener is evidence of an intended event route, not
+        // proof that its target method is callable. Do not execute UnityEvents.
+        static void ActionEventRoutes(Report r,Api api,Component player,Object asset,
+            string path,string location,GameObject prefab)
+        {
+            if(api.notifications==null||!api.notifications.PropertyType.IsEnum)
+                throw new InvalidOperationException("Unsupported PlayerInput notification behavior API.");
+            string mode=api.notifications.GetValue(player)?.ToString();
+            if(mode=="SendMessages"||mode=="BroadcastMessages"||mode=="InvokeCSharpEvents")return;
+            if(mode!="InvokeUnityEvents")
+                throw new InvalidOperationException("Unknown PlayerInput notification behavior: "+mode);
+            r.playersUsingUnityEvents++;
+            if(api.actionEvent==null||!typeof(UnityEventBase).IsAssignableFrom(api.actionEvent)||
+                api.eventId==null||api.eventId.PropertyType!=typeof(string)||
+                api.eventName==null||api.eventName.PropertyType!=typeof(string)||
+                api.eventRoutes==null||api.findActionByNameOrId==null)
+                throw new InvalidOperationException("Unsupported saved PlayerInput action-event API.");
+            // With no saved action asset, resolution is intentionally
+            // unverified (runtime assignment may be legitimate).
+            if(asset==null)return;
+            var routes=api.eventRoutes.GetValue(player) as IEnumerable;
+            if(routes==null)throw new InvalidOperationException("Saved action-event collection unavailable.");
+            int index=0;
+            var configuredIds=new HashSet<Guid>();
+            foreach(var route in routes)
+            {
+                if(r.actionEventRoutesInspected>=MaxEventRoutes)
+                    throw new InvalidOperationException("Action-event route cap reached. Select a narrower folder.");
+                if(route==null||!api.actionEvent.IsInstanceOfType(route)||!(route is UnityEventBase evt))
+                    throw new InvalidOperationException("Unreadable saved action event.");
+                string id=(string)api.eventId.GetValue(route)??"";
+                string label=(string)api.eventName.GetValue(route)??"";
+                string loc=location+" / Action event ["+index+++"]"+(label.Length==0?"":" "+label);
+                int listeners=evt.GetPersistentEventCount();
+                if(listeners<0||listeners>MaxListenerEntries-r.persistentListenerEntriesInspected)
+                    throw new InvalidOperationException("Persistent listener cap reached. Select a narrower folder.");
+                int configured=0;
+                for(int i=0;i<listeners;i++)
+                {
+                    var state=evt.GetPersistentListenerState(i);
+                    if(state!=UnityEventCallState.Off&&state!=UnityEventCallState.RuntimeOnly&&
+                        state!=UnityEventCallState.EditorAndRuntime)
+                        throw new InvalidOperationException("Unknown persistent listener state.");
+                    if(state!=UnityEventCallState.Off&&!string.IsNullOrEmpty(evt.GetPersistentMethodName(i)))
+                        configured++;
+                    r.persistentListenerEntriesInspected++;
+                }
+                r.actionEventRoutesInspected++;
+                // PlayerInput.InitializeActions uses FindAction(string), not
+                // FindAction(Guid). A name-based identifier can resolve, and
+                // must not be falsely diagnosed as disconnected.
+                object resolved=null;
+                bool malformed=false;
+                if(id.Length!=0)
+                {
+                    try{resolved=api.findActionByNameOrId.Invoke(asset,new object[]{id,false});}
+                    catch(TargetInvocationException ex) when(ex.InnerException is ArgumentException){malformed=true;}
+                }
+                if(resolved==null)
+                {
+                    string severity=configured>0?"ERROR":"REVIEW";
+                    string code=id.Length==0?"EVENT_ACTION_ID_UNSET":malformed?"INVALID_EVENT_ACTION":"MISSING_EVENT_ACTION";
+                    Add(r,severity,code,path,loc,(id.Length==0?"The saved route has no action identifier.":
+                        malformed?"The saved action path is malformed.":"The saved action identifier '"+id+"' does not resolve in the assigned action asset.")+
+                        " Enabled saved listener entries: "+configured+". This does not inspect callback method validity or runtime listeners.",
+                        prefab,"prefab");
+                    continue;
+                }
+                if(!Guid.TryParse(id,out Guid stableId)||stableId==Guid.Empty||
+                    !ReferenceEquals(api.findAction.Invoke(asset,new object[]{stableId}),resolved))
+                    Add(r,"REVIEW","EVENT_ACTION_NAME_LOOKUP",path,loc,
+                        "The saved identifier resolves by a name or path rather than a stable action GUID. Review renames or ambiguous names.",
+                        prefab,"prefab");
+                else if(configured>0&&!configuredIds.Add(stableId))
+                    Add(r,"REVIEW","DUPLICATE_CONFIGURED_EVENT_ROUTE",path,loc,
+                        "More than one saved event row with enabled listener entries refers to this action GUID. Confirm that multiple callbacks are intentional.",
+                        prefab,"prefab");
+            }
+        }
         static void Player(Report r,Api api,Component c,string path,GameObject prefab)
         {
             string loc=Hierarchy(c);
@@ -123,8 +219,9 @@ namespace HPR.InputActionContracts
                 string map=StringField(s,"m_DefaultActionMap"),scheme=StringField(s,"m_DefaultControlScheme");
                 if(a==null)
                 {
+                    ActionEventRoutes(r,api,c,null,path,loc,prefab);
                     Add(r,"REVIEW","PLAYER_ACTION_ASSET_UNASSIGNED",path,loc,
-                        "No saved actions asset. This may be assigned by your own runtime code.",prefab,"prefab");return;
+                        "No saved actions asset. This may be assigned by runtime code; saved action-event routes cannot be resolved without it.",prefab,"prefab");return;
                 }
                 if(!api.asset.IsInstanceOfType(a))throw new InvalidOperationException("Unexpected PlayerInput action asset type");
                 if(string.IsNullOrEmpty(map))
@@ -133,6 +230,7 @@ namespace HPR.InputActionContracts
                     Add(r,"ERROR","MISSING_DEFAULT_MAP",path,loc,"Saved default map '"+map+"' does not resolve in the assigned action asset.",prefab,"prefab");
                 if(!string.IsNullOrEmpty(scheme)&&((int)api.findScheme.Invoke(a,new object[]{scheme}))<0)
                     Add(r,"ERROR","MISSING_DEFAULT_SCHEME",path,loc,"Saved default control scheme '"+scheme+"' does not exist in the assigned action asset.",prefab,"prefab");
+                ActionEventRoutes(r,api,c,a,path,loc,prefab);
             }
         }
         // Never fall back to another object at the same path. A stale report
@@ -196,10 +294,11 @@ namespace HPR.InputActionContracts
                     foreach(var obj in objects)
                     {
                         if(obj==null)continue;
-                        if(api.asset.IsInstanceOfType(obj)){if(++r.inputAssetsInspected>MaxObjects)throw new InvalidOperationException("Input asset cap reached.");seen=true;}
+                        if(api.asset.IsInstanceOfType(obj)){if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected>=MaxObjects)throw new InvalidOperationException("Combined object cap reached.");r.inputAssetsInspected++;seen=true;}
                         else if(api.reference.IsInstanceOfType(obj))
                         {
-                            if(++r.referencesInspected+r.inputAssetsInspected>MaxObjects)throw new InvalidOperationException("Input object cap reached.");
+                            if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected>=MaxObjects)throw new InvalidOperationException("Combined object cap reached.");
+                            r.referencesInspected++;
                             seen=true;Reference(r,api,obj,path);
                         }
                     }
@@ -214,7 +313,8 @@ namespace HPR.InputActionContracts
                     foreach(var c in prefab.GetComponentsInChildren(api.player,true))
                     {
                         if(c==null)throw new InvalidOperationException("PlayerInput component unavailable");
-                        if(++r.playersInspected+r.referencesInspected+r.inputAssetsInspected>MaxObjects)throw new InvalidOperationException("Combined object cap reached.");
+                        if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected>=MaxObjects)throw new InvalidOperationException("Combined object cap reached.");
+                        r.playersInspected++;
                         Player(r,api,c,path,prefab);
                     }
                 }
@@ -265,6 +365,11 @@ namespace HPR.InputActionContracts
                 case "MISSING_DEFAULT_MAP":return "Missing default action map";
                 case "MISSING_DEFAULT_SCHEME":return "Missing default control scheme";
                 case "NO_INPUT_CONFIGURATION_IN_SCOPE":return "No saved input configuration inspected";
+                case "EVENT_ACTION_ID_UNSET":return "Action event has no action identifier";
+                case "INVALID_EVENT_ACTION":return "Action event lookup is malformed";
+                case "MISSING_EVENT_ACTION":return "Action event points to a missing action";
+                case "EVENT_ACTION_NAME_LOOKUP":return "Action event uses a name or path";
+                case "DUPLICATE_CONFIGURED_EVENT_ROUTE":return "Multiple configured events for one action";
                 case "SCAN_INCOMPLETE":return "Scan coverage incomplete";
                 default:return "Unrecognized diagnostic";
             }
@@ -296,7 +401,7 @@ namespace HPR.InputActionContracts
         void OnGUI()
         {
             GUILayout.Label("Input Action Contracts",EditorStyles.largeLabel);
-            EditorGUILayout.HelpBox("Read-only saved Input System references and prefab PlayerInput defaults. No runtime or device certification.",MessageType.Info);
+            EditorGUILayout.HelpBox("Read-only saved Input System references, prefab PlayerInput defaults and action-event routes. No runtime or device certification.",MessageType.Info);
             folder=(DefaultAsset)EditorGUILayout.ObjectField("Assets folder (optional)",folder,typeof(DefaultAsset),false);
             string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
             bool busy=EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode;
@@ -318,6 +423,9 @@ namespace HPR.InputActionContracts
             EditorGUILayout.HelpBox(StatusTitle(report.status)+" | "+report.errors+" errors, "+report.reviews+" reviews, "+report.unverified+" incomplete",
                 report.status=="INCOMPLETE"?MessageType.Error:report.errors>0?MessageType.Warning:MessageType.Info);
             EditorGUILayout.LabelField("References "+report.referencesInspected+" | PlayerInput "+report.playersInspected+" | Prefabs "+report.prefabsInspected);
+            EditorGUILayout.LabelField("Unity event players "+report.playersUsingUnityEvents+
+                " | Action event rows "+report.actionEventRoutesInspected+
+                " | Saved listener entries "+report.persistentListenerEntriesInspected);
             var next=EditorGUILayout.TextField("Search findings",search);
             if(next!=search){search=next;page=0;}
             int nextSeverity=EditorGUILayout.Popup("Severity",severityFilter,new[]{"All findings","Errors","Reviews","Incomplete"});

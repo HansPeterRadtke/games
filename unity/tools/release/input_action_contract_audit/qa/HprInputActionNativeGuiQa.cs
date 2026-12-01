@@ -52,8 +52,9 @@ public static class HprInputActionNativeGuiQa
             var search=Read<string>("search");
             if(step==0)
             {
-                Need(r.status=="ISSUES_FOUND"&&r.errors==4&&r.reviews==1&&r.findings.Count==5,
-                    "actual clicked scan must find five original saved issues");
+                Need(r.status=="ISSUES_FOUND"&&r.errors==5&&r.reviews==4&&r.findings.Count==9&&
+                    r.actionEventRoutesInspected==5&&r.persistentListenerEntriesInspected==4,
+                    "actual clicked scan must find original and saved event issues");
                 Mark("SCAN_PASS");step++;
             }
             else if(step==1&&search==Query)
@@ -63,10 +64,14 @@ public static class HprInputActionNativeGuiQa
                 Mark("SEARCH_PASS");step++;
             }
             else if(step==2&&Selection.activeObject!=null&&AssetDatabase.GetAssetPath(Selection.activeObject)==PathToSelect)
-            {Mark("SELECT_PASS");step++;}
+            {
+                var finding=r.findings.Single(f=>f.path==PathToSelect&&f.code=="MISSING_ACTION_ID");
+                Need(Selection.activeObject==Scanner.ResolveSource(finding),"actual selected exact saved reference");
+                Mark("SELECT_PASS");step++;
+            }
             else if(step==3&&search=="")
             {
-                Need(r.status=="ISSUES_FOUND"&&r.findings.Count==5,"clear preserves evidence");
+                Need(r.status=="ISSUES_FOUND"&&r.findings.Count==9,"clear preserves evidence");
                 Mark("CLEAR_PASS");step++;
             }
             else if(step==4&&search=="MissingMapAndScheme")

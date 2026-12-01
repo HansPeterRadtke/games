@@ -6,8 +6,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
+using UnityEngine.Events;
 using HPR.InputActionContracts;
 public static class HprInputActionNativeQa
 {
@@ -19,6 +22,8 @@ public static class HprInputActionNativeQa
     const string ValidPrefab=Root+"/ValidPlayer.prefab";
     const string InvalidPrefab=Root+"/MissingMapAndScheme.prefab";
     const string UnsetPrefab=Root+"/RuntimeAssignedPlayer.prefab";
+    const string EventPrefab=Root+"/SavedActionEvents.prefab";
+    const string InactiveEvents=Root+"/InactiveActionEvents.prefab";
     static string Out=>Environment.GetEnvironmentVariable("HPR_INPUT_ACTION_NATIVE_OUT");
     static void Need(bool value,string reason){if(!value)throw new Exception("HPR_INPUT_ACTION_QA: "+reason);}
     static string Sha(string p){using(var s=SHA256.Create())using(var f=File.OpenRead(p))return BitConverter.ToString(s.ComputeHash(f)).Replace("-","").ToLowerInvariant();}
@@ -36,7 +41,8 @@ public static class HprInputActionNativeQa
             EditorUtility.SetDirty(reference);
         }
     }
-    static void SavePlayer(string path,InputActionAsset asset,string map,string scheme)
+    static void SavePlayer(string path,InputActionAsset asset,string map,string scheme,
+        Action<PlayerInput,GameObject> configure=null)
     {
         var root=new GameObject("Test player");
         root.SetActive(false);
@@ -52,9 +58,26 @@ public static class HprInputActionNativeQa
                 s.FindProperty("m_DefaultControlScheme").stringValue=scheme;
                 s.ApplyModifiedPropertiesWithoutUndo();
             }
+            if(configure!=null)configure(pi,child);
             Need(PrefabUtility.SaveAsPrefabAsset(root,path)!=null,"Native fixture prefab saved");
         }
         finally{UnityEngine.Object.DestroyImmediate(root);}
+    }
+    static void SaveEventRoutes(PlayerInput pi,GameObject target,InputAction valid,bool active)
+    {
+        // Real InputSystem ActionEvent objects and public Unity persistent
+        // listener APIs. Never invoke these callbacks in the private fixture.
+        var gone=Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        var good=new PlayerInput.ActionEvent(valid);
+        var broken=new PlayerInput.ActionEvent(gone,"Deleted action");
+        var disabled=new PlayerInput.ActionEvent(gone,"Disabled listener");
+        var empty=new PlayerInput.ActionEvent();
+        var duplicate=new PlayerInput.ActionEvent(valid.id,"Renamed display label");
+        foreach(var evt in new[]{good,broken,disabled,duplicate})
+            UnityEventTools.AddBoolPersistentListener(evt,target.SetActive,true);
+        disabled.SetPersistentListenerState(0,UnityEventCallState.Off);
+        pi.actionEvents=new ReadOnlyArray<PlayerInput.ActionEvent>(new[]{good,broken,disabled,empty,duplicate});
+        pi.notificationBehavior=active?PlayerNotifications.InvokeUnityEvents:PlayerNotifications.SendMessages;
     }
     public static void Prepare()
     {
@@ -86,6 +109,8 @@ public static class HprInputActionNativeQa
         SaveRef(Invalid,move,"not-an-action-guid");
         SavePlayer(InvalidPrefab,asset,"RemovedMap","RemovedScheme");
         SavePlayer(UnsetPrefab,null,"","");
+        SavePlayer(EventPrefab,asset,"Gameplay","Keyboard",(pi,target)=>SaveEventRoutes(pi,target,move,true));
+        SavePlayer(InactiveEvents,asset,"Gameplay","Keyboard",(pi,target)=>SaveEventRoutes(pi,target,move,false));
         AssetDatabase.SaveAssets();
         var paths=Directory.GetFiles(Root,"*",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         File.WriteAllLines(Path.Combine(Out,"saved-fixture-sha.txt"),paths.Select(p=>Sha(p)+" "+p));
@@ -98,8 +123,19 @@ public static class HprInputActionNativeQa
         Action unchanged=()=>{foreach(var line in lines){string path=line.Substring(65);Need(Sha(path)==line.Substring(0,64),"saved original changed "+path);}};
         unchanged();
         var report=Scanner.Scan(Root);
-        Need(report.status=="ISSUES_FOUND"&&report.errors==4&&report.reviews==1&&report.unverified==0&&report.playersInspected==3,
-            "four actual broken saved contracts and one intentional runtime-assigned review");
+        Need(report.status=="ISSUES_FOUND"&&report.errors==5&&report.reviews==4&&report.unverified==0&&report.playersInspected==5,
+            "original saved errors plus disconnected configured event, disabled/empty/duplicate reviews");
+        Need(report.playersUsingUnityEvents==1&&report.actionEventRoutesInspected==5&&
+            report.persistentListenerEntriesInspected==4,"actual saved event and listener coverage");
+        Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="MISSING_EVENT_ACTION"&&f.severity=="ERROR")==1,
+            "configured missing event route is error");
+        Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="MISSING_EVENT_ACTION"&&f.severity=="REVIEW")==1,
+            "disabled missing event route is review");
+        Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="EVENT_ACTION_ID_UNSET"&&f.severity=="REVIEW")==1,
+            "unconfigured empty event row is review");
+        Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="DUPLICATE_CONFIGURED_EVENT_ROUTE"&&f.severity=="REVIEW")==1,
+            "duplicate configured stable GUID is review");
+        Need(!report.findings.Any(f=>f.path==InactiveEvents),"inactive notification mode ignores retained event rows");
         foreach(var pair in new[]{Bad+"|MISSING_ACTION_ID",Invalid+"|INVALID_ACTION_ID",InvalidPrefab+"|MISSING_DEFAULT_MAP",
             InvalidPrefab+"|MISSING_DEFAULT_SCHEME",UnsetPrefab+"|PLAYER_ACTION_ASSET_UNASSIGNED"})
         {
@@ -131,6 +167,8 @@ public static class HprInputActionNativeQa
         Scanner.Export(report,output);
         var saved=JsonUtility.FromJson<Report>(File.ReadAllText(output));
         Need(saved.status==report.status&&saved.findings.Count==report.findings.Count,"native JSON result/evidence");
+        Need(saved.playersUsingUnityEvents==1&&saved.actionEventRoutesInspected==5&&
+            saved.persistentListenerEntriesInspected==4,"native JSON event coverage roundtrip");
         Need(saved.findings.Zip(report.findings,(a,b)=>a.sourceGuid==b.sourceGuid&&a.sourceLocalId==b.sourceLocalId&&
             a.sourceKind==b.sourceKind).All(x=>x),"native JSON retains exact source identity");
         var bytes=Sha(output);bool refused=false;
@@ -142,7 +180,7 @@ public static class HprInputActionNativeQa
         unchanged();
         File.WriteAllText(Path.Combine(Out,"native-receipt.txt"),"HPR_INPUT_ACTION_NATIVE_BUYER_PASS\nunity="+Application.unityVersion+
             "\nactual_inputactions_subassets=PASS\nvalid_and_broken_references=PASS\nnested_inactive_PlayerInput=PASS\n"+
-            "cancellation_and_create_only_export=PASS\nsaved_fixtures_unchanged=PASS\nexact_native_source_identity=PASS\n"+
+            "cancellation_and_create_only_export=PASS\nsaved_fixtures_unchanged=PASS\nexact_native_source_identity=PASS\nsaved_action_event_routes_and_listener_states=PASS\n"+
             "errors="+report.errors+"\nreviews="+report.reviews+"\n");
         Debug.Log("HPR_INPUT_ACTION_NATIVE_BUYER_PASS");
     }
