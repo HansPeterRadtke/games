@@ -1,0 +1,80 @@
+# Private native acceptance of the two exact retained candidates
+
+This is private QA infrastructure, not part of either product and not a
+new buyer package. It does not change any original accepted source bytes.
+It prepares a reproducible native author/export/fresh-buyer route for:
+
+* Optional five-module Project Preflight (v6 base plus v4 saved Input
+  Action Contracts); independent clean buyers without the optional Input
+  System and with the exact installed local Input System tarball.
+* Production Flow Lab v0.1.0; fresh independent buyer and its existing
+  native comparison/ranking and Unity JSON roundtrip fixture.
+
+## Required admission
+
+Use a separately admitted native Unity job and the actual available
+storage/terms checks. The runner requires more than 67 GiB available on
+/data at launch (the established 65 GiB optional native floor plus
+2 GiB working margin) and more than 65 GiB before every editor launch.
+The previous five archived native fixture trees occupied approximately
+1 GiB combined. Neither threshold grants admission, makes current
+financial storage pressure safe, or authorizes accepting Unity terms.
+No automated agreement, remote package installation or publisher action.
+
+Run from the canonical Unity producer source checkout after verifying the
+immutable private source manifest against its earlier receipt:
+
+    bash unity/tools/release/native_candidate_qa/run_native_candidate_acceptance.sh KIND /absolute/private/MANIFEST.json EXPECTED_MANIFEST_SHA256 /absolute/private/NEW_RESULT /data/tmp/hpr-private-native-candidate-UNIQUE 6000.6.8f1
+
+KIND is optional-preflight or production-flow. The other installed target
+is 2022.3.22f1. The source manifest pin must come from the earlier
+independent receipt, not a freshly calculated digest of a potentially
+changed manifest. All outputs are fresh, private and create-only. Do not
+reuse failed or existing buyer directories or replay uncertain effects.
+
+The Python checker verifies exact ZIP member sizes/hashes, scoped paths,
+ordinary files, metadata pairs, all GUIDs, and native TAR identities
+against the pinned source. It reads archives without extracting unsafe
+members; source files are materialized individually in a fresh author
+tree. After Unity exports the archive, the independently imported buyer
+vendor tree must match every payload and metadata byte. Extra, missing,
+duplicate, linked or altered source fails closed. For the optional
+product, the checker refuses duplicate standalone vendor module roots.
+The runner also records actual package manifest and lock evidence. An
+absent lock in a truly empty-dependency manifest is explicitly recorded
+as unobserved, not synthesized; the real missing-type test is separate.
+The present buyer must resolve the exact local installed Input System
+tarball and no registry dependency. Preserve and compare package
+configuration before and after the audits.
+
+## Real acceptance still required
+
+The batch runner prepares actual saved input-action and persistent
+callback cases for the optional variant, uses the existing typed native
+fixture and checks that the original three-audit combined report does
+not silently claim optional coverage. The existing base four-module
+native behavioral receipts remain distinct; the runner is **not** a new
+full rendering, Animator, pipeline or Play Mode acceptance of that base.
+For Production Flow Lab it executes the genuine private native fixture
+for scenario output and ranking with JSON roundtrips. The runner's
+batch-result file is not a GUI screenshot receipt.
+
+Run the remaining exact product-specific native regression matrix and
+real mouse/keyboard GUI acceptance separately after native identity and
+batch verification. Capture original screenshots only from actual Unity
+windows and verify the image and corresponding interaction evidence.
+Do not infer native acceptance from a compile, a source ZIP, a generated
+synthetic TAR, or historical native package success. The author fixture
+uses the legacy ExportPackage API already exercised by the preserved
+native exports; Unity 6.6 emits an API deprecation warning. Its replacement
+must be independently validated before changing native export behavior.
+This is a private QA fixture warning, not a product source warning.
+
+Source QA: tests/test_unity_native_candidate_identity.py contains synthetic
+archive and package-lock positives and adversarial negatives. Compile
+the actual retained five-module stage and production-flow source with
+CompileCandidateFixtures.csproj against both installed editor APIs.
+Do not include QA fixtures or runners in buyer Assets. Preserve the
+retained source archives, previous accepted native archives, licenses
+and single seller evidence. No commercial distribution or public listing
+is authorized by this QA.
