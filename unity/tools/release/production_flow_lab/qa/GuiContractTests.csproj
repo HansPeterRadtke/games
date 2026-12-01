@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><DefineConstants>UNITY_EDITOR</DefineConstants>
+    <FlowWindowSource Condition="'$(FlowWindowSource)' == ''">../Assets/HPRProductionFlowLab/Editor/HprProductionFlowWindow.cs</FlowWindowSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="GuiContractTests.cs"/>
+    <Compile Include="StubFlowEditor.cs"/>
+    <Compile Include="../Assets/HPRProductionFlowLab/Editor/HprProductionFlowCore.cs"/>
+    <Compile Include="$(FlowWindowSource)"/>
+  </ItemGroup>
+</Project>
