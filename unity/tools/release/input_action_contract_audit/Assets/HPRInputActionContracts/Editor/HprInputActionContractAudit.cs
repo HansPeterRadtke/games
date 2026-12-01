@@ -26,6 +26,7 @@ namespace HPR.InputActionContracts
         public string schema="hpr-input-action-contracts-v1", unityVersion, folder, status="INCOMPLETE";
         public int inputAssetsInspected, referencesInspected, prefabsInspected, playersInspected;
         public int playersUsingUnityEvents, actionEventRoutesInspected, persistentListenerEntriesInspected;
+        public int connectedCallbackEntriesInspected;
         public int errors,reviews,unverified;
         public List<Finding> findings=new List<Finding>();
     }
@@ -131,6 +132,34 @@ namespace HPR.InputActionContracts
                     Add(r,"ERROR","MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.",obj,"reference");
             }
         }
+        // A name-level check only: overload selection, signature, saved argument,
+        // static target type and runtime invocation are deliberately not certified.
+        // Look through declared methods at every inheritance level, without
+        // invoking methods, constructing components or loading an assembly.
+        static void Callback(Report r,UnityEventBase evt,int index,string method,
+            string path,string location,GameObject prefab)
+        {
+            var target=evt.GetPersistentTarget(index);
+            var loc=location+" / Listener ["+index+"]";
+            r.connectedCallbackEntriesInspected++;
+            if(target==null)
+            {
+                Add(r,"REVIEW","EVENT_CALLBACK_TARGET_UNRESOLVED",path,loc,
+                    "The saved listener '"+method+"' has no live target object. Review the saved target or static callback; method availability cannot be determined.",
+                    prefab,"prefab");
+                return;
+            }
+            var type=target.GetType();
+            for(var current=type;current!=null;current=current.BaseType)
+            {
+                if(current.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|
+                    BindingFlags.Static|BindingFlags.DeclaredOnly).Any(m=>m.Name==method))return;
+            }
+            Add(r,"ERROR","MISSING_EVENT_CALLBACK_METHOD",path,loc,
+                "No method named '"+method+"' exists on the saved target type "+type.FullName+
+                " or its base types. Review renamed or removed callbacks. This checks method names, not signatures.",
+                prefab,"prefab");
+        }
         // A saved enabled listener is evidence of an intended event route, not
         // proof that its target method is callable. Do not execute UnityEvents.
         static void ActionEventRoutes(Report r,Api api,Component player,Object asset,
@@ -167,15 +196,16 @@ namespace HPR.InputActionContracts
                 int listeners=evt.GetPersistentEventCount();
                 if(listeners<0||listeners>MaxListenerEntries-r.persistentListenerEntriesInspected)
                     throw new InvalidOperationException("Persistent listener cap reached. Select a narrower folder.");
-                int configured=0;
+                var configured=new List<KeyValuePair<int,string>>();
                 for(int i=0;i<listeners;i++)
                 {
                     var state=evt.GetPersistentListenerState(i);
                     if(state!=UnityEventCallState.Off&&state!=UnityEventCallState.RuntimeOnly&&
                         state!=UnityEventCallState.EditorAndRuntime)
                         throw new InvalidOperationException("Unknown persistent listener state.");
-                    if(state!=UnityEventCallState.Off&&!string.IsNullOrEmpty(evt.GetPersistentMethodName(i)))
-                        configured++;
+                    string method=evt.GetPersistentMethodName(i);
+                    if(state!=UnityEventCallState.Off&&!string.IsNullOrEmpty(method))
+                        configured.Add(new KeyValuePair<int,string>(i,method));
                     r.persistentListenerEntriesInspected++;
                 }
                 r.actionEventRoutesInspected++;
@@ -191,11 +221,11 @@ namespace HPR.InputActionContracts
                 }
                 if(resolved==null)
                 {
-                    string severity=configured>0?"ERROR":"REVIEW";
+                    string severity=configured.Count>0?"ERROR":"REVIEW";
                     string code=id.Length==0?"EVENT_ACTION_ID_UNSET":malformed?"INVALID_EVENT_ACTION":"MISSING_EVENT_ACTION";
                     Add(r,severity,code,path,loc,(id.Length==0?"The saved route has no action identifier.":
                         malformed?"The saved action path is malformed.":"The saved action identifier '"+id+"' does not resolve in the assigned action asset.")+
-                        " Enabled saved listener entries: "+configured+". This does not inspect callback method validity or runtime listeners.",
+                        " Enabled saved listener entries: "+configured.Count+". Callback names on disconnected routes are not checked.",
                         prefab,"prefab");
                     continue;
                 }
@@ -204,10 +234,12 @@ namespace HPR.InputActionContracts
                     Add(r,"REVIEW","EVENT_ACTION_NAME_LOOKUP",path,loc,
                         "The saved identifier resolves by a name or path rather than a stable action GUID. Review renames or ambiguous names.",
                         prefab,"prefab");
-                else if(configured>0&&!configuredIds.Add(stableId))
+                else if(configured.Count>0&&!configuredIds.Add(stableId))
                     Add(r,"REVIEW","DUPLICATE_CONFIGURED_EVENT_ROUTE",path,loc,
                         "More than one saved event row with enabled listener entries refers to this action GUID. Confirm that multiple callbacks are intentional.",
                         prefab,"prefab");
+                foreach(var listener in configured)
+                    Callback(r,evt,listener.Key,listener.Value,path,loc,prefab);
             }
         }
         static void Player(Report r,Api api,Component c,string path,GameObject prefab)
@@ -370,6 +402,8 @@ namespace HPR.InputActionContracts
                 case "MISSING_EVENT_ACTION":return "Action event points to a missing action";
                 case "EVENT_ACTION_NAME_LOOKUP":return "Action event uses a name or path";
                 case "DUPLICATE_CONFIGURED_EVENT_ROUTE":return "Multiple configured events for one action";
+                case "MISSING_EVENT_CALLBACK_METHOD":return "Saved callback method name missing";
+                case "EVENT_CALLBACK_TARGET_UNRESOLVED":return "Saved callback target unresolved";
                 case "SCAN_INCOMPLETE":return "Scan coverage incomplete";
                 default:return "Unrecognized diagnostic";
             }
@@ -401,7 +435,7 @@ namespace HPR.InputActionContracts
         void OnGUI()
         {
             GUILayout.Label("Input Action Contracts",EditorStyles.largeLabel);
-            EditorGUILayout.HelpBox("Read-only saved Input System references, prefab PlayerInput defaults and action-event routes. No runtime or device certification.",MessageType.Info);
+            EditorGUILayout.HelpBox("Read-only saved Input System references, prefab PlayerInput defaults, action-event routes and connected callback names. No signature, runtime or device certification.",MessageType.Info);
             folder=(DefaultAsset)EditorGUILayout.ObjectField("Assets folder (optional)",folder,typeof(DefaultAsset),false);
             string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
             bool busy=EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode;
@@ -426,6 +460,7 @@ namespace HPR.InputActionContracts
             EditorGUILayout.LabelField("Unity event players "+report.playersUsingUnityEvents+
                 " | Action event rows "+report.actionEventRoutesInspected+
                 " | Saved listener entries "+report.persistentListenerEntriesInspected);
+            EditorGUILayout.LabelField("Connected callback names/targets inspected "+report.connectedCallbackEntriesInspected);
             var next=EditorGUILayout.TextField("Search findings",search);
             if(next!=search){search=next;page=0;}
             int nextSeverity=EditorGUILayout.Popup("Severity",severityFilter,new[]{"All findings","Errors","Reviews","Incomplete"});

@@ -16,7 +16,11 @@ for version in 2022.3.22f1 6000.6.8f1; do
   test -d "$modules" || { echo 'Missing real installed Unity managed source module directory' >&2;exit 4; }
   defs=""
   if [[ "$version" == 6000.6.8f1 ]];then defs=UNITY_6000_0_OR_NEWER;fi
-  echo "ALL_FOUR_ORIGINAL_EDITOR_SCRIPTS_ONE_ROOT_ACTUAL_UNITY_DLL_COMPILE=$version"
+  if [[ -d "$stage/Assets/HPRProjectPreflightSuite/HPRInputActionContracts" ]]; then
+    echo "ALL_FIVE_EDITOR_SCRIPTS_ONE_ROOT_ACTUAL_UNITY_DLL_COMPILE=$version"
+  else
+    echo "ALL_FOUR_ORIGINAL_EDITOR_SCRIPTS_ONE_ROOT_ACTUAL_UNITY_DLL_COMPILE=$version"
+  fi
   DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
     DOTNET_CLI_HOME="$scratch" dotnet build "$root/CompileUnifiedStagedSource.csproj" \
     -p:UnityModules="$modules" -p:UnityVersion="$version" \

@@ -52,8 +52,8 @@ public static class HprInputActionNativeGuiQa
             var search=Read<string>("search");
             if(step==0)
             {
-                Need(r.status=="ISSUES_FOUND"&&r.errors==5&&r.reviews==4&&r.findings.Count==9&&
-                    r.actionEventRoutesInspected==5&&r.persistentListenerEntriesInspected==4,
+                Need(r.status=="ISSUES_FOUND"&&r.errors==6&&r.reviews==4&&r.findings.Count==10&&
+                    r.actionEventRoutesInspected==5&&r.persistentListenerEntriesInspected==5&&r.connectedCallbackEntriesInspected==3,
                     "actual clicked scan must find original and saved event issues");
                 Mark("SCAN_PASS");step++;
             }
@@ -71,7 +71,7 @@ public static class HprInputActionNativeGuiQa
             }
             else if(step==3&&search=="")
             {
-                Need(r.status=="ISSUES_FOUND"&&r.findings.Count==9,"clear preserves evidence");
+                Need(r.status=="ISSUES_FOUND"&&r.findings.Count==10,"clear preserves evidence");
                 Mark("CLEAR_PASS");step++;
             }
             else if(step==4&&search=="MissingMapAndScheme")

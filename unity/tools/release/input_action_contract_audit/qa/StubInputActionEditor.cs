@@ -135,6 +135,8 @@ namespace UnityEngine.Events
     public class UnityEventBase
     {
         public readonly List<(UnityEventCallState state,string method)> Calls=new List<(UnityEventCallState,string)>();
+        public readonly Dictionary<int,UnityEngine.Object> Targets=new Dictionary<int,UnityEngine.Object>();
+        public UnityEngine.Object GetPersistentTarget(int i)=>Targets.TryGetValue(i,out var target)?target:null;
         public int GetPersistentEventCount()=>Calls.Count;
         public UnityEventCallState GetPersistentListenerState(int i)=>Calls[i].state;
         public string GetPersistentMethodName(int i)=>Calls[i].method;

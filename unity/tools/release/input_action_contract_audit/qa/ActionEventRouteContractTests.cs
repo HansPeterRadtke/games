@@ -49,10 +49,18 @@ public static class ActionEventRouteContractTests
     static void Need(bool b,string why){checks++;if(!b)throw new Exception(why);}
     static readonly Guid Valid=Guid.Parse("eeeeeeee-aaaa-4444-bbbb-cccccccccccc");
     static readonly Guid Gone=Guid.Parse("dddddddd-aaaa-4444-bbbb-cccccccccccc");
+    class ParentTarget:Object {private void InheritedCallback(){throw new Exception("must not invoke callback");}}
+    class CallbackTarget:ParentTarget
+    {
+        public void OnInput(){throw new Exception("must not invoke callback");}
+        public static void StaticCallback(){throw new Exception("must not invoke callback");}
+        public void Overloaded(int n){throw new Exception("must not invoke callback");}
+        public void Overloaded(string s){throw new Exception("must not invoke callback");}
+    }
     static UnityEngine.InputSystem.PlayerInput.ActionEvent Event(string id,string name,bool configured=true,bool enabled=true)
     {
         var e=new UnityEngine.InputSystem.PlayerInput.ActionEvent{actionId=id,actionName=name};
-        if(configured)e.Calls.Add((enabled?UnityEventCallState.RuntimeOnly:UnityEventCallState.Off,"OnInput"));
+        if(configured){e.Calls.Add((enabled?UnityEventCallState.RuntimeOnly:UnityEventCallState.Off,"OnInput"));e.Targets[0]=new CallbackTarget();}
         return e;
     }
     static UnityEngine.InputSystem.PlayerInput Player(UnityEngine.InputSystem.PlayerNotifications mode,params UnityEngine.InputSystem.PlayerInput.ActionEvent[] events)
@@ -85,6 +93,27 @@ public static class ActionEventRouteContractTests
         Player(mode,Event(Valid.ToString(),"old display name"));
         r=Scanner.Scan();
         Need(r.status=="CLEAR_WITH_LIMITS"&&r.findings.Count==0,"stable GUID remains valid when label changes");
+        var callback=Event(Valid.ToString(),"connected");
+        callback.Calls[0]=(UnityEventCallState.RuntimeOnly,"DeletedCallback");
+        Player(mode,callback);r=Scanner.Scan();
+        Need(r.status=="ISSUES_FOUND"&&r.errors==1,"connected route with removed callback must not produce clear status");
+        Need(r.connectedCallbackEntriesInspected==1,"connected callback coverage");
+        Need(One(r,"MISSING_EVENT_CALLBACK_METHOD").location.Contains("Listener [0]"),"listener finding identifies exact row");
+        Need(Scanner.ResolveSource(One(r,"MISSING_EVENT_CALLBACK_METHOD"))!=null,"callback finding navigates to saved prefab");
+        callback.Targets.Clear();
+        r=Scanner.Scan();Need(r.errors==0&&r.reviews==1&&One(r,"EVENT_CALLBACK_TARGET_UNRESOLVED").severity=="REVIEW","null target may be static or missing; review only");
+        callback.Targets[0]=new CallbackTarget();
+        callback.Calls[0]=(UnityEventCallState.Off,"DeletedCallback");
+        r=Scanner.Scan();Need(r.status=="CLEAR_WITH_LIMITS"&&r.connectedCallbackEntriesInspected==0,"disabled callback ignored");
+        foreach(var method in new[]{"InheritedCallback","StaticCallback","Overloaded","OnInput"})
+        {
+            callback.Calls[0]=(UnityEventCallState.RuntimeOnly,method);
+            r=Scanner.Scan();Need(r.status=="CLEAR_WITH_LIMITS","existing method name is not a missing-method finding: "+method);
+        }
+        callback.Calls[0]=(UnityEventCallState.RuntimeOnly,"");
+        r=Scanner.Scan();Need(r.status=="CLEAR_WITH_LIMITS"&&r.connectedCallbackEntriesInspected==0,"empty unconfigured row ignored");
+        callback.actionId=Gone.ToString();callback.Calls[0]=(UnityEventCallState.RuntimeOnly,"DeletedCallback");
+        r=Scanner.Scan();Need(r.errors==1&&r.connectedCallbackEntriesInspected==0&&One(r,"MISSING_EVENT_ACTION")!=null,"disconnected route does not create cascading callback findings");
         Player(mode,Event("Move","name-based"),Event("Gameplay/","malformed"));
         r=Scanner.Scan();
         Need(r.errors==1&&r.reviews==1,"runtime name lookup not treated as missing");

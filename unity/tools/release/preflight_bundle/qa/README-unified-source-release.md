@@ -75,3 +75,24 @@ With explicit fresh resource admission, the native runner uses separate create-o
 The exact Unity 6000.6.8f1 private candidate passed native author export, independent clean buyer import, rendering/Animator/Input combined QA, both archive identity readbacks, real Edit/Play/Edit with Domain Reload disabled, and the native graphical rescan. The actual screenshots are technical evidence; the interface is still dense and not approved retail media. The prior four-root releases are preserved. The legacy QA scripts accept a separate, explicitly scoped one-root buyer argument only when a final identity receipt exists; this avoids copying the buyer into an unrelated path merely for testing.
 
 No package is public or commercially licensed. Do not infer additional Unity versions, URP/HDRP coverage, retail media quality, store acceptance or sale from a source compile or this Unity6 test. Consult the exact version-specific native receipts. Unity's own CLI integrity and changed-asset diagnostics overlap the proposed paid tools; prioritise a useful integrated workflow and actual buyer value rather than additional overlapping listings.
+
+### Optional Input Action Contracts source variant (private)
+
+Use the existing independently verified four-module native author stage and
+its manifest SHA-256 from the exact native identity receipt. The create-only
+`stage_optional_input_contracts.py` tool validates the base bytes, copies
+the current original optional module under the one vendor root, rejects GUID
+collisions and changes only the new candidate's START_HERE to explain the
+separate optional scan. All 28 asset GUIDs are retained. The main three-audit
+summary does not incorporate the optional scan. Do not install the
+standalone module alongside the merged variant.
+
+    python3 -B unity/tools/release/preflight_bundle/qa/stage_optional_input_contracts.py --base /absolute/private/verified-stage --base-manifest-sha256 SHA_FROM_NATIVE_RECEIPT --output /absolute/private/fresh-optional-stage
+
+The source compiler includes all five staged Editor scripts, without starting
+Unity or installing Input System. This is a separate private source candidate,
+not the existing native release, a fifth audit in the combined report, a new
+public SKU, or a commercially authorized package. Native author/buyer,
+optional package-present/absent behavior and real graphical acceptance remain
+required. Do not pass this source variant to the four-module-only native
+runner without a corresponding five-module acceptance fixture.

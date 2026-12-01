@@ -78,6 +78,22 @@ public static class HprInputActionNativeQa
         disabled.SetPersistentListenerState(0,UnityEventCallState.Off);
         pi.actionEvents=new ReadOnlyArray<PlayerInput.ActionEvent>(new[]{good,broken,disabled,empty,duplicate});
         pi.notificationBehavior=active?PlayerNotifications.InvokeUnityEvents:PlayerNotifications.SendMessages;
+        // A real persisted renamed-method fixture: add a second valid listener
+        // first, then corrupt only its saved method name on this private prefab.
+        var events=pi.actionEvents.ToArray();
+        UnityEventTools.AddBoolPersistentListener(events[0],target.SetActive,true);
+        pi.actionEvents=new ReadOnlyArray<PlayerInput.ActionEvent>(events);
+        using(var serialized=new SerializedObject(pi))
+        {
+            var rows=serialized.FindProperty("m_ActionEvents");
+            Need(rows!=null&&rows.isArray&&rows.arraySize==5,"actual serialized event rows");
+            var calls=rows.GetArrayElementAtIndex(0).FindPropertyRelative("m_PersistentCalls.m_Calls");
+            Need(calls!=null&&calls.isArray&&calls.arraySize==2,"actual serialized persistent listener entries");
+            var method=calls.GetArrayElementAtIndex(1).FindPropertyRelative("m_MethodName");
+            Need(method!=null&&method.stringValue=="SetActive","actual saved method before simulated rename");
+            method.stringValue="HprRemovedCallbackName";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
     }
     public static void Prepare()
     {
@@ -123,10 +139,10 @@ public static class HprInputActionNativeQa
         Action unchanged=()=>{foreach(var line in lines){string path=line.Substring(65);Need(Sha(path)==line.Substring(0,64),"saved original changed "+path);}};
         unchanged();
         var report=Scanner.Scan(Root);
-        Need(report.status=="ISSUES_FOUND"&&report.errors==5&&report.reviews==4&&report.unverified==0&&report.playersInspected==5,
-            "original saved errors plus disconnected configured event, disabled/empty/duplicate reviews");
+        Need(report.status=="ISSUES_FOUND"&&report.errors==6&&report.reviews==4&&report.unverified==0&&report.playersInspected==5,
+            "original saved errors plus disconnected event and removed callback, disabled/empty/duplicate reviews");
         Need(report.playersUsingUnityEvents==1&&report.actionEventRoutesInspected==5&&
-            report.persistentListenerEntriesInspected==4,"actual saved event and listener coverage");
+            report.persistentListenerEntriesInspected==5&&report.connectedCallbackEntriesInspected==3,"actual saved event and listener coverage");
         Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="MISSING_EVENT_ACTION"&&f.severity=="ERROR")==1,
             "configured missing event route is error");
         Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="MISSING_EVENT_ACTION"&&f.severity=="REVIEW")==1,
@@ -135,6 +151,9 @@ public static class HprInputActionNativeQa
             "unconfigured empty event row is review");
         Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="DUPLICATE_CONFIGURED_EVENT_ROUTE"&&f.severity=="REVIEW")==1,
             "duplicate configured stable GUID is review");
+        Need(report.findings.Count(f=>f.path==EventPrefab&&f.code=="MISSING_EVENT_CALLBACK_METHOD"&&
+            f.severity=="ERROR"&&f.location.Contains("Listener [1]")&&f.message.Contains("HprRemovedCallbackName"))==1,
+            "saved renamed callback detected after reopen without invocation");
         Need(!report.findings.Any(f=>f.path==InactiveEvents),"inactive notification mode ignores retained event rows");
         foreach(var pair in new[]{Bad+"|MISSING_ACTION_ID",Invalid+"|INVALID_ACTION_ID",InvalidPrefab+"|MISSING_DEFAULT_MAP",
             InvalidPrefab+"|MISSING_DEFAULT_SCHEME",UnsetPrefab+"|PLAYER_ACTION_ASSET_UNASSIGNED"})
@@ -168,7 +187,7 @@ public static class HprInputActionNativeQa
         var saved=JsonUtility.FromJson<Report>(File.ReadAllText(output));
         Need(saved.status==report.status&&saved.findings.Count==report.findings.Count,"native JSON result/evidence");
         Need(saved.playersUsingUnityEvents==1&&saved.actionEventRoutesInspected==5&&
-            saved.persistentListenerEntriesInspected==4,"native JSON event coverage roundtrip");
+            saved.persistentListenerEntriesInspected==5&&saved.connectedCallbackEntriesInspected==3,"native JSON event coverage roundtrip");
         Need(saved.findings.Zip(report.findings,(a,b)=>a.sourceGuid==b.sourceGuid&&a.sourceLocalId==b.sourceLocalId&&
             a.sourceKind==b.sourceKind).All(x=>x),"native JSON retains exact source identity");
         var bytes=Sha(output);bool refused=false;
