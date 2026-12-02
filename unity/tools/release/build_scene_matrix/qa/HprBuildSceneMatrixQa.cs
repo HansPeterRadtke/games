@@ -191,10 +191,49 @@ public static class HprBuildSceneMatrixQa
                 BuildProfile.GetActiveBuildProfile() == custom && paths.Select(Sha).SequenceEqual(changedBefore),
                 "Historical comparison changed the saved baseline, current profile or project");
 
+            // New disposable scenes only: reproduce a stale path which
+            // now points to a different actual asset after a move.
+            string oldPath = Scene("NavigationOriginal");
+            string oldGuid = AssetDatabase.AssetPathToGUID(oldPath);
+            Scene("NavigationKeeper");
+            string movedPath = Root + "/NavigationMoved.unity";
+            Require(string.IsNullOrEmpty(AssetDatabase.MoveAsset(oldPath, movedPath)),
+                "Could not move original navigation scene");
+            Require(Scene("NavigationOriginal") == oldPath, "Replacement scene path differs");
+            AssetDatabase.SaveAssets();
+            string replacementGuid = AssetDatabase.AssetPathToGUID(oldPath);
+            Require(oldGuid != replacementGuid && AssetDatabase.GUIDToAssetPath(oldGuid) == movedPath,
+                "Actual replacement/old scene identity negative control failed");
+            var stale = new HprSceneDifference { Key = "guid:" + oldGuid,
+                Path = oldPath, ComparedPath = oldPath, ReferencePath = oldPath };
+            string[] navigationPaths = {oldPath, oldPath + ".meta", movedPath, movedPath + ".meta"};
+            var navigationBefore = navigationPaths.Select(Sha).ToArray();
+            var found = HprSceneMatrix.ResolveSceneForNavigation(stale, false);
+            Require(found != null && AssetDatabase.GetAssetPath(found) == movedPath &&
+                found != AssetDatabase.LoadAssetAtPath<SceneAsset>(oldPath),
+                "Find selected replacement rather than original scene");
+            Require(HprSceneMatrix.ResolveSceneForNavigation(stale, true) == found,
+                "Historical comparison with live counterpart lost exact navigation");
+            stale.ComparedPath = "";
+            Require(!HprSceneMatrix.CanNavigate(stale, true) &&
+                HprSceneMatrix.ResolveSceneForNavigation(stale, true) == null,
+                "Historical-only row must not navigate");
+            Require(HprSceneMatrix.ResolveSceneForNavigation(stale, false) == found,
+                "Live reference-only row lost exact navigation");
+            stale.Key = "path:" + oldPath;
+            stale.ComparedPath = oldPath;
+            Require(!HprSceneMatrix.CanNavigate(stale, false) &&
+                HprSceneMatrix.ResolveSceneForNavigation(stale, false) == null,
+                "Path-only identity must not navigate");
+            Require(navigationPaths.Select(Sha).SequenceEqual(navigationBefore) &&
+                BuildProfile.GetActiveBuildProfile() == custom,
+                "Navigation changed source assets or active profile");
+
             File.WriteAllText(Receipt, "HPR_MATRIX_REAL_PROFILE_PASS\n" +
                 "ACTUAL_DISABLED_ENTRY_REORDER_PASS\n" +
                 "NATIVE_LIVE_CSV_DECLARED_POSITIONS_PASS\n" +
                 "NATIVE_EDITOR_WINDOW_CHANGED_POSITIONS_PASS\n" +
+                "NATIVE_EXACT_SCENE_NAVIGATION_PASS\n" +
                 "READ_ONLY_ACTIVE_PROFILE_AND_SCENE_HASHES_PASS\n" +
                 "Actual global, inherited, override, enabled order, duplicate names, create-only CSV, " +
                 "read-only asset identity, missing/absent negative control, historical reference " +

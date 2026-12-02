@@ -4,6 +4,7 @@ import importlib.util
 import io
 from pathlib import Path
 import re
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -103,6 +104,53 @@ class SceneMatrixArchiveContract(unittest.TestCase):
                 b.addfile(m)
             with self.assertRaises(AssertionError):
                 MOD.inspect(q,SRC)
+
+    def buyer(self, tmp):
+        path = Path(tmp) / "buyer" / "Assets"
+        shutil.copytree(SRC,path)
+        (path/"PrivateFixture.cs").write_text("// outside vendor")
+        return path
+
+    def test_import_identity_exact_vendor_payload_and_guids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = self.archive(tmp,self.records())
+            buyer = self.buyer(tmp)
+            # Unity may normalize trailing whitespace in meta importers.
+            meta = buyer/"HPRBuildSceneMatrix"/"README.md.meta"
+            meta.write_bytes(meta.read_bytes()+b"\n")
+            result = MOD.inspect_buyer(archive,SRC,buyer)
+            self.assertTrue(result["exact_imported_payloads"])
+            self.assertTrue(result["imported_guid_identity"])
+            self.assertTrue(result["exact_imported_vendor_inventory"])
+
+    def test_import_reject_modified_missing_or_extra_files(self):
+        for case in ("changed","missing","extra","guid","link"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                archive = self.archive(tmp,self.records())
+                buyer = self.buyer(tmp)
+                vendor = buyer/"HPRBuildSceneMatrix"
+                doc = vendor/"README.md"
+                if case=="changed":doc.write_text("changed")
+                if case=="missing":doc.unlink()
+                if case=="extra":(vendor/"extra.cs").write_text("// unexpected")
+                if case=="guid":
+                    meta=vendor/"README.md.meta"
+                    meta.write_bytes(re.sub(rb"(?m)^guid: [0-9a-f]{32}$",
+                                              b"guid: "+b"0"*32,meta.read_bytes()))
+                if case=="link":
+                    doc.unlink()
+                    doc.symlink_to(SRC/"HPRBuildSceneMatrix"/"README.md")
+                with self.assertRaises((AssertionError,KeyError,ValueError)):
+                    MOD.inspect_buyer(archive,SRC,buyer)
+
+    def test_native_runner_requires_storage_and_buyer_navigation_receipts(self):
+        runner=(MATRIX/"qa/run_native_acceptance.sh").read_text()
+        self.assertIn("space 67",runner)
+        self.assertIn("space 65",runner)
+        self.assertIn("buyer-import-identity.json",runner)
+        self.assertIn("buyer-post-fixture-identity.json",runner)
+        self.assertIn("grep -qx NATIVE_EXACT_SCENE_NAVIGATION_PASS",runner)
+        self.assertLess(runner.index("space 67"),runner.index('mkdir -p "$out"'))
 
 
 class SceneMatrixCompanionContract(unittest.TestCase):

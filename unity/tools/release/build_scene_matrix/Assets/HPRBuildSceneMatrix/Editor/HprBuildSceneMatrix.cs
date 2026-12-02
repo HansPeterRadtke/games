@@ -39,6 +39,45 @@ namespace HPR.BuildSceneMatrix
             }
         }
 
+        // A saved path is not a stable identity: a different scene may occupy
+        // it after a move/delete, even between a scan and the Find click.
+        // Never navigate by a path-only fallback or a historical-only row.
+        private static string NavigationGuid(HprSceneDifference row, bool historicalReference)
+        {
+            if (row == null || string.IsNullOrEmpty(row.Key) ||
+                !row.Key.StartsWith("guid:", StringComparison.Ordinal) ||
+                (string.IsNullOrEmpty(row.ComparedPath) &&
+                    (historicalReference || string.IsNullOrEmpty(row.ReferencePath))))
+                return null;
+            string guid = row.Key.Substring(5);
+            return guid.Length == 32 && guid != "00000000000000000000000000000000" &&
+                guid.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) ? guid : null;
+        }
+
+        public static bool CanNavigate(HprSceneDifference row, bool historicalReference) =>
+            NavigationGuid(row, historicalReference) != null;
+
+        /// <summary>Resolve the live scene identity at click time, never an old path.</summary>
+        public static SceneAsset ResolveSceneForNavigation(HprSceneDifference row, bool historicalReference)
+        {
+            string guid = NavigationGuid(row, historicalReference);
+            if (guid == null) return null;
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(AssetDatabase.AssetPathToGUID(path), guid, StringComparison.Ordinal))
+                return null;
+            var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
+            if (scene == null) return null;
+            // Recheck the actual loaded object as well as the reverse lookup.
+            // If an import/move made the observation inconsistent, refuse.
+            string actual = AssetDatabase.GetAssetPath(scene);
+            if (!string.Equals(actual, path, StringComparison.Ordinal) ||
+                !string.Equals(AssetDatabase.AssetPathToGUID(actual), guid, StringComparison.Ordinal) ||
+                !string.Equals(AssetDatabase.GUIDToAssetPath(guid), actual, StringComparison.Ordinal))
+                return null;
+            return scene;
+        }
+
         public static List<HprSceneProfile> Scan()
         {
             var result = new List<HprSceneProfile>();
@@ -195,7 +234,7 @@ namespace HPR.BuildSceneMatrix
             if (profiles == null || profiles.Count == 0) Refresh();
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("BUILD SCENE MATRIX", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Read-only: compare declared effective scene lists without switching build profiles. Does not certify a build or custom build scripts.", MessageType.Info);
+            EditorGUILayout.HelpBox("Read-only: compare declared effective scene lists without switching build profiles. Find resolves the original live scene identity, not merely its old path. Rows without a verified identifier and historical-only rows cannot be selected. Does not certify a build or custom build scripts.", MessageType.Info);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Scan project", GUILayout.Width(112))) Refresh();
             GUILayout.Label("Snapshot: " + scanned, EditorStyles.miniLabel);
@@ -287,14 +326,21 @@ namespace HPR.BuildSceneMatrix
                     EditorGUILayout.BeginVertical(EditorStyles.helpBox);
                     EditorGUILayout.BeginHorizontal();
                     EditorGUILayout.SelectableLabel(row.Path, EditorStyles.textField, GUILayout.Height(EditorGUIUtility.singleLineHeight));
-                    string livePath = !string.IsNullOrEmpty(row.ComparedPath) ? row.ComparedPath :
-                        baseline == null ? row.ReferencePath : "";
-                    using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(livePath) ||
-                        !livePath.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)))
+                    using (new EditorGUI.DisabledScope(!HprSceneMatrix.CanNavigate(row, baseline != null)))
                         if (GUILayout.Button("Find", GUILayout.Width(52)))
                         {
-                            var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(livePath);
-                            if (scene != null) EditorGUIUtility.PingObject(scene);
+                            try
+                            {
+                                var scene = HprSceneMatrix.ResolveSceneForNavigation(row, baseline != null);
+                                if (scene == null)
+                                    status = "Find refused: the exact scene identity could not be verified. Scan the project again.";
+                                else
+                                {
+                                    EditorGUIUtility.PingObject(scene);
+                                    status = "Found the exact scene asset: " + AssetDatabase.GetAssetPath(scene);
+                                }
+                            }
+                            catch (Exception e) { status = "Find failed: " + e.Message; }
                         }
                     EditorGUILayout.EndHorizontal();
                     if (row.ReferencePath != row.ComparedPath && !string.IsNullOrEmpty(row.ReferencePath) &&

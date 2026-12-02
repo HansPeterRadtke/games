@@ -23,3 +23,17 @@ not include it by default. Use an already installed, verified reference pack
 or an explicitly authorized supported installation. No Unity executable,
 Unity assemblies or external NuGet packages are needed for these offline
 checks. The companion package itself needs only the .NET 10 runtime.
+
+## Exact scene navigation revision
+
+The existing Editor window's Find action now resolves the stable scene GUID
+at click time. A scene moved after scanning can be found at its current path
+without selecting a replacement at the old location. Unverified identifiers,
+deleted identities, inconsistent asset-database reads and historical-only rows
+are refused. This changes neither scene comparison nor the offline Scene Gate
+companion. The exact predecessor window is exercised against a synthetic asset
+database as a negative control; the corrected handler and original shared-core
+regressions are tested independently. The new private native fixture creates
+a moved scene and replacement at its old path in a fresh buyer only. Native
+execution and real mouse interaction are separate required acceptance steps.
+Keep the previously native-tested archive unchanged.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  <DefineConstants>UNITY_EDITOR</DefineConstants><Nullable>disable</Nullable>
+  <ImplicitUsings>disable</ImplicitUsings>
+  <WindowSource Condition="'$(WindowSource)' == ''">../../Assets/HPRBuildSceneMatrix/Editor/HprBuildSceneMatrix.cs</WindowSource>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="NavigationContractTests.cs"/><Compile Include="StubSceneEditor.cs"/>
+  <Compile Include="$(WindowSource)"/>
+  <Compile Include="../../Assets/HPRBuildSceneMatrix/Editor/HprSceneMatrixCore.cs"/>
+  <Compile Include="../../Assets/HPRBuildSceneMatrix/Editor/HprSceneBaseline.cs"/>
+ </ItemGroup>
+</Project>

@@ -42,4 +42,41 @@ def inspect(archive,source):
     assert all(k.split("/")[0] in observed.values() for k in blobs)
     return {"result":"PASS","sha256":hashlib.sha256(Path(archive).read_bytes()).hexdigest(),
             "paths":observed,"exact_authored_payloads":True,"guid_identity":True,"no_qa_assets":True}
-if __name__=="__main__":print(json.dumps(inspect(*sys.argv[1:]),indent=2))
+def inspect_buyer(archive,source,buyer_assets):
+    # Verify the archive against the authored source again, then inspect
+    # only the imported vendor root. Unity-generated nonvendor assets
+    # and private fixtures outside that root are not buyer payload.
+    result=inspect(archive,source)
+    source=Path(source)
+    buyer=Path(buyer_assets)
+    root=buyer/"HPRBuildSceneMatrix"
+    assert buyer.is_dir() and not buyer.is_symlink()
+    assert root.is_dir() and not root.is_symlink()
+    inventory=[root,Path(str(root)+".meta"),*root.rglob("*")]
+    for item in inventory:
+        assert not item.is_symlink() and (item.is_file() or item.is_dir()),item
+    expected=set(result["paths"])
+    observed={"Assets/"+item.relative_to(buyer).as_posix()
+              for item in inventory}
+    assert observed==expected|{name+".meta" for name in expected},observed
+    for name,guid in result["paths"].items():
+        rel=Path(name).relative_to("Assets")
+        original=source/rel
+        actual=buyer/rel
+        meta=Path(str(actual)+".meta")
+        assert meta.is_file()
+        assert re.findall(rb"(?m)^guid:\s*([0-9a-f]{32})\s*$",
+                          meta.read_bytes())==[guid.encode()],name
+        if original.is_file():
+            assert actual.is_file() and actual.read_bytes()==original.read_bytes(),name
+        else:assert actual.is_dir(),name
+    result.update(exact_imported_payloads=True,imported_guid_identity=True,
+                  exact_imported_vendor_inventory=True)
+    return result
+
+if __name__=="__main__":
+    args=sys.argv[1:]
+    if len(args)==3:result=inspect_buyer(*args)
+    elif len(args)==2:result=inspect(*args)
+    else:raise SystemExit("usage: verify_archive.py ARCHIVE SOURCE_ASSETS [BUYER_ASSETS]")
+    print(json.dumps(result,indent=2))

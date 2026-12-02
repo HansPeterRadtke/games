@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  <DefineConstants>UNITY_EDITOR;$(AdditionalUnityDefines)</DefineConstants>
+  <Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="../../Assets/HPRBuildSceneMatrix/Editor/*.cs"/>
+  <Compile Include="../HprBuildSceneMatrixQa.cs"/>
+  <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(UnityModules)/UnityEngine.TextRenderingModule.dll</HintPath></Reference>
+  <Reference Include="UnityEditor.BuildProfileModule" Condition="'$(UnityVersion)' == '6000.6.8f1'"><HintPath>$(UnityModules)/UnityEditor.BuildProfileModule.dll</HintPath></Reference>
+ </ItemGroup>
+</Project>
