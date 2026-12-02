@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0</TargetFramework><DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+ <ItemGroup>
+ <Compile Include="../Assets/HPRColliderPairLab/Editor/*.cs"/>
+ <Compile Include="HprColliderPairNativeQa.cs"/>
+ <Compile Include="HprColliderPairGuiQa.cs"/>
+ <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(UnityModules)/UnityEngine.PhysicsModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+ </ItemGroup>
+</Project>
