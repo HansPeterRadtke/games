@@ -65,8 +65,31 @@ static class GuiContractTests
         Check(EditorGUIUtility.ClipboardText==saved&&EditorGUIUtility.ClipboardWrites==1,"invalid copy preserves prior clipboard");
         Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("Scenario not copied")),"invalid copy visible");
     }
+    static void LabelLayout()
+    {
+        var w=new HprProductionFlowWindow();Invoke(w,"OnEnable");
+        foreach(float width in new[]{560f,700f,1320f})
+        {
+            w.position=new Rect{width=width};
+            EditorGUIUtility.labelWidth=137;EditorGUILayout.FieldWidths.Clear();
+            Draw(w,"Compare base and variant");
+            var fields=EditorGUILayout.FieldWidths;
+            Check(fields.Any(x=>x.Item1=="Waiting slots (not machines)")&&
+                fields.Any(x=>x.Item1=="Processing / blocked / idle")&&
+                fields.All(x=>x.Item2>=230&&x.Item2<=310),
+                "Full input and result labels need a reserved column");
+            Check(EditorGUIUtility.labelWidth==137,"GUI width restored after draw");
+        }
+        Check(w.minSize.x>=560&&w.minSize.y>=360,"Minimum usable window size");
+        EditorGUIUtility.labelWidth=173;EditorGUILayout.FailIntField=true;
+        try { Draw(w);throw new Exception("Expected interrupted GUI"); }
+        catch(TargetInvocationException ex) when (ex.InnerException is InvalidOperationException) {}
+        finally { EditorGUILayout.FailIntField=false; }
+        Check(EditorGUIUtility.labelWidth==173,"GUI width restored on interrupted draw");
+    }
     static void Main()
     {
+        LabelLayout();
         var w=new HprProductionFlowWindow();
         Invoke(w,"OnEnable");
         var line=Get<LineSpec>(w,"line");

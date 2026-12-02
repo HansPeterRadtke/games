@@ -19,7 +19,7 @@ import verify_candidate as V
 
 
 def source_files(kind):
-    if kind in ("production-flow", "production-flow-v011", "input-contracts-v5"):
+    if kind in ("production-flow", "production-flow-v011", "production-flow-v012", "input-contracts-v5"):
         product = "input_action_contract_audit" if kind == "input-contracts-v5" else "production_flow_lab"
         root = REPO / "unity/tools/release" / product / "Assets"
         return {"Assets/" + p.relative_to(root).as_posix(): p.read_bytes()
@@ -69,7 +69,7 @@ def manifest_record(kind, private, files, archive):
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=6, files=rows)
     else:
-        common.update(product="HPR Production Flow Lab", version="0.1.1" if kind == "production-flow-v011" else "0.1.0",
+        common.update(product="HPR Production Flow Lab", version={"production-flow":"0.1.0","production-flow-v011":"0.1.1","production-flow-v012":"0.1.2"}[kind],
                       source_status="PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED",
                       native_editor_acceptance=False, source_files=rows)
     return common
@@ -267,12 +267,13 @@ def test_refuse_unpinned_v5_revision(candidate):
 
 
 def test_flow_revision_kind_cannot_be_substituted(candidate):
-    if candidate[0] not in ("production-flow", "production-flow-v011"):
+    if candidate[0] not in ("production-flow", "production-flow-v011", "production-flow-v012"):
         pytest.skip("Production Flow revisions only")
     k, p, w, b, m, pin, n, *_ = candidate
-    other = "production-flow-v011" if k == "production-flow" else "production-flow"
-    with pytest.raises(ValueError, match="Unexpected production-flow revision"):
-        V.source(other, m, pin, p)
+    for other in ("production-flow", "production-flow-v011", "production-flow-v012"):
+        if other != k:
+            with pytest.raises(ValueError, match="Unexpected production-flow revision"):
+                V.source(other, m, pin, p)
 
 
 def test_reject_duplicate_guid(candidate):

@@ -22,6 +22,9 @@ namespace HPR.ProductionFlowLab
 
         void OnEnable()
         {
+            // Reserve room for the full input labels and result values even
+            // when the window is docked. A scroll view handles vertical space.
+            minSize = new Vector2(560, 360);
             if (line == null || line.stations == null || line.stations.Length == 0) LoadExample();
         }
 
@@ -80,7 +83,17 @@ namespace HPR.ProductionFlowLab
             ClearResult();
         }
 
+        // A shared EditorGUIUtility value is global to the current GUI
+        // context. Restore it even when a control interrupts the GUI event.
         void OnGUI()
+        {
+            float previousWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = Mathf.Clamp(position.width * 0.44f, 230f, 310f);
+            try { DrawContents(); }
+            finally { EditorGUIUtility.labelWidth = previousWidth; }
+        }
+
+        void DrawContents()
         {
             scroll = EditorGUILayout.BeginScrollView(scroll);
             GUILayout.Label("Production Flow Lab", EditorStyles.boldLabel);

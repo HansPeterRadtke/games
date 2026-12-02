@@ -35,3 +35,13 @@ The new source acceptance covers canonical roundtrip, independent simulator
 comparison, malformed data and synthetic window clipboard behavior. Real
 native import and actual graphical interaction remain separate requirements.
 The previously retained v0.1.0 source archive is unchanged.
+
+
+### Private v0.1.2 label correction
+
+Actual v0.1.1 Unity six graphical interaction passed, but original screenshots
+showed truncated station and result labels. The corrected window reserves a
+responsive 230–310 editor-unit label column and restores Unity’s shared label
+width after drawing, including interrupted GUI events. Exact original scenario
+and comparison behavior is unchanged. The source and native package identities
+are deliberately kept separate from v0.1.1.

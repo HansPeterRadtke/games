@@ -103,3 +103,11 @@ roundtrip fixture and records the dependency-free package configuration before
 and after the native check. The original production-flow v0.1.0 route is
 unchanged. Clipboard workflow and native graphical interaction are separate
 acceptance steps. No source compile or synthetic fixture certifies them.
+
+
+### Production Flow Lab v0.1.2
+
+The separate production-flow-v012 kind binds the new exact layout revision.
+It uses the same scenario codec and native fixture; archived v0.1.0 and v0.1.1
+manifests are not substituted. The native runner retains the current 50 GiB
+floor and 52 GiB initial margin. Real GUI readability remains a separate gate.

@@ -41,3 +41,12 @@ fixture. The private native runner's production-flow-v011 kind runs both
 original and new fixtures in a fresh dependency-free buyer and verifies
 unchanged package configuration. Actual GUI clipboard confirmation and native
 acceptance still require real Unity execution. No QA is shipped.
+
+
+### v0.1.2 label layout
+
+The existing window tests additionally exercise narrow, medium and wide
+window sizes, verify the label width at actual field calls, and check global
+style restoration after normal and interrupted draws. The old real window is
+an executable negative control. Real graphical captures still determine
+whether the text is legible; a synthetic width test alone cannot do so.

@@ -5,8 +5,9 @@ using System.Text.Json;
 namespace UnityEngine
 {
     public sealed class SerializeField : Attribute {}
-    public struct Vector2 {}
-    public static class Mathf { public static int Clamp(int x,int a,int b)=>Math.Min(Math.Max(x,a),b); }
+    public struct Vector2 { public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} }
+    public struct Rect { public float width; }
+    public static class Mathf { public static int Clamp(int x,int a,int b)=>Math.Min(Math.Max(x,a),b); public static float Clamp(float x,float a,float b)=>Math.Min(Math.Max(x,a),b); }
     public static class JsonUtility
     {
         public static string ToJson(object x,bool pretty)=>JsonSerializer.Serialize(x,new JsonSerializerOptions{IncludeFields=true,WriteIndented=pretty});
@@ -29,6 +30,8 @@ namespace UnityEditor
     using UnityEngine;
     public class EditorWindow
     {
+        public Vector2 minSize;
+        public Rect position=new Rect{width=1000};
         public static T GetWindow<T>(string title) where T:EditorWindow,new()=>new T();
     }
     public sealed class MenuItem : Attribute { public MenuItem(string path){} }
@@ -37,6 +40,7 @@ namespace UnityEditor
     public static class EditorGUIUtility
     {
         public static string ClipboardText;
+        public static float labelWidth=150;
         public static int ClipboardReads,ClipboardWrites;
         public static string systemCopyBuffer
         {
@@ -60,6 +64,8 @@ namespace UnityEditor
     public static class EditorGUILayout
     {
         public static readonly List<string> Labels=new List<string>();
+        public static readonly List<(string,float)> FieldWidths=new List<(string,float)>();
+        public static bool FailIntField;
         public static readonly List<string> HelpBoxes=new List<string>();
         public static readonly Dictionary<string,int> IntEdits=new Dictionary<string,int>();
         public static int? NextSelection;
@@ -70,11 +76,13 @@ namespace UnityEditor
         public static void BeginHorizontal(){}
         public static void EndHorizontal(){}
         public static void Space(){}
-        public static void LabelField(string label,string value){Labels.Add(label+": "+value);}
+        public static void LabelField(string label,string value){FieldWidths.Add((label,EditorGUIUtility.labelWidth));Labels.Add(label+": "+value);}
         public static void HelpBox(string value,MessageType type){HelpBoxes.Add(type+": "+value);}
-        public static string TextField(string label,string value)=>value;
+        public static string TextField(string label,string value){FieldWidths.Add((label,EditorGUIUtility.labelWidth));return value;}
         public static int IntField(string label,int value)
         {
+            FieldWidths.Add((label,EditorGUIUtility.labelWidth));
+            if(FailIntField)throw new InvalidOperationException("Synthetic GUI abort");
             if(!IntEdits.TryGetValue(label,out int edited))return value;
             IntEdits.Remove(label);EditorGUI.Changed|=edited!=value;return edited;
         }

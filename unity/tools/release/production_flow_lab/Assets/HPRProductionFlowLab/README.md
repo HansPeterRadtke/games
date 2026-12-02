@@ -1,4 +1,4 @@
-# HPR Production Flow Lab — private evaluation v0.1.1
+# HPR Production Flow Lab — private evaluation v0.1.2
 
 Compare two serial production-line scenarios before building a visual scene.
 Open **Tools > HPR > Production Flow Lab** and load the example. Adjust the
@@ -76,10 +76,15 @@ of an actual factory's capacity. It has no transport delays, breakdowns,
 rework, batches, competing product types or routing branches. Validate
 the model assumptions independently before making real-world decisions.
 
-Current revision is **private source-tested evaluation v0.1.1**. The
+Version 0.1.2 reserves a wider field-label column for station inputs and
+comparison results, including when docked. The minimum floating window size
+is 560 by 360 editor units. Scroll vertically for long studies. Scenario text
+format and simulation semantics are unchanged.
+
+Current revision is **private evaluation v0.1.2**. The
 deterministic core and isolated synthetic window-interaction checks passed;
 the exact source compiled against the installed Unity 2022.3.22f1 and
-6000.6.8f1 managed Editor API assemblies without warnings. These are not
-actual Unity import, native GUI or pipeline acceptance. No native-supported
-Unity version, commercial license, public listing or sale is claimed.
+6000.6.8f1 managed Editor API assemblies without warnings. Exact native acceptance and screenshots are retained separately with each
+release receipt; do not infer them from source compilation. No commercial
+license, public listing or sale is claimed.
 Private evaluation only.
