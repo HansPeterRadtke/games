@@ -26,3 +26,18 @@ clipboard contents. Rank single-machine upgrades, check the example ranks Inspec
 versions, stable Edit Mode / fast Play Mode, and applicable pipeline scope;
 do not infer commercial rights, Player runtime or physical simulation
 from these tests. No fixture, source QA runner or test project is buyer content.
+
+
+### Version 0.1.1 scenario contract
+
+The pure core tests exercise exact ordered inputs, Unicode and separator
+escaping, maximum valid sizes, LF/CRLF and invalid records, and 100 additional
+randomized scenario roundtrips against the independent tick oracle. The
+window double exercises explicit copy/read, rejection before confirmation,
+cancel and confirmed replacement, result invalidation and repeatable output.
+The pre-feature window is a separate negative control. The actual editor
+compile includes the version-specific HprProductionFlowScenarioNativeQa
+fixture. The private native runner's production-flow-v011 kind runs both
+original and new fixtures in a fresh dependency-free buyer and verifies
+unchanged package configuration. Actual GUI clipboard confirmation and native
+acceptance still require real Unity execution. No QA is shipped.

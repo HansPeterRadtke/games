@@ -24,3 +24,14 @@ to actual marketplace qualification. Public competing factory packages
 already implement conveyors, recipes, visual scenes and throughput
 calculations. This draft is not represented as a proven unique algorithm,
 a physical industrial simulator, or a separately justified paid SKU.
+
+
+## Private v0.1.1 candidate
+
+Explicit scenario copy and confirmed restore preserve every baseline input,
+station identity/order and variant parameter in a small versioned text
+document. Malformed input and cancellation leave the current study untouched.
+The new source acceptance covers canonical roundtrip, independent simulator
+comparison, malformed data and synthetic window clipboard behavior. Real
+native import and actual graphical interaction remain separate requirements.
+The previously retained v0.1.0 source archive is unchanged.

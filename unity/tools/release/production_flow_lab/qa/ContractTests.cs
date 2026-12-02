@@ -131,8 +131,86 @@ static class ContractTests
         throw new Exception("Invalid input accepted: "+context);
     }
 
+    static void RejectScenario(string text,string context)
+    {
+        try { FlowScenarioCodec.Decode(text); }
+        catch(FormatException) { Check(true,context);return; }
+        catch(ArgumentException) { Check(true,context);return; }
+        throw new Exception("Invalid scenario accepted: "+context);
+    }
+
+    static void ScenarioContracts()
+    {
+        var line=Line(120,2,60,Station("Unload",3,2,3),
+            Station("Größe / 仕分け 🚚 %",7,1,2),Station("Pack\tlabel\nnext",3,1,2));
+        string original=Serialize(line);
+        var before=FlowSimulator.Compare(line,1,6,3,4);
+        string encoded=FlowScenarioCodec.Encode(line,1,6,3,4);
+        Check(encoded.StartsWith(FlowScenarioCodec.Header+"\nline\t120\t2\t60\t3\n",StringComparison.Ordinal),"version and full line settings");
+        Check(encoded.Contains("variant\t1\t6\t3\t4\n")&&encoded.Contains("%25")&&encoded.Contains("%09")&&encoded.Contains("%0A"),"escaped Unicode and literal separators");
+        var restored=FlowScenarioCodec.Decode(encoded);
+        Check(Serialize(restored.line)==original&&restored.stationIndex==1&&restored.processingTicks==6&&restored.machines==3&&restored.waitingSlots==4,"full baseline and variant roundtrip");
+        Check(FlowScenarioCodec.Encode(restored.line,restored.stationIndex,restored.processingTicks,restored.machines,restored.waitingSlots)==encoded,"stable canonical bytes");
+        Check(Serialize(before)==Serialize(FlowSimulator.Compare(restored.line,restored.stationIndex,restored.processingTicks,restored.machines,restored.waitingSlots)),"exact reproduced comparison");
+        Check(Serialize(FlowSimulator.RankSingleMachineUpgrades(line))==Serialize(FlowSimulator.RankSingleMachineUpgrades(restored.line)),"exact reproduced upgrade ranking");
+        Check(Serialize(FlowScenarioCodec.Decode(encoded.Replace("\n","\r\n")).line)==original,"Windows line endings");
+        Check(Serialize(FlowScenarioCodec.Decode(encoded.TrimEnd('\n')).line)==original,"text editor removed final newline");
+        restored.line.stations[0].machines=8;
+        Check(Serialize(line)==original,"restored settings independent");
+        var max=Line(1000000,1000000,0,Enumerable.Range(0,12)
+            .Select(i=>Station(i.ToString("D2")+new string('\u0800',78),1000000,8,4096)).ToArray());
+        var longText=FlowScenarioCodec.Encode(max,11,1000000,8,4096);
+        Check(longText.Length<FlowScenarioCodec.MaxCharacters&&Serialize(FlowScenarioCodec.Decode(longText).line)==Serialize(max),"maximum encoded names and numeric boundaries");
+        RejectScenario(null,"null clipboard");
+        RejectScenario("","empty clipboard");
+        RejectScenario(new string('x',FlowScenarioCodec.MaxCharacters+1),"size cap");
+        RejectScenario(encoded.Replace("SCENARIO_V1","SCENARIO_V2"),"unknown version");
+        RejectScenario(encoded.Replace("\n","\r"),"bare carriage return");
+        RejectScenario(encoded+"\n","extra blank row");
+        RejectScenario(encoded+"station\tExtra\t1\t1\t0\n","extra record");
+        RejectScenario(encoded.Replace("line\t120","line\t0120"),"noncanonical integer");
+        RejectScenario(encoded.Replace("line\t120","line\t+120"),"signed integer");
+        RejectScenario(encoded.Replace("line\t120","line\t2147483648"),"integer overflow");
+        RejectScenario(encoded.Replace("line\t120","line\t0"),"invalid horizon");
+        RejectScenario(encoded.Replace("line\t120\t2","line\t120\t0"),"invalid offer interval");
+        RejectScenario(encoded.Replace("line\t120\t2\t60\t3","line\t120\t2\t60\t4"),"wrong count");
+        RejectScenario(encoded.Replace("station\tUnload\t3\t2\t3","station\tUnload\t3\t2"),"missing field");
+        RejectScenario(encoded.Replace("station\tUnload","station\t%55nload"),"noncanonical literal escape");
+        RejectScenario(encoded.Replace("station\tUnload","station\t%u0041"),"invalid escape");
+        RejectScenario(encoded.Replace("station\tUnload","station\t%C0%AF"),"invalid UTF-8");
+        RejectScenario(encoded.Replace("station\tUnload","station\t%ED%A0%80"),"UTF-8 surrogate");
+        RejectScenario(encoded.Replace("station\tUnload","station\t%20Unload"),"untrimmed name");
+        RejectScenario(encoded.Replace("station\tUnload","station\t"+new string('a',721)),"encoded field size");
+        RejectScenario(encoded.Replace("variant\t1\t6\t3\t4","variant\t3\t6\t3\t4"),"invalid variant index");
+        RejectScenario(encoded.Replace("variant\t1\t6\t3\t4","variant\t1\t6\t9\t4"),"invalid variant machines");
+        RejectScenario(encoded.Replace("variant\t1\t6\t3\t4","variant\t1\t0\t3\t4"),"invalid variant cycle");
+        RejectScenario(encoded.Replace("variant\t1\t6\t3\t4","variant\t1\t6\t3\t4097"),"invalid variant buffer");
+        RejectScenario(encoded.Replace("variant\t1\t6\t3\t4","variant\t1\t6\t3\t4\t0"),"unknown variant field");
+        RejectScenario(encoded.Substring(0,encoded.IndexOf("variant\t",StringComparison.Ordinal)),"missing variant");
+        var duplicate=FlowScenarioCodec.Encode(FlowSimulator.Example(),1,7,2,2);
+        RejectScenario(duplicate.Replace("station\tPack","station\tUnload"),"duplicate station");
+        var bad=line.Copy();bad.stations[0].id="\uD800";
+        try { FlowScenarioCodec.Encode(bad,0,3,2,3);throw new Exception("Invalid UTF-16 accepted"); }
+        catch(ArgumentException) { Check(true,"malformed source name rejected"); }
+        var rng=new Random(7423);
+        for(int i=0;i<100;i++)
+        {
+            var model=Line(rng.Next(1,100),rng.Next(1,8),rng.Next(0,60),
+                Enumerable.Range(0,rng.Next(1,7)).Select(n=>Station("S "+n+" % \u03b1",rng.Next(1,9),rng.Next(1,4),rng.Next(0,6))).ToArray());
+            int index=rng.Next(model.stations.Length),cycle=rng.Next(1,9),machines=rng.Next(1,4),buffer=rng.Next(0,5);
+            string text=FlowScenarioCodec.Encode(model,index,cycle,machines,buffer);
+            var doc=FlowScenarioCodec.Decode(text);
+            Check(Serialize(doc.line)==Serialize(model),"random scenario inputs "+i);
+            Check(FlowScenarioCodec.Encode(doc.line,doc.stationIndex,doc.processingTicks,doc.machines,doc.waitingSlots)==text,"random canonical roundtrip "+i);
+            var exact=FlowSimulator.Compare(doc.line,doc.stationIndex,doc.processingTicks,doc.machines,doc.waitingSlots);
+            var variant=model.Copy();variant.stations[index].processingTicks=cycle;variant.stations[index].machines=machines;variant.stations[index].waitingSlots=buffer;
+            Check(Serialize(exact.baseline)==Serialize(TickReference(model))&&Serialize(exact.variant)==Serialize(TickReference(variant)),"random restored scenario independent oracle "+i);
+        }
+    }
+
     public static void Main()
     {
+        ScenarioContracts();
         var one=FlowSimulator.Simulate(Line(7,1,7,Station("Only",3)));
         Check(one.offered==7&&one.accepted==3&&one.rejected==4&&one.completed==2&&one.remaining==1,"single finite server");
         Check(one.stations[0].busyMachineTicks==7&&one.stations[0].blockedMachineTicks==0&&one.completedLeadTicks==6,"single server time metrics");

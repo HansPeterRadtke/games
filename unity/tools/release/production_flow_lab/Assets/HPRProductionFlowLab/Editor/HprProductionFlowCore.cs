@@ -1,6 +1,8 @@
 // Copyright (c) Multiverse. Original private evaluation source.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
 namespace HPR.ProductionFlowLab
 {
@@ -75,6 +77,152 @@ namespace HPR.ProductionFlowLab
         public FlowReport baseline;
         public MachineUpgrade[] upgrades;
         public string[] atMachineLimit;
+    }
+
+    // A decoded document owns a fresh line; its settings are never applied
+    // to the current Editor window until the complete document is validated.
+    public sealed class FlowScenario
+    {
+        public readonly LineSpec line;
+        public readonly int stationIndex, processingTicks, machines, waitingSlots;
+        internal FlowScenario(LineSpec line, int index, int cycle, int machines, int buffer)
+        {
+            this.line=line; stationIndex=index; processingTicks=cycle;
+            this.machines=machines; waitingSlots=buffer;
+        }
+    }
+
+    /// <summary>
+    /// Versioned, dependency-free scenario interchange. It stores exact inputs,
+    /// not a stale result or a serialized Unity object. Only explicit clipboard
+    /// actions use it. The bounded grammar avoids permissive deserialization
+    /// that could silently default a missing field or accept a different schema.
+    /// </summary>
+    public static class FlowScenarioCodec
+    {
+        public const string Header = "HPR_PRODUCTION_FLOW_SCENARIO_V1";
+        public const int MaxCharacters = 16384;
+        static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
+        const string Hex = "0123456789ABCDEF";
+        static string Number(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+        static bool Literal(byte b) => (b>=65&&b<=90)||(b>=97&&b<=122)||
+            (b>=48&&b<=57)||b==45||b==46||b==95||b==126;
+
+        static string EncodeName(string name)
+        {
+            byte[] bytes=StrictUtf8.GetBytes(name);
+            var b=new StringBuilder(bytes.Length);
+            foreach (byte value in bytes)
+                if (Literal(value)) b.Append((char)value);
+                else b.Append('%').Append(Hex[value>>4]).Append(Hex[value&15]);
+            return b.ToString();
+        }
+
+        static string DecodeName(string value)
+        {
+            // At most 80 UTF-16 code units, at most three UTF-8 bytes per
+            // code unit, and at most three characters per encoded byte.
+            if (value.Length==0 || value.Length>720)
+                throw new FormatException("Invalid encoded station name length.");
+            var bytes=new List<byte>(value.Length);
+            for (int i=0;i<value.Length;i++)
+            {
+                char c=value[i];
+                if (c<=127&&Literal((byte)c)) bytes.Add((byte)c);
+                else if (c=='%'&&i+2<value.Length)
+                {
+                    int hi=Hex.IndexOf(value[i+1]),lo=Hex.IndexOf(value[i+2]);
+                    if(hi<0||lo<0) throw new FormatException("Invalid station name escape.");
+                    bytes.Add((byte)((hi<<4)|lo));i+=2;
+                }
+                else throw new FormatException("Invalid encoded station name.");
+            }
+            string name=StrictUtf8.GetString(bytes.ToArray());
+            if (EncodeName(name)!=value)
+                throw new FormatException("Noncanonical station name encoding.");
+            return name;
+        }
+
+        static int ReadNumber(string value)
+        {
+            int n;
+            if (!int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out n)||
+                Number(n)!=value)
+                throw new FormatException("Expected a nonnegative canonical integer.");
+            return n;
+        }
+
+        static string[] Fields(string row,string tag,int count)
+        {
+            string[] fields=row.Split('\t');
+            if(fields.Length!=count||fields[0]!=tag)
+                throw new FormatException("Invalid or missing "+tag+" record.");
+            return fields;
+        }
+
+        static FlowScenario ValidateAndCopy(LineSpec line,int index,int cycle,int machines,int buffer)
+        {
+            FlowSimulator.Validate(line);
+            if(index<0||index>=line.stations.Length)
+                throw new ArgumentOutOfRangeException(nameof(index),"Invalid variant station.");
+            LineSpec original=line.Copy();
+            LineSpec variant=original.Copy();
+            var s=variant.stations[index];
+            s.processingTicks=cycle;s.machines=machines;s.waitingSlots=buffer;
+            FlowSimulator.Validate(variant);
+            foreach(var station in original.stations) EncodeName(station.id);
+            return new FlowScenario(original,index,cycle,machines,buffer);
+        }
+
+        public static string Encode(LineSpec line,int index,int cycle,int machines,int buffer)
+        {
+            var scenario=ValidateAndCopy(line,index,cycle,machines,buffer);
+            var l=scenario.line;
+            var text=new StringBuilder();
+            text.Append(Header).Append('\n').Append("line\t")
+                .Append(Number(l.horizonTicks)).Append('\t').Append(Number(l.arrivalIntervalTicks))
+                .Append('\t').Append(Number(l.arrivalLimit)).Append('\t')
+                .Append(Number(l.stations.Length)).Append('\n');
+            foreach(var s in l.stations)
+                text.Append("station\t").Append(EncodeName(s.id)).Append('\t')
+                    .Append(Number(s.processingTicks)).Append('\t').Append(Number(s.machines))
+                    .Append('\t').Append(Number(s.waitingSlots)).Append('\n');
+            text.Append("variant\t").Append(Number(scenario.stationIndex)).Append('\t')
+                .Append(Number(scenario.processingTicks)).Append('\t').Append(Number(scenario.machines))
+                .Append('\t').Append(Number(scenario.waitingSlots)).Append('\n');
+            if(text.Length>MaxCharacters)throw new FormatException("Scenario text exceeds its size limit.");
+            return text.ToString();
+        }
+
+        public static FlowScenario Decode(string text)
+        {
+            if(string.IsNullOrEmpty(text)||text.Length>MaxCharacters)
+                throw new FormatException("Clipboard does not contain a bounded HPR scenario.");
+            // Preserve all fields exactly. Accept Windows line endings and
+            // one optional final newline, but never silently ignore records.
+            string normalized=text.Replace("\r\n","\n");
+            if(normalized.IndexOf('\r')>=0)throw new FormatException("Invalid scenario line ending.");
+            if(normalized.EndsWith("\n",StringComparison.Ordinal))
+                normalized=normalized.Substring(0,normalized.Length-1);
+            string[] rows=normalized.Split('\n');
+            if(rows.Length<4||rows.Length>FlowSimulator.MaxStations+3||rows[0]!=Header)
+                throw new FormatException("Unsupported or incomplete HPR scenario format.");
+            string[] line=Fields(rows[1],"line",5);
+            int count=ReadNumber(line[4]);
+            if(count<1||count>FlowSimulator.MaxStations||rows.Length!=count+3)
+                throw new FormatException("Station count differs from scenario records.");
+            var model=new LineSpec {horizonTicks=ReadNumber(line[1]),arrivalIntervalTicks=ReadNumber(line[2]),
+                arrivalLimit=ReadNumber(line[3]),stations=new StationSpec[count]};
+            for(int i=0;i<count;i++)
+            {
+                string[] s=Fields(rows[i+2],"station",5);
+                model.stations[i]=new StationSpec {id=DecodeName(s[1]),processingTicks=ReadNumber(s[2]),
+                    machines=ReadNumber(s[3]),waitingSlots=ReadNumber(s[4])};
+            }
+            string[] v=Fields(rows[count+2],"variant",5);
+            return ValidateAndCopy(model,ReadNumber(v[1]),ReadNumber(v[2]),ReadNumber(v[3]),ReadNumber(v[4]));
+        }
     }
 
     /// <summary>

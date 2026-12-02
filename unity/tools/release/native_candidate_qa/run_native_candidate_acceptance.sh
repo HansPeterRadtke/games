@@ -5,7 +5,7 @@ test "$#" -eq 6
 kind=$1; manifest=$2; pin=$3; out=$4; work=$5; version=$6
 qa="$(cd "$(dirname "$0")" && pwd)"
 release="$(cd "$qa/.." && pwd)"
-case "$kind" in optional-preflight|production-flow|input-contracts-v5) ;; *) exit 2;; esac
+case "$kind" in optional-preflight|production-flow|production-flow-v011|input-contracts-v5) ;; *) exit 2;; esac
 case "$version" in
   2022.3.22f1) input=1.7.0;;
   6000.6.8f1) input=1.20.1;;
@@ -82,10 +82,19 @@ grep -q HPR_NATIVE_CANDIDATE_AUTHOR_EXPORT_PASS "$out/author-export.unity.log"
 make_project "$work/buyer"
 run buyer-import -projectPath "$work/buyer" -importPackage "$HPR_NATIVE_CANDIDATE_ARCHIVE"
 identity "$work/buyer" buyer-identity-before
-if [[ "$kind" == production-flow ]];then
+if [[ "$kind" == production-flow || "$kind" == production-flow-v011 ]];then
  mkdir "$work/buyer/Assets/Editor"
  cp "$release/production_flow_lab/qa/HprProductionFlowNativeQa.cs" "$work/buyer/Assets/Editor/"
- run buyer-verify -projectPath "$work/buyer" -executeMethod HprProductionFlowNativeQa.Verify
+ if [[ "$kind" == production-flow-v011 ]];then
+  local_lock "$work/buyer" flow-package-lock-before absent
+  cp "$release/production_flow_lab/qa/HprProductionFlowScenarioNativeQa.cs" "$work/buyer/Assets/Editor/"
+  run buyer-verify -projectPath "$work/buyer" -executeMethod HprProductionFlowScenarioNativeQa.Verify
+  grep -q HPR_PRODUCTION_FLOW_SCENARIO_NATIVE_BUYER_PASS "$out/buyer-verify.unity.log"
+  local_lock "$work/buyer" flow-package-lock-after absent
+  cmp "$out/flow-package-lock-before.json" "$out/flow-package-lock-after.json"
+ else
+  run buyer-verify -projectPath "$work/buyer" -executeMethod HprProductionFlowNativeQa.Verify
+ fi
  grep -q HPR_PRODUCTION_FLOW_NATIVE_BUYER_PASS "$out/buyer-verify.unity.log"
  identity "$work/buyer" buyer-identity-after
  printf '%s\n' 'HPR_PRODUCTION_FLOW_NATIVE_BATCH_ACCEPTANCE_PASS_NOT_GUI' >"$out/native-batch-result.txt"

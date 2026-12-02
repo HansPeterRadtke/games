@@ -92,3 +92,14 @@ added to the buyer package. Separate preparation and verification reopen
 the saved prefab and compare the fixture's original bytes. This path does
 not certify graphical acceptance. The older optional Preflight v4
 candidate retains its own pinned revision and acceptance contract.
+
+
+### Production Flow Lab v0.1.1
+
+The separate candidate kind production-flow-v011 accepts only the version
+0.1.1 manifest and the exact original seven GUID identities. It runs the
+original comparison/ranking fixture plus the version-specific scenario
+roundtrip fixture and records the dependency-free package configuration before
+and after the native check. The original production-flow v0.1.0 route is
+unchanged. Clipboard workflow and native graphical interaction are separate
+acceptance steps. No source compile or synthetic fixture certifies them.

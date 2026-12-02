@@ -1,4 +1,4 @@
-# HPR Production Flow Lab — private evaluation v0.1.0
+# HPR Production Flow Lab — private evaluation v0.1.1
 
 Compare two serial production-line scenarios before building a visual scene.
 Open **Tools > HPR > Production Flow Lab** and load the example. Adjust the
@@ -19,6 +19,40 @@ admitted items. Completed lead times exclude unfinished work. Mean waiting,
 busy/blocked/idle fractions and mean work in process are time-weighted; peak
 waiting and work in process are sampled at event boundaries. A tick is your
 chosen consistent time unit, not necessarily a second.
+
+## Save and reproduce a scenario
+
+Choose **Copy current scenario** after entering a valid baseline and variant.
+Save the copied plain text in your own text file or share it with a colleague.
+It contains the complete line, ordered station names and capacities, arrival
+schedule, horizon and the selected comparison station and variant parameters.
+It does not contain a result, project asset, file path, credentials or code
+to execute. Results are recalculated when the scenario is restored.
+
+Copy the saved text to the clipboard and choose **Replace scenario from
+clipboard**. The entire document is validated before asking you to confirm.
+Confirmation replaces only the current window inputs and clears old results.
+Cancellation or invalid input preserves the current study and results.
+The tool reads the clipboard only when you request restoration, and writes
+it only when you explicitly copy a scenario or result. No automatic file,
+project settings, preferences or network storage is used. A copied scenario
+is not automatically retained after closing the window: save the text yourself.
+
+The version-one format begins with HPR_PRODUCTION_FLOW_SCENARIO_V1.
+A tab-separated line record contains horizon, arrival interval, offer limit
+and station count. Each ordered station record contains name, cycle, machine
+count and waiting slots; the final variant record contains a zero-based
+station index and its variant cycle, machine count and waiting slots. Names
+use UTF-8 percent escaping for characters outside ASCII letters, digits,
+hyphen, period, underscore and tilde. Numbers are nonnegative canonical
+decimal integers. Standard LF and CRLF line endings are accepted. Prefer
+copying the generated text rather than editing escapes manually. Unknown
+versions, extra/missing records, invalid parameters, malformed Unicode and
+oversized inputs are rejected rather than silently defaulted. Input length
+is limited to 16,384 characters. The separate result JSON is not a scenario
+and cannot be loaded with this action.
+
+## Compare and rank
 
 The comparison uses identical source offers and changes only the chosen
 station. Choosing another station resets its variant parameters from that
@@ -42,7 +76,7 @@ of an actual factory's capacity. It has no transport delays, breakdowns,
 rework, batches, competing product types or routing branches. Validate
 the model assumptions independently before making real-world decisions.
 
-Current revision is **private source-tested evaluation v0.1.0**. The
+Current revision is **private source-tested evaluation v0.1.1**. The
 deterministic core and isolated synthetic window-interaction checks passed;
 the exact source compiled against the installed Unity 2022.3.22f1 and
 6000.6.8f1 managed Editor API assemblies without warnings. These are not

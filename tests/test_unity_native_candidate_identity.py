@@ -19,8 +19,8 @@ import verify_candidate as V
 
 
 def source_files(kind):
-    if kind in ("production-flow", "input-contracts-v5"):
-        product = "production_flow_lab" if kind == "production-flow" else "input_action_contract_audit"
+    if kind in ("production-flow", "production-flow-v011", "input-contracts-v5"):
+        product = "input_action_contract_audit" if kind == "input-contracts-v5" else "production_flow_lab"
         root = REPO / "unity/tools/release" / product / "Assets"
         return {"Assets/" + p.relative_to(root).as_posix(): p.read_bytes()
                 for p in root.rglob("*") if p.is_file()}
@@ -69,7 +69,7 @@ def manifest_record(kind, private, files, archive):
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=6, files=rows)
     else:
-        common.update(product="HPR Production Flow Lab", version="0.1.0",
+        common.update(product="HPR Production Flow Lab", version="0.1.1" if kind == "production-flow-v011" else "0.1.0",
                       source_status="PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED",
                       native_editor_acceptance=False, source_files=rows)
     return common
@@ -264,6 +264,15 @@ def test_refuse_unpinned_v5_revision(candidate):
     m.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="Unexpected input-contracts revision"):
         V.source(k, m, V.sha(m.read_bytes()), p)
+
+
+def test_flow_revision_kind_cannot_be_substituted(candidate):
+    if candidate[0] not in ("production-flow", "production-flow-v011"):
+        pytest.skip("Production Flow revisions only")
+    k, p, w, b, m, pin, n, *_ = candidate
+    other = "production-flow-v011" if k == "production-flow" else "production-flow"
+    with pytest.raises(ValueError, match="Unexpected production-flow revision"):
+        V.source(other, m, pin, p)
 
 
 def test_reject_duplicate_guid(candidate):

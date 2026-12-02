@@ -18,6 +18,53 @@ static class GuiContractTests
         GUILayout.NextButton=button;Invoke(w,"OnGUI");
         if(button!=null&&GUILayout.NextButton!=null)throw new Exception("Missing button "+button);
     }
+    static string Snapshot(HprProductionFlowWindow w)=>FlowScenarioCodec.Encode(
+        Get<LineSpec>(w,"line"),Get<int>(w,"changeStation"),Get<int>(w,"variantCycle"),
+        Get<int>(w,"variantMachines"),Get<int>(w,"variantBuffer"));
+    static void ScenarioWorkflow()
+    {
+        var w=new HprProductionFlowWindow();Invoke(w,"OnEnable");
+        EditorGUIUtility.ClipboardReads=EditorGUIUtility.ClipboardWrites=0;EditorUtility.Dialogs=0;
+        EditorGUIUtility.ClipboardText="unrelated clipboard";
+        Draw(w);
+        Check(EditorGUIUtility.ClipboardReads==0&&EditorGUIUtility.ClipboardWrites==0,"no implicit clipboard access on repaint");
+        Draw(w,"Compare base and variant");
+        var baseline=Get<FlowComparison>(w,"comparison");
+        Draw(w,"Copy current scenario");
+        string saved=EditorGUIUtility.ClipboardText;
+        Check(saved==Snapshot(w)&&EditorGUIUtility.ClipboardReads==0&&EditorGUIUtility.ClipboardWrites==1,"explicit copy of exact scenario");
+        Check(ReferenceEquals(baseline,Get<FlowComparison>(w,"comparison")),"copy does not invalidate matching result");
+        Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("Scenario copied")),"visible copy status");
+        EditorGUILayout.IntEdits["Horizon (ticks)"]=80;Draw(w);
+        EditorGUILayout.NextSelection=2;Draw(w);
+        EditorGUILayout.IntEdits["Variant machines"]=4;Draw(w);
+        Draw(w,"Compare base and variant");
+        var altered=Get<FlowComparison>(w,"comparison");
+        string other=Snapshot(w);
+        Check(other!=saved&&altered.changedStationId=="Pack","different valid window scenario");
+        EditorGUIUtility.ClipboardText="not a scenario";
+        Draw(w,"Replace scenario from clipboard");
+        Check(EditorGUIUtility.ClipboardReads==1&&EditorUtility.Dialogs==0,"invalid clipboard rejected before confirmation");
+        Check(Snapshot(w)==other&&ReferenceEquals(altered,Get<FlowComparison>(w,"comparison")),"invalid import transactional");
+        Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("current inputs and results kept")),"visible invalid-import explanation");
+        EditorGUIUtility.ClipboardText=saved;EditorUtility.NextDialogResult=false;
+        Draw(w,"Replace scenario from clipboard");
+        Check(EditorUtility.Dialogs==1&&Snapshot(w)==other&&ReferenceEquals(altered,Get<FlowComparison>(w,"comparison")),"cancel preserves current input and report");
+        Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("replacement cancelled")),"cancel visible");
+        EditorUtility.NextDialogResult=true;
+        Draw(w,"Replace scenario from clipboard");
+        Check(EditorUtility.Dialogs==2&&Snapshot(w)==saved,"confirmed replacement restores exact inputs and variant");
+        Check(Get<FlowComparison>(w,"comparison")==null&&Get<UpgradeReport>(w,"upgrades")==null,"load invalidates previous results");
+        Check(EditorGUIUtility.ClipboardReads==3&&EditorGUIUtility.ClipboardWrites==1&&EditorGUIUtility.ClipboardText==saved,"explicit read only, no load write");
+        Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("Run the study again")),"reload requires new calculation");
+        Draw(w,"Compare base and variant");
+        var result=Get<FlowComparison>(w,"comparison");
+        Check(JsonUtility.ToJson(result,true)==JsonUtility.ToJson(baseline,true),"restored comparison exactly repeats");
+        EditorGUILayout.IntEdits["Horizon (ticks)"]=0;Draw(w);
+        Draw(w,"Copy current scenario");
+        Check(EditorGUIUtility.ClipboardText==saved&&EditorGUIUtility.ClipboardWrites==1,"invalid copy preserves prior clipboard");
+        Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("Scenario not copied")),"invalid copy visible");
+    }
     static void Main()
     {
         var w=new HprProductionFlowWindow();
@@ -61,6 +108,7 @@ static class GuiContractTests
         EditorGUILayout.IntEdits["Maximum source offers"]=0;Draw(w);
         Draw(w,"Rank single-machine upgrades");
         Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("No single extra machine increases")),"no false improvement message");
+        ScenarioWorkflow();
         Console.WriteLine("PRIVATE_PRODUCTION_FLOW_GUI_CONTRACT_PASS assertions="+checks);
     }
 }

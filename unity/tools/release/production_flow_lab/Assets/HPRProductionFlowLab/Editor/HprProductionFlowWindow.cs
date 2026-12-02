@@ -14,7 +14,7 @@ namespace HPR.ProductionFlowLab
         [SerializeField] int changeStation, variantCycle = 4, variantMachines = 2, variantBuffer = 2;
         FlowComparison comparison;
         UpgradeReport upgrades;
-        string error;
+        string error, scenarioMessage;
         Vector2 scroll;
 
         [MenuItem("Tools/HPR/Production Flow Lab")]
@@ -31,7 +31,45 @@ namespace HPR.ProductionFlowLab
             variantCycle = 7; variantMachines = 2; variantBuffer = 2; ClearResult();
         }
 
-        void ClearResult() { comparison = null; upgrades = null; error = null; }
+        void ClearResult() { comparison = null; upgrades = null; error = null; scenarioMessage = null; }
+
+        void CopyScenario()
+        {
+            try
+            {
+                string encoded=FlowScenarioCodec.Encode(line,changeStation,variantCycle,variantMachines,variantBuffer);
+                // Do not change the clipboard until every input has passed.
+                EditorGUIUtility.systemCopyBuffer=encoded;
+                error=null;scenarioMessage="Scenario copied. Save this text separately to reproduce the study.";
+            }
+            catch(Exception ex)
+            {
+                scenarioMessage=null;error="Scenario not copied: "+ex.Message;
+            }
+        }
+
+        void LoadScenario()
+        {
+            try
+            {
+                var incoming=FlowScenarioCodec.Decode(EditorGUIUtility.systemCopyBuffer);
+                if(!EditorUtility.DisplayDialog("Replace current scenario?",
+                    "The validated clipboard scenario will replace the current window inputs and clear old results. No project assets will change.",
+                    "Replace scenario","Cancel"))
+                {
+                    error=null;scenarioMessage="Scenario replacement cancelled.";return;
+                }
+                line=incoming.line;changeStation=incoming.stationIndex;
+                variantCycle=incoming.processingTicks;variantMachines=incoming.machines;
+                variantBuffer=incoming.waitingSlots;
+                ClearResult();scenarioMessage="Scenario loaded. Run the study again to calculate new results.";
+            }
+            catch(Exception ex)
+            {
+                // Invalid input leaves every original input and report intact.
+                scenarioMessage=null;error="Scenario not loaded; current inputs and results kept: "+ex.Message;
+            }
+        }
 
         void ResetVariantFromBase()
         {
@@ -89,6 +127,12 @@ namespace HPR.ProductionFlowLab
             variantMachines = EditorGUILayout.IntField("Variant machines", variantMachines);
             variantBuffer = EditorGUILayout.IntField("Variant waiting slots", variantBuffer);
             if (EditorGUI.EndChangeCheck()) ClearResult();
+            EditorGUILayout.HelpBox("Copy or restore the complete scenario (not the result JSON). Loading validates the text before asking to replace the current window inputs.", MessageType.Info);
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Copy current scenario")) CopyScenario();
+            if (GUILayout.Button("Replace scenario from clipboard")) LoadScenario();
+            EditorGUILayout.EndHorizontal();
+            if (!string.IsNullOrEmpty(scenarioMessage)) EditorGUILayout.HelpBox(scenarioMessage,MessageType.Info);
             if (GUILayout.Button("Compare base and variant")) Compare();
             if (GUILayout.Button("Rank single-machine upgrades")) RankUpgrades();
             if (!string.IsNullOrEmpty(error)) EditorGUILayout.HelpBox(error, MessageType.Error);

@@ -11,6 +11,7 @@
     <Compile Include="$(StageDirectory)/Assets/HPRProjectPreflightSuite/**/Editor/*.cs"/>
     <Compile Include="../production_flow_lab/Assets/HPRProductionFlowLab/Editor/*.cs"/>
     <Compile Include="../production_flow_lab/qa/HprProductionFlowNativeQa.cs"/>
+    <Compile Include="../production_flow_lab/qa/HprProductionFlowScenarioNativeQa.cs"/>
     <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
     <Reference Include="UnityEditor.UIElementsModule"><HintPath>$(UnityModules)/UnityEditor.UIElementsModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>

@@ -25,6 +25,7 @@ NATIVE_MEMBER = re.compile(r"(?:\./)?([0-9a-f]{32})/(pathname|asset|asset\.meta)
 SCOPES = {
     "optional-preflight": ("Assets/HPRProjectPreflightSuite", 45, 28, "files"),
     "production-flow": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
+    "production-flow-v011": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
     "input-contracts-v5": ("Assets/HPRInputActionContracts", 10, 6, "files"),
 }
 
@@ -132,7 +133,8 @@ def source(kind, manifest, pinned_sha, private=PRIVATE):
                 m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
                 m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
             raise ValueError("Unexpected input-contracts revision")
-    elif (m.get("product") != "HPR Production Flow Lab" or m.get("version") != "0.1.0" or
+    elif (m.get("product") != "HPR Production Flow Lab" or
+          m.get("version") != ("0.1.1" if kind == "production-flow-v011" else "0.1.0") or
           m.get("source_status") != "PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED" or
           m.get("native_editor_acceptance") is not False):
         raise ValueError("Unexpected production-flow revision")

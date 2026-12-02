@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="../Assets/HPRProductionFlowLab/Editor/*.cs"/>
     <Compile Include="HprProductionFlowNativeQa.cs"/>
+    <Compile Include="HprProductionFlowScenarioNativeQa.cs"/>
     <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>

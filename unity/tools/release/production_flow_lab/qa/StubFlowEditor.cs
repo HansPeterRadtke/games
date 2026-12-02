@@ -34,7 +34,23 @@ namespace UnityEditor
     public sealed class MenuItem : Attribute { public MenuItem(string path){} }
     public enum MessageType { None,Info,Warning,Error }
     public static class EditorStyles { public static readonly object boldLabel=new object(); }
-    public static class EditorGUIUtility { public static string systemCopyBuffer; }
+    public static class EditorGUIUtility
+    {
+        public static string ClipboardText;
+        public static int ClipboardReads,ClipboardWrites;
+        public static string systemCopyBuffer
+        {
+            get { ClipboardReads++;return ClipboardText; }
+            set { ClipboardWrites++;ClipboardText=value; }
+        }
+    }
+    public static class EditorUtility
+    {
+        public static bool NextDialogResult;
+        public static int Dialogs;
+        public static bool DisplayDialog(string title,string text,string ok,string cancel)
+        { Dialogs++;return NextDialogResult; }
+    }
     public static class EditorGUI
     {
         internal static bool Changed;

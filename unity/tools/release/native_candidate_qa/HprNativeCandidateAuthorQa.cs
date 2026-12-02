@@ -10,7 +10,7 @@ public static class HprNativeCandidateAuthorQa
     {
         string kind=Environment.GetEnvironmentVariable("HPR_NATIVE_CANDIDATE_KIND");
         string root=kind=="optional-preflight"?"Assets/HPRProjectPreflightSuite":
-            kind=="production-flow"?"Assets/HPRProductionFlowLab":
+            (kind=="production-flow"||kind=="production-flow-v011")?"Assets/HPRProductionFlowLab":
             kind=="input-contracts-v5"?"Assets/HPRInputActionContracts":null;
         string target=Environment.GetEnvironmentVariable("HPR_NATIVE_CANDIDATE_ARCHIVE");
         if (!Application.isBatchMode || root==null || !AssetDatabase.IsValidFolder(root) ||
