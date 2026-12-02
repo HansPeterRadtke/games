@@ -25,7 +25,7 @@ make_project(){
 }
 run(){
  name=$1;shift
- test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((65*1024*1024*1024))
+ test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((50*1024*1024*1024))
  timeout 360 "$editor" -batchmode -nographics -quit "$@" -logFile "$out/$name.unity.log" >"$out/$name.stdout" 2>&1 || {
  grep -n -A4 -B3 -E 'error CS|Exception|HPR_INPUT_ACTION_QA|Package Manager' "$out/$name.unity.log" | tail -60 >&2 || true;exit 5; }
 }

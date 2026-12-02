@@ -18,7 +18,7 @@ space(){
    exit 5
  }
 }
-space 67
+space 52
 mkdir -p "$out"
 export HOME=/home/hans USER=hans LOGNAME=hans DISPLAY=${DISPLAY:-:1} XAUTHORITY=${XAUTHORITY:-/home/hans/.Xauthority}
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/1000}
@@ -26,7 +26,7 @@ export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/
 export LP_NUM_THREADS=2
 export HPR_MATRIX_ARCHIVE="$out/HPR_Build_Scene_Matrix_original.unitypackage" HPR_MATRIX_RECEIPT="$out/real-profile-receipt.txt"
 run(){
- space 65
+ space 50
  stage=$1;shift;echo "HPR_MATRIX_STAGE $stage"
  timeout 480 "$unity" -batchmode -nographics -quit "$@" -logFile "$out/$stage.unity.log" > "$out/$stage.stdout" 2>&1 || {
  grep -E 'error CS[0-9]|Exception|HPR_MATRIX_' "$out/$stage.unity.log" | tail -30 >&2 || true

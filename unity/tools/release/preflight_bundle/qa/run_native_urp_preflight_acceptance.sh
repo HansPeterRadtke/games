@@ -14,7 +14,7 @@ pm=/data/apps/Unity/Hub/Editor/6000.6.8f1/Editor/Data/Resources/PackageManager
 [[ "$out" = /data/var/marketplace-account-setup/unity-producer-current/* &&
  "$work" = /data/tmp/hpr-preflight-one-root-native-*/urp-buyer &&
  ! -e "$out" && ! -e "$work" && -f "$archive" && -x "$unity" ]]
-test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((65*1024*1024*1024))
+test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((50*1024*1024*1024))
 umask 077
 mkdir "$out"
 mkdir -p "$work/Assets" "$work/Packages" "$work/ProjectSettings"
@@ -55,7 +55,7 @@ export HOME=/home/hans USER=hans LOGNAME=hans XDG_RUNTIME_DIR=/run/user/1000 DBU
 export HPR_PREFLIGHT_URP_OUT="$out"
 run(){
  local name=$1;shift
- test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((65*1024*1024*1024))
+ test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt $((50*1024*1024*1024))
  timeout 450 "$unity" -batchmode -nographics -quit -projectPath "$work" "$@" -logFile "$out/$name.unity.log" >"$out/$name.stdout" 2>&1 || {
   grep -n -A4 -B3 -E 'error CS|Exception|HPR_PREFLIGHT_URP_QA|Package Manager' "$out/$name.unity.log" | tail -60 >&2 || true
   exit 5

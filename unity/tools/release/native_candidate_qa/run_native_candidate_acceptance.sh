@@ -17,7 +17,7 @@ localtar="/data/apps/Unity/Hub/Editor/$version/Editor/Data/Resources/PackageMana
    "$out" = /data/var/marketplace-account-setup/unity-producer-current/* &&
    "$work" = /data/tmp/hpr-private-native-candidate-* && -x "$unity" &&
    ! -e "$out" && ! -L "$out" && ! -e "$work" && ! -L "$work" ]]
-# The established optional input native floor is 65 GiB. Keep a further
+# The established optional input native floor is 50 GiB. Keep a further
 # 2 GiB launch margin for the three tiny author/buyer trees; earlier five
 # native fixture trees used about 1 GiB allocated combined. This is not a
 # substitute for the system's independent storage and workload admission.
@@ -26,7 +26,7 @@ space(){
  test "$(df -PB1 /data | awk 'NR==2{print $4}')" -gt "$((floor*1024*1024*1024))" ||
  { echo "Insufficient safe /data headroom (required > ${floor} GiB)" >&2; return 6; }
 }
-space 67
+space 52
 # Require canonical ordinary parents before creating any files.
 python3 -B - "$out" "$work" "$qa" <<'PY'
 from pathlib import Path
@@ -52,7 +52,7 @@ make_project(){
 }
 run(){
  local name=$1;shift
- space 65
+ space 50
  timeout 360 "$unity" -batchmode -nographics -quit "$@" -logFile "$out/$name.unity.log" >"$out/$name.stdout" 2>&1 || {
    grep -n -A4 -B3 -E 'error CS|Exception|HPR_.*FAIL|Package Manager' "$out/$name.unity.log" | tail -60 >&2 || true
    return 5

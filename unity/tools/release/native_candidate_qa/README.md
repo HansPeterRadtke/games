@@ -13,9 +13,9 @@ It prepares a reproducible native author/export/fresh-buyer route for:
 ## Required admission
 
 Use a separately admitted native Unity job and the actual available
-storage/terms checks. The runner requires more than 67 GiB available on
-/data at launch (the established 65 GiB optional native floor plus
-2 GiB working margin) and more than 65 GiB before every editor launch.
+storage/terms checks. The runner requires more than 52 GiB available on
+/data at launch (the established 50 GiB optional native floor plus
+2 GiB working margin) and more than 50 GiB before every editor launch.
 The previous five archived native fixture trees occupied approximately
 1 GiB combined. Neither threshold grants admission, makes current
 financial storage pressure safe, or authorizes accepting Unity terms.

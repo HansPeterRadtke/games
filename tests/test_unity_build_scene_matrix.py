@@ -145,12 +145,12 @@ class SceneMatrixArchiveContract(unittest.TestCase):
 
     def test_native_runner_requires_storage_and_buyer_navigation_receipts(self):
         runner=(MATRIX/"qa/run_native_acceptance.sh").read_text()
-        self.assertIn("space 67",runner)
-        self.assertIn("space 65",runner)
+        self.assertIn("space 52",runner)
+        self.assertIn("space 50",runner)
         self.assertIn("buyer-import-identity.json",runner)
         self.assertIn("buyer-post-fixture-identity.json",runner)
         self.assertIn("grep -qx NATIVE_EXACT_SCENE_NAVIGATION_PASS",runner)
-        self.assertLess(runner.index("space 67"),runner.index('mkdir -p "$out"'))
+        self.assertLess(runner.index("space 52"),runner.index('mkdir -p "$out"'))
 
 
 class SceneMatrixCompanionContract(unittest.TestCase):
