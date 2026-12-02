@@ -60,8 +60,9 @@ def manifest_record(kind, private, files, archive):
             for n, b in sorted(files.items())]
     common = {"commercial_distribution": False, "public_listing": False,
               "source_archive": str(archive), "source_sha256": V.sha(archive.read_bytes())}
-    if kind == "optional-preflight":
-        common.update(revision="v6-base-plus-v4-optional",
+    if kind in ("optional-preflight", "optional-preflight-v6"):
+        common.update(revision={"optional-preflight":"v6-base-plus-v4-optional",
+                                "optional-preflight-v6":"v6-base-plus-v6-optional"}[kind],
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=28, files=rows)
     elif kind in ("input-contracts-v5","input-contracts-v6"):
@@ -240,11 +241,20 @@ def test_native_reject_symlink(candidate):
 
 
 def test_refuse_duplicate_standalone_module(candidate):
-    if candidate[0] != "optional-preflight":
+    if candidate[0] not in ("optional-preflight", "optional-preflight-v6"):
         pytest.skip("Optional combined variant only")
     (candidate[3] / "Assets/HPRInputActionContracts").mkdir()
     with pytest.raises(ValueError, match="Duplicate standalone"):
         verify(candidate)
+
+
+def test_optional_revision_kind_cannot_be_substituted(candidate):
+    if candidate[0] not in ("optional-preflight", "optional-preflight-v6"):
+        pytest.skip("Optional combined variant only")
+    k, p, w, b, m, pin, n, *_ = candidate
+    other = "optional-preflight-v6" if k == "optional-preflight" else "optional-preflight"
+    with pytest.raises(ValueError, match="Unexpected optional revision"):
+        V.source(other, m, pin, p)
 
 
 def test_refuse_v5_beside_combined_suite(candidate):

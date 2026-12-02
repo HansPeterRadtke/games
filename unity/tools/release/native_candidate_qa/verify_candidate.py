@@ -24,6 +24,7 @@ DIGEST = re.compile(r"[0-9a-f]{64}")
 NATIVE_MEMBER = re.compile(r"(?:\./)?([0-9a-f]{32})/(pathname|asset|asset\.meta)")
 SCOPES = {
     "optional-preflight": ("Assets/HPRProjectPreflightSuite", 45, 28, "files"),
+    "optional-preflight-v6": ("Assets/HPRProjectPreflightSuite", 45, 28, "files"),
     "production-flow": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
     "production-flow-v011": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
     "production-flow-v012": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
@@ -125,8 +126,9 @@ def source(kind, manifest, pinned_sha, private=PRIVATE):
     m = unique_json(raw)
     if m.get("commercial_distribution") is not False or m.get("public_listing") is not False:
         raise ValueError("Private source only; no commercial claim")
-    if kind == "optional-preflight":
-        if (m.get("revision") != "v6-base-plus-v4-optional" or
+    if kind in ("optional-preflight", "optional-preflight-v6"):
+        if (m.get("revision") != {"optional-preflight":"v6-base-plus-v4-optional",
+                                  "optional-preflight-v6":"v6-base-plus-v6-optional"}[kind] or
                 m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
                 m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
             raise ValueError("Unexpected optional revision")

@@ -119,3 +119,14 @@ The separate input-contracts-v6 kind binds v6-readable-opt-in and retains the
 same six stable GUIDs and v5 native fixtures. It differs only in the readable
 full-row opt-in control and documentation. Old v5 manifests cannot pass as
 v6; the optional integrated v4 source remains a separate pinned candidate.
+
+### Current optional v6 module upgrade
+
+The optional-preflight-v6 kind separately pins the exact v6 base plus standalone
+v6-readable-opt-in module, preserving all 28 GUIDs. Do not treat the old
+v4 optional revision as this one. Native acceptance must run the combined
+base report and optional default/opt-in fail-closed checks without Input
+System, then the combined base, saved action routes and direct consuming
+prefab field fixtures with the locally installed official Input System.
+The optional scan remains separate from the three-audit combined report.
+Batch acceptance is not GUI acceptance or a full base-suite rerun.
