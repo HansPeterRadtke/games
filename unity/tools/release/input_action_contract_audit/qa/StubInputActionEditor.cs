@@ -7,8 +7,10 @@ namespace UnityEngine
 {
     public class Object {public string name;public string guid;public long localId; public readonly Dictionary<string,UnityEditor.SerializedProperty> Fields=new Dictionary<string,UnityEditor.SerializedProperty>();}
     public class Component:Object {public Transform transform;}
+    public class MonoBehaviour:Component {}
+    public sealed class SerializeField:Attribute {}
     public class Transform:Component {public Transform parent;public int GetSiblingIndex()=>0;}
-    public class GameObject:Object {public Component[] Components=Array.Empty<Component>();public Component[] GetComponentsInChildren(Type type,bool inactive)=>Components.Where(type.IsInstanceOfType).ToArray();}
+    public class GameObject:Object {public Component[] Components=Array.Empty<Component>();public Component[] GetComponentsInChildren(Type type,bool inactive)=>Components.Where(c=>type.IsInstanceOfType(c)||(c==null&&type==typeof(MonoBehaviour))).ToArray();}
     public struct Vector2 {public Vector2(float x,float y){}}
     public class GUIStyle {public int fontSize;public bool wordWrap;public GUIStyle(object style){}}
     public class GUILayoutOption {}
@@ -56,7 +58,7 @@ namespace UnityEditor
     public enum SerializedPropertyType{ObjectReference,String}
     public class SerializedProperty
     {
-        public SerializedPropertyType propertyType;public Object objectReferenceValue;public string stringValue;
+        public SerializedPropertyType propertyType;public Object objectReferenceValue;public string stringValue;public int objectReferenceInstanceIDValue {get;set;}
     }
     public class SerializedObject:IDisposable
     {
@@ -82,6 +84,8 @@ namespace UnityEditor
     {
         public static readonly List<string> Labels=new List<string>(),HelpBoxes=new List<string>();
         public static int? NextSeverity;
+        public static bool? NextConsumerToggle;
+        public static bool Toggle(string label,bool value){if(!NextConsumerToggle.HasValue)return value;bool v=NextConsumerToggle.Value;NextConsumerToggle=null;return v;}
         public static string NextSearch;
         public static string CachedFocusedText;
         public static string LastDrawnText;

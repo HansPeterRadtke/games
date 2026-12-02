@@ -32,3 +32,14 @@ An isolated regression reproduced the v2 missing-event false clear before the ch
 ## Current v4 private source correction — December 1
 
 The same optional module now checks saved enabled callback method names on connected PlayerInput action routes. A removed method on a resolvable target is an error; an unresolved target is a review, not proof of failure, since a static callback may be legitimate. Existing inherited, overloaded or static method names are not marked missing. The name-level reflection is read-only and never invokes customer code. It does not validate signatures or static target types. Disabled, unconfigured and disconnected callback rows are not checked for method names. Earlier native receipts remain historical, and exact v4 must still pass fresh native import and GUI acceptance before a buyer claim.
+
+
+## Current v5 private source candidate — direct prefab field coverage
+
+The optional direct saved InputActionReference consumer-field scan now
+finds unset and broken assignments where they are used in a prefab, even
+when the referenced action asset is outside the chosen folder. Existing
+default scan and public two-argument API remain unchanged. No general
+reference graph, automated repair, runtime or engine bug fix is claimed.
+Keep every older v4 and optional integrated source archive exact; this new
+revision requires its own native acceptance and separate seller review.

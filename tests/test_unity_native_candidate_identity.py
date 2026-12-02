@@ -19,8 +19,9 @@ import verify_candidate as V
 
 
 def source_files(kind):
-    if kind == "production-flow":
-        root = REPO / "unity/tools/release/production_flow_lab/Assets"
+    if kind in ("production-flow", "input-contracts-v5"):
+        product = "production_flow_lab" if kind == "production-flow" else "input_action_contract_audit"
+        root = REPO / "unity/tools/release" / product / "Assets"
         return {"Assets/" + p.relative_to(root).as_posix(): p.read_bytes()
                 for p in root.rglob("*") if p.is_file()}
     # A generated private test fixture with the exact five-root structure
@@ -63,6 +64,10 @@ def manifest_record(kind, private, files, archive):
         common.update(revision="v6-base-plus-v4-optional",
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=28, files=rows)
+    elif kind == "input-contracts-v5":
+        common.update(revision="v5-direct-prefab-fields",
+                      status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
+                      native_revision_acceptance=False, asset_guids=6, files=rows)
     else:
         common.update(product="HPR Production Flow Lab", version="0.1.0",
                       source_status="PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED",
@@ -240,6 +245,25 @@ def test_refuse_duplicate_standalone_module(candidate):
     (candidate[3] / "Assets/HPRInputActionContracts").mkdir()
     with pytest.raises(ValueError, match="Duplicate standalone"):
         verify(candidate)
+
+
+def test_refuse_v5_beside_combined_suite(candidate):
+    if candidate[0] != "input-contracts-v5":
+        pytest.skip("Standalone input candidate only")
+    (candidate[3] / "Assets/HPRProjectPreflightSuite").mkdir()
+    with pytest.raises(ValueError, match="Duplicate combined suite"):
+        verify(candidate)
+
+
+def test_refuse_unpinned_v5_revision(candidate):
+    if candidate[0] != "input-contracts-v5":
+        pytest.skip("Standalone input candidate only")
+    k, p, w, b, m, pin, n, *_ = candidate
+    data = json.loads(m.read_text())
+    data["revision"] = "v4-callback-names"
+    m.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="Unexpected input-contracts revision"):
+        V.source(k, m, V.sha(m.read_bytes()), p)
 
 
 def test_reject_duplicate_guid(candidate):

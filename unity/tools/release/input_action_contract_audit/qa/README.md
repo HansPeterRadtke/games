@@ -14,3 +14,21 @@ The new private event-route contract test exercises the actual optional assembly
 
 
 V4 isolated tests reproduce the former false-clear for a removed callback on a connected route, check name-only reflection across inheritance, null-target review, disabled/empty/disconnected rows, exact navigation and coverage. The updated typed native fixture saves an independently corrupted method name on a private prefab and expects it to be detected after reopen. This fixture requires actual native execution to validate the saved property layout. A successful API compile alone is not that acceptance.
+
+
+V5 adds ConsumerFieldContractTests: an actual predecessor-source negative
+control and new synthetic direct-field coverage checks for assigned,
+unassigned, unresolved, inherited, nonserialized, duplicate and unsupported
+fields; exact source navigation, bounds and cancellation. The current window
+contract also checks that changing opt-in scope cannot masquerade as an
+already completed scan. Native tests remain a separate required gate.
+
+The private v5 typed consumer fixture creates an inactive nested prefab
+using external valid and invalid InputActionReference assets, including a
+private inherited serialized field and explicitly excluded fields. After
+closing and reopening the editor it verifies field counts, exact prefab
+navigation, JSON and unchanged source bytes. The separate clean buyer
+without Input System tests both scan modes. See the shared
+native_candidate_qa runner's input-contracts-v5 kind; the pinned manifest
+and native archive must match exact source. No native execution is implied
+by compiling the fixture against installed managed APIs.

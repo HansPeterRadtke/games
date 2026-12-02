@@ -70,6 +70,12 @@ public static class BuyerWorkflowContractTests
         Need(EditorGUILayout.Labels.Any(s=>s.Contains("Assets/Controls")),"display actual scanned scope");
         Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("Assets/Other")&&s.Contains("previous")),"changed folder visible as previous scan");
         Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("Scan incomplete")),"human-readable incomplete outcome");
+        Need(EditorGUILayout.Labels.Any(s=>s.Contains("Direct prefab field scan was not requested")),"unrequested field coverage explicitly visible");
+        EditorGUILayout.NextConsumerToggle=true;Draw(window);
+        Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("field setting differs from the previous scan")),"changed coverage is not presented as already scanned");
+        EditorGUILayout.NextConsumerToggle=false;Draw(window);
+        Need(!EditorGUILayout.HelpBoxes.Any(s=>s.Contains("field setting differs from the previous scan")),"original scope restored");
+
         EditorGUILayout.NextSeverity=1;
         Draw(window);
         Need(EditorGUILayout.Labels.Any(s=>s.Contains("1 matching")),"severity filter visible count");

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+  <AssemblyName>Unity.InputSystem</AssemblyName><StartupObject>ConsumerFieldContractTests</StartupObject>
+  <DefineConstants>UNITY_EDITOR</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  <Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings>
+  <AuditSource Condition="'$(AuditSource)' == ''">../Assets/HPRInputActionContracts/Editor/HprInputActionContractAudit.cs</AuditSource>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="StubInputActionEditor.cs"/><Compile Include="ActionEventRouteContractTests.cs"/>
+  <Compile Include="ConsumerFieldContractTests.cs"/><Compile Include="$(AuditSource)"/>
+ </ItemGroup>
+</Project>

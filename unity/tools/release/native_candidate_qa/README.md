@@ -78,3 +78,17 @@ Do not include QA fixtures or runners in buyer Assets. Preserve the
 retained source archives, previous accepted native archives, licenses
 and single seller evidence. No commercial distribution or public listing
 is authorized by this QA.
+
+### Standalone Input Action Contracts v5
+
+The third exact candidate kind, `input-contracts-v5`, binds the standalone
+v5-direct-prefab-fields private source manifest and six original GUIDs.
+It refuses a buyer with the combined Preflight suite already present.
+Both clean dependency-absent scan modes must fail closed. The separate
+dependency-present buyer runs the original reference/PlayerInput/event
+fixture and the new saved direct-field fixture. The native probe component
+is attached only in the private buyer, outside Editor, never exported or
+added to the buyer package. Separate preparation and verification reopen
+the saved prefab and compare the fixture's original bytes. This path does
+not certify graphical acceptance. The older optional Preflight v4
+candidate retains its own pinned revision and acceptance contract.

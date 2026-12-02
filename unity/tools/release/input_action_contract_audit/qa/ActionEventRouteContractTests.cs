@@ -32,7 +32,7 @@ namespace UnityEngine.InputSystem
         public int FindControlSchemeIndex(string name)=>name=="Keyboard"?0:-1;
     }
     public class InputActionReference:Object {}
-    public class PlayerInput:Component
+    public class PlayerInput:MonoBehaviour
     {
         public PlayerNotifications notificationBehavior {get;set;}
         public IEnumerable<ActionEvent> actionEvents {get;set;}=Array.Empty<ActionEvent>();

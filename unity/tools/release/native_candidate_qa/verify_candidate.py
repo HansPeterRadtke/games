@@ -25,6 +25,7 @@ NATIVE_MEMBER = re.compile(r"(?:\./)?([0-9a-f]{32})/(pathname|asset|asset\.meta)
 SCOPES = {
     "optional-preflight": ("Assets/HPRProjectPreflightSuite", 45, 28, "files"),
     "production-flow": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
+    "input-contracts-v5": ("Assets/HPRInputActionContracts", 10, 6, "files"),
 }
 
 
@@ -126,6 +127,11 @@ def source(kind, manifest, pinned_sha, private=PRIVATE):
                 m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
                 m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
             raise ValueError("Unexpected optional revision")
+    elif kind == "input-contracts-v5":
+        if (m.get("revision") != "v5-direct-prefab-fields" or
+                m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
+                m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
+            raise ValueError("Unexpected input-contracts revision")
     elif (m.get("product") != "HPR Production Flow Lab" or m.get("version") != "0.1.0" or
           m.get("source_status") != "PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED" or
           m.get("native_editor_acceptance") is not False):
@@ -200,6 +206,12 @@ def check_buyer(buyer, root, files, assets, work=WORK):
                 rogue = buyer / "Assets" / p.name
                 if rogue.exists() or rogue.is_symlink() or Path(str(rogue)+".meta").exists():
                     raise ValueError("Duplicate standalone module")
+    if root == "Assets/HPRInputActionContracts":
+        suite = buyer / "Assets/HPRProjectPreflightSuite"
+        # Both module copies share GUIDs and namespaces. Do not approve
+        # a standalone import beside any combined suite, even an empty one.
+        if suite.exists() or suite.is_symlink() or Path(str(suite)+".meta").exists():
+            raise ValueError("Duplicate combined suite")
     for name, raw in files.items():
         if read(buyer / name, work) != raw:
             raise ValueError("Imported bytes differ: " + name)

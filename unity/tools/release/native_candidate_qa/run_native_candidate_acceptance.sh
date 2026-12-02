@@ -5,7 +5,7 @@ test "$#" -eq 6
 kind=$1; manifest=$2; pin=$3; out=$4; work=$5; version=$6
 qa="$(cd "$(dirname "$0")" && pwd)"
 release="$(cd "$qa/.." && pwd)"
-case "$kind" in optional-preflight|production-flow) ;; *) exit 2;; esac
+case "$kind" in optional-preflight|production-flow|input-contracts-v5) ;; *) exit 2;; esac
 case "$version" in
   2022.3.22f1) input=1.7.0;;
   6000.6.8f1) input=1.20.1;;
@@ -44,6 +44,7 @@ export HPR_NATIVE_CANDIDATE_KIND="$kind"
 export HPR_NATIVE_CANDIDATE_ARCHIVE="$out/HPR_Private_Native_Candidate.unitypackage"
 export HPR_OPTIONAL_PREFLIGHT_QA_OUT="$out"
 export HPR_INPUT_ACTION_NATIVE_OUT="$out"
+export HPR_INPUT_CONSUMER_NATIVE_OUT="$out"
 make_project(){
  mkdir -p "$1/Assets" "$1/Packages" "$1/ProjectSettings"
  printf 'm_EditorVersion: %s\n' "$version" >"$1/ProjectSettings/ProjectVersion.txt"
@@ -91,9 +92,15 @@ if [[ "$kind" == production-flow ]];then
 else
  local_lock "$work/buyer" absent-package-lock absent
  mkdir "$work/buyer/Assets/Editor"
- cp "$qa/HprOptionalPreflightNativeQa.cs" "$work/buyer/Assets/Editor/"
- run absent-verify -projectPath "$work/buyer" -executeMethod HprOptionalPreflightNativeQa.VerifyAbsent
- grep -q HPR_OPTIONAL_PREFLIGHT_ABSENT_PASS "$out/absent-verify.unity.log"
+ if [[ "$kind" == input-contracts-v5 ]];then
+  cp "$release/input_action_contract_audit/qa/HprInputActionV5AbsentQa.cs" "$work/buyer/Assets/Editor/"
+  run absent-verify -projectPath "$work/buyer" -executeMethod HprInputActionV5AbsentQa.Verify
+  grep -q HPR_INPUT_V5_ABSENT_PASS "$out/absent-verify.unity.log"
+ else
+  cp "$qa/HprOptionalPreflightNativeQa.cs" "$work/buyer/Assets/Editor/"
+  run absent-verify -projectPath "$work/buyer" -executeMethod HprOptionalPreflightNativeQa.VerifyAbsent
+  grep -q HPR_OPTIONAL_PREFLIGHT_ABSENT_PASS "$out/absent-verify.unity.log"
+ fi
  identity "$work/buyer" absent-buyer-identity-after
  local_lock "$work/buyer" absent-package-lock-after absent
  cmp "$out/absent-package-lock.json" "$out/absent-package-lock-after.json"
@@ -113,17 +120,37 @@ PY
  local_lock "$work/present-buyer" present-package-lock present
  identity "$work/present-buyer" present-buyer-identity-before
  mkdir "$work/present-buyer/Assets/Editor"
- cp "$qa/HprOptionalPreflightNativeQa.cs" "$release/input_action_contract_audit/qa/HprInputActionNativeQa.cs" "$work/present-buyer/Assets/Editor/"
+ cp "$release/input_action_contract_audit/qa/HprInputActionNativeQa.cs" "$work/present-buyer/Assets/Editor/"
+ if [[ "$kind" == input-contracts-v5 ]];then
+  # The attachable MonoBehaviour must live outside an Editor folder.
+  # Only the private test buyer receives it, never the author or archive.
+  mkdir "$work/present-buyer/Assets/HprPrivateInputConsumerScripts"
+  cp "$release/input_action_contract_audit/qa/HprInputConsumerNativeProbe.cs" "$work/present-buyer/Assets/HprPrivateInputConsumerScripts/"
+  cp "$release/input_action_contract_audit/qa/HprInputConsumerNativeQa.cs" "$work/present-buyer/Assets/Editor/"
+ else
+  cp "$qa/HprOptionalPreflightNativeQa.cs" "$work/present-buyer/Assets/Editor/"
+ fi
  run input-prepare -projectPath "$work/present-buyer" -executeMethod HprInputActionNativeQa.Prepare
  grep -q HPR_INPUT_ACTION_NATIVE_PREPARE_PASS "$out/input-prepare.unity.log"
  run input-verify -projectPath "$work/present-buyer" -executeMethod HprInputActionNativeQa.Verify
  grep -q '^HPR_INPUT_ACTION_NATIVE_BUYER_PASS' "$out/native-receipt.txt"
- run present-verify -projectPath "$work/present-buyer" -executeMethod HprOptionalPreflightNativeQa.VerifyPresent
- grep -q HPR_OPTIONAL_PREFLIGHT_PRESENT_PASS "$out/present-verify.unity.log"
+ if [[ "$kind" == input-contracts-v5 ]];then
+  run consumer-prepare -projectPath "$work/present-buyer" -executeMethod HprInputConsumerNativeQa.Prepare
+  grep -q HPR_INPUT_CONSUMER_NATIVE_PREPARE_PASS "$out/consumer-prepare.unity.log"
+  run consumer-verify -projectPath "$work/present-buyer" -executeMethod HprInputConsumerNativeQa.Verify
+  grep -q HPR_INPUT_CONSUMER_NATIVE_BUYER_PASS "$out/consumer-verify.unity.log"
+ else
+  run present-verify -projectPath "$work/present-buyer" -executeMethod HprOptionalPreflightNativeQa.VerifyPresent
+  grep -q HPR_OPTIONAL_PREFLIGHT_PRESENT_PASS "$out/present-verify.unity.log"
+ fi
  identity "$work/present-buyer" present-buyer-identity-after
  local_lock "$work/present-buyer" present-package-lock-after present
  cmp "$out/present-package-lock.json" "$out/present-package-lock-after.json"
+ if [[ "$kind" == input-contracts-v5 ]];then
+  printf '%s\n' 'HPR_INPUT_V5_NATIVE_DEPENDENCY_AND_CONSUMER_MATRIX_PASS_NOT_GUI' >"$out/native-batch-result.txt"
+ else
  printf '%s\n' 'HPR_OPTIONAL_PREFLIGHT_NATIVE_DEPENDENCY_MATRIX_PASS_NOT_GUI_OR_FULL_BASE_QA' >"$out/native-batch-result.txt"
+ fi
 fi
 # Do not auto-delete the worktrees. Retain independent acceptance evidence;
 # the owning agent verifies exit/handles and archives unique fixtures before cleanup.

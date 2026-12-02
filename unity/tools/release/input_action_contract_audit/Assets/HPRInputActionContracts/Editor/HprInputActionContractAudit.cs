@@ -27,6 +27,10 @@ namespace HPR.InputActionContracts
         public int inputAssetsInspected, referencesInspected, prefabsInspected, playersInspected;
         public int playersUsingUnityEvents, actionEventRoutesInspected, persistentListenerEntriesInspected;
         public int connectedCallbackEntriesInspected;
+        // Opt-in scope is explicit in the report, including zero coverage.
+        public bool consumerFieldsRequested;
+        public int consumerComponentsInspected,consumerFieldsInspected,consumerFieldMetadataVisited;
+        public int consumerNullIdentityUnavailable;
         public int errors,reviews,unverified;
         public List<Finding> findings=new List<Finding>();
     }
@@ -35,6 +39,7 @@ namespace HPR.InputActionContracts
         public const int MaxPaths=2500, MaxObjects=8000, MaxFindings=4000;
         public const int MaxReportBytes=4*1024*1024;
         public const int MaxEventRoutes=8000, MaxListenerEntries=16000;
+        public const int MaxConsumerComponents=8000, MaxConsumerFields=16000, MaxConsumerFieldMetadata=64000;
         static readonly string AssemblyName="Unity.InputSystem";
         sealed class Api
         {
@@ -99,11 +104,11 @@ namespace HPR.InputActionContracts
         }
         static Object ObjectField(SerializedObject s,string name)=>Field(s,name,SerializedPropertyType.ObjectReference).objectReferenceValue;
         static string StringField(SerializedObject s,string name)=>Field(s,name,SerializedPropertyType.String).stringValue??"";
-        static string Hierarchy(Component c)
+        static string Hierarchy(Component c,string label="PlayerInput")
         {
             var chain=new List<string>();
             for(var t=c.transform;t!=null;t=t.parent)chain.Add(t.name+"["+t.GetSiblingIndex()+"]");
-            chain.Reverse();return string.Join("/",chain.ToArray())+" / PlayerInput";
+            chain.Reverse();return string.Join("/",chain.ToArray())+" / "+label;
         }
         static string RefIdentity(Object obj)
         {
@@ -113,23 +118,30 @@ namespace HPR.InputActionContracts
         }
         static void Reference(Report r,Api api,Object obj,string path)
         {
-            var loc=RefIdentity(obj);
+            ReferenceContract(r,api,obj,path,RefIdentity(obj),obj,"reference","");
+        }
+        // The same saved reference contract applies to an indexed reference
+        // asset and to a typed prefab field pointing at one outside the scope.
+        // Consumer findings navigate to the prefab, not an unrelated subasset.
+        static void ReferenceContract(Report r,Api api,Object obj,string path,string loc,
+            Object source,string kind,string prefix)
+        {
             using(var s=new SerializedObject(obj))
             {
                 var a=ObjectField(s,"m_Asset");var id=StringField(s,"m_ActionId");
                 if(a==null)
                 {
-                    Add(r,string.IsNullOrEmpty(id)?"REVIEW":"ERROR","REFERENCE_WITHOUT_ACTION_ASSET",path,loc,
-                        "No saved action asset. An intentionally empty standalone reference may be assigned later; inspect its consumers.",obj,"reference");
+                    Add(r,string.IsNullOrEmpty(id)?"REVIEW":"ERROR",prefix+"REFERENCE_WITHOUT_ACTION_ASSET",path,loc,
+                        "No saved action asset. An intentionally empty reference may be assigned later; inspect its consumers.",source,kind);
                     return;
                 }
                 if(!api.asset.IsInstanceOfType(a))throw new InvalidOperationException("Unexpected action asset type");
                 if(!Guid.TryParse(id,out Guid g)||g==Guid.Empty)
                 {
-                    Add(r,"ERROR","INVALID_ACTION_ID",path,loc,"Assigned asset has an absent or malformed saved action identifier.",obj,"reference");return;
+                    Add(r,"ERROR",prefix+"INVALID_ACTION_ID",path,loc,"Assigned asset has an absent or malformed saved action identifier.",source,kind);return;
                 }
                 if(api.findAction.Invoke(a,new object[]{g})==null)
-                    Add(r,"ERROR","MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.",obj,"reference");
+                    Add(r,"ERROR",prefix+"MISSING_ACTION_ID",path,loc,"Saved action identifier "+id+" does not resolve in the assigned InputActionAsset. Inspect renamed/recreated actions and reassign deliberately.",source,kind);
             }
         }
         // A name-level check only: overload selection, signature, saved argument,
@@ -265,6 +277,92 @@ namespace HPR.InputActionContracts
                 ActionEventRoutes(r,api,c,a,path,loc,prefab);
             }
         }
+        // Restrict the optional extra scan to direct declared fields on saved
+        // prefab MonoBehaviours. No user getter, field value, attribute
+        // constructor, event, component initialization or package install.
+        static bool SerializedFieldCandidate(FieldInfo f)
+        {
+            return !f.IsStatic&&!f.IsLiteral&&!f.IsInitOnly&&
+                !f.IsDefined(typeof(NonSerializedAttribute),false)&&
+                (f.IsPublic||f.IsDefined(typeof(SerializeField),false));
+        }
+        static int? OptionalSavedObjectIdentity(SerializedProperty p)
+        {
+            // The public legacy instance-ID accessor is version-dependent
+            // (deprecated in newer editors). Do not require or compile against
+            // it. Null is not proof of corruption, even when the ID is known.
+            try
+            {
+                var accessor=typeof(SerializedProperty).GetProperty("objectReferenceInstanceIDValue",
+                    BindingFlags.Instance|BindingFlags.Public);
+                if(accessor==null||accessor.PropertyType!=typeof(int)||!accessor.CanRead)return null;
+                return (int)accessor.GetValue(p,null);
+            }
+            catch(Exception){return null;}
+        }
+        static void ConsumerFields(Report r,Api api,GameObject prefab,string path,Action checkCancel)
+        {
+            var components=prefab.GetComponentsInChildren(typeof(MonoBehaviour),true);
+            if(components==null)throw new InvalidOperationException("Saved prefab component enumeration unavailable.");
+            int index=0;
+            foreach(var c in components)
+            {
+                checkCancel();
+                if(r.consumerComponentsInspected>=MaxConsumerComponents)
+                    throw new InvalidOperationException("Prefab consumer component limit reached. Select a narrower folder.");
+                if(c==null)throw new InvalidOperationException("A saved prefab script component is unavailable; direct input field coverage cannot be established: "+path);
+                r.consumerComponentsInspected++;
+                string loc=Hierarchy(c,"Script ["+(index++)+"] "+c.GetType().FullName);
+                var fields=new List<FieldInfo>();
+                for(var t=c.GetType();t!=null&&t!=typeof(MonoBehaviour);t=t.BaseType)
+                {
+                    foreach(var f in t.GetFields(BindingFlags.Instance|BindingFlags.Public|
+                        BindingFlags.NonPublic|BindingFlags.DeclaredOnly))
+                    {
+                        if(r.consumerFieldMetadataVisited>=MaxConsumerFieldMetadata)
+                            throw new InvalidOperationException("Prefab consumer field metadata limit reached. Select a narrower folder.");
+                        r.consumerFieldMetadataVisited++;
+                        if(SerializedFieldCandidate(f))fields.Add(f);
+                    }
+                }
+                var direct=fields.Where(f=>f.FieldType==api.reference)
+                    .OrderBy(f=>f.Name,StringComparer.Ordinal).ToArray();
+                if(direct.Length==0)continue;
+                using(var serialized=new SerializedObject(c))
+                {
+                    foreach(var f in direct)
+                    {
+                        checkCancel();
+                        if(r.consumerFieldsInspected>=MaxConsumerFields)
+                            throw new InvalidOperationException("Direct prefab input field limit reached. Select a narrower folder.");
+                        if(fields.Count(x=>x.Name==f.Name)!=1)
+                            throw new InvalidOperationException("Ambiguous serialized direct input field name: "+loc+" / "+f.Name);
+                        string fieldLoc=loc+" / "+f.Name;
+                        var property=serialized.FindProperty(f.Name);
+                        if(property==null||property.propertyType!=SerializedPropertyType.ObjectReference)
+                            throw new InvalidOperationException("Declared direct input field has no supported saved object property: "+path+" / "+fieldLoc);
+                        r.consumerFieldsInspected++;
+                        var target=property.objectReferenceValue;
+                        if(target==null)
+                        {
+                            int? id=OptionalSavedObjectIdentity(property);
+                            if(!id.HasValue)r.consumerNullIdentityUnavailable++;
+                            bool unresolved=id.HasValue&&id.Value!=0;
+                            Add(r,"REVIEW",unresolved?"CONSUMER_REFERENCE_UNRESOLVED":"CONSUMER_REFERENCE_NULL",
+                                path,fieldLoc,unresolved?
+                                "The saved direct field has a nonzero object identity but no resolvable object in this editor. Review its original assignment; runtime behavior is not established.":
+                                "No resolvable saved InputActionReference. This can be intentional or an assignment may have been lost. "+
+                                (!id.HasValue?"The public saved object identity accessor was unavailable. ":"")+"Check whether this field is needed.",
+                                prefab,"prefab");
+                            continue;
+                        }
+                        if(!api.reference.IsInstanceOfType(target))
+                            throw new InvalidOperationException("Unexpected direct input field object type: "+path+" / "+fieldLoc);
+                        ReferenceContract(r,api,target,path,fieldLoc,prefab,"prefab","CONSUMER_");
+                    }
+                }
+            }
+        }
         // Never fall back to another object at the same path. A stale report
         // is navigable only when its saved GUID and local identifier agree.
         public static Object ResolveSource(Finding f)
@@ -303,8 +401,11 @@ namespace HPR.InputActionContracts
         static void Tick(Func<int,int,bool> stop,int n,int total)
         {if(stop!=null&&stop(n,total))throw new OperationCanceledException("Scan canceled by user");}
         public static Report Scan(string folder="Assets",Func<int,int,bool> stop=null)
+            => Scan(folder,stop,false);
+        public static Report Scan(string folder,Func<int,int,bool> stop,bool inspectConsumerFields)
         {
-            var r=new Report{unityVersion=Application.unityVersion,folder=folder};
+            var r=new Report{unityVersion=Application.unityVersion,folder=folder,
+                consumerFieldsRequested=inspectConsumerFields};
             try
             {
                 if(EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)
@@ -349,8 +450,10 @@ namespace HPR.InputActionContracts
                         r.playersInspected++;
                         Player(r,api,c,path,prefab);
                     }
+                    if(inspectConsumerFields)
+                        ConsumerFields(r,api,prefab,path,()=>Tick(stop,done-1,total));
                 }
-                if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected==0)
+                if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected+r.consumerFieldsInspected==0)
                     Add(r,"REVIEW","NO_INPUT_CONFIGURATION_IN_SCOPE",folder,"","No indexed saved action asset, reference or PlayerInput inspected. This does not establish project input health.");
                 r.status=r.errors>0?"ISSUES_FOUND":r.reviews>0?"REVIEW_REQUIRED":"CLEAR_WITH_LIMITS";
             }
@@ -380,6 +483,7 @@ namespace HPR.InputActionContracts
     {
         DefaultAsset folder;Report report;string search="",message="Choose a folder or scan all Assets.";
         int page,severityFilter;Vector2 scroll;
+        bool inspectConsumerFields;
         public static AuditWindow Open()
         {
             var w=GetWindow<AuditWindow>("Input Action Contracts");w.minSize=new Vector2(680,440);w.Show();return w;
@@ -404,6 +508,11 @@ namespace HPR.InputActionContracts
                 case "DUPLICATE_CONFIGURED_EVENT_ROUTE":return "Multiple configured events for one action";
                 case "MISSING_EVENT_CALLBACK_METHOD":return "Saved callback method name missing";
                 case "EVENT_CALLBACK_TARGET_UNRESOLVED":return "Saved callback target unresolved";
+                case "CONSUMER_REFERENCE_NULL":return "Direct prefab input field not assigned or unresolved";
+                case "CONSUMER_REFERENCE_UNRESOLVED":return "Direct prefab input object unresolved";
+                case "CONSUMER_REFERENCE_WITHOUT_ACTION_ASSET":return "Prefab field reference has no action asset";
+                case "CONSUMER_INVALID_ACTION_ID":return "Prefab field has invalid action identifier";
+                case "CONSUMER_MISSING_ACTION_ID":return "Prefab field points to missing action";
                 case "SCAN_INCOMPLETE":return "Scan coverage incomplete";
                 default:return "Unrecognized diagnostic";
             }
@@ -438,6 +547,8 @@ namespace HPR.InputActionContracts
             EditorGUILayout.HelpBox("Read-only saved Input System references, prefab PlayerInput defaults, action-event routes and connected callback names. No signature, runtime or device certification.",MessageType.Info);
             folder=(DefaultAsset)EditorGUILayout.ObjectField("Assets folder (optional)",folder,typeof(DefaultAsset),false);
             string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
+            inspectConsumerFields=EditorGUILayout.Toggle("Inspect direct prefab input fields",inspectConsumerFields);
+            EditorGUILayout.HelpBox("Optional: inspect direct serialized InputActionReference fields on prefab scripts, including inactive components. Unassigned fields require review, not automatic repair. Arrays, nested objects and scenes are outside this scope.",MessageType.Info);
             bool busy=EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode;
             if(busy)EditorGUILayout.HelpBox("Scan is available in stable Edit Mode only. Existing findings are from the previous scan.",MessageType.Info);
             EditorGUI.BeginDisabledGroup(busy);
@@ -446,7 +557,7 @@ namespace HPR.InputActionContracts
             if(scan&&!busy)
             {
                 try{report=Scanner.Scan(scope,(n,total)=>EditorUtility.DisplayCancelableProgressBar(
-                    "Input Action Contracts","Inspecting saved assets",total==0?0f:(float)n/total));ClearFilters();message="Scan finished.";}
+                    "Input Action Contracts","Inspecting saved assets",total==0?0f:(float)n/total),inspectConsumerFields);ClearFilters();message="Scan finished.";}
                 finally{EditorUtility.ClearProgressBar();}
             }
             EditorGUILayout.LabelField(message,EditorStyles.wordWrappedLabel);
@@ -461,6 +572,13 @@ namespace HPR.InputActionContracts
                 " | Action event rows "+report.actionEventRoutesInspected+
                 " | Saved listener entries "+report.persistentListenerEntriesInspected);
             EditorGUILayout.LabelField("Connected callback names/targets inspected "+report.connectedCallbackEntriesInspected);
+            EditorGUILayout.LabelField(report.consumerFieldsRequested?
+                "Direct prefab fields inspected "+report.consumerFieldsInspected+" | Script components inspected "+report.consumerComponentsInspected:
+                "Direct prefab field scan was not requested.");
+            if(report.consumerNullIdentityUnavailable>0)
+                EditorGUILayout.LabelField("Null fields with unavailable object identity "+report.consumerNullIdentityUnavailable);
+            if(inspectConsumerFields!=report.consumerFieldsRequested)
+                EditorGUILayout.HelpBox("The direct prefab field setting differs from the previous scan. Scan again for the selected coverage.",MessageType.Warning);
             var next=EditorGUILayout.TextField("Search findings",search);
             if(next!=search){search=next;page=0;}
             int nextSeverity=EditorGUILayout.Popup("Severity",severityFilter,new[]{"All findings","Errors","Reviews","Incomplete"});
