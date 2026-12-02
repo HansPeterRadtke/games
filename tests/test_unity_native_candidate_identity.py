@@ -19,8 +19,8 @@ import verify_candidate as V
 
 
 def source_files(kind):
-    if kind in ("production-flow", "production-flow-v011", "production-flow-v012", "input-contracts-v5"):
-        product = "input_action_contract_audit" if kind == "input-contracts-v5" else "production_flow_lab"
+    if kind in ("production-flow", "production-flow-v011", "production-flow-v012", "input-contracts-v5", "input-contracts-v6"):
+        product = "input_action_contract_audit" if kind in ("input-contracts-v5","input-contracts-v6") else "production_flow_lab"
         root = REPO / "unity/tools/release" / product / "Assets"
         return {"Assets/" + p.relative_to(root).as_posix(): p.read_bytes()
                 for p in root.rglob("*") if p.is_file()}
@@ -64,8 +64,8 @@ def manifest_record(kind, private, files, archive):
         common.update(revision="v6-base-plus-v4-optional",
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=28, files=rows)
-    elif kind == "input-contracts-v5":
-        common.update(revision="v5-direct-prefab-fields",
+    elif kind in ("input-contracts-v5","input-contracts-v6"):
+        common.update(revision={"input-contracts-v5":"v5-direct-prefab-fields","input-contracts-v6":"v6-readable-opt-in"}[kind],
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=6, files=rows)
     else:
@@ -248,7 +248,7 @@ def test_refuse_duplicate_standalone_module(candidate):
 
 
 def test_refuse_v5_beside_combined_suite(candidate):
-    if candidate[0] != "input-contracts-v5":
+    if candidate[0] not in ("input-contracts-v5","input-contracts-v6"):
         pytest.skip("Standalone input candidate only")
     (candidate[3] / "Assets/HPRProjectPreflightSuite").mkdir()
     with pytest.raises(ValueError, match="Duplicate combined suite"):
@@ -256,9 +256,12 @@ def test_refuse_v5_beside_combined_suite(candidate):
 
 
 def test_refuse_unpinned_v5_revision(candidate):
-    if candidate[0] != "input-contracts-v5":
+    if candidate[0] not in ("input-contracts-v5","input-contracts-v6"):
         pytest.skip("Standalone input candidate only")
     k, p, w, b, m, pin, n, *_ = candidate
+    other = "input-contracts-v6" if k == "input-contracts-v5" else "input-contracts-v5"
+    with pytest.raises(ValueError, match="Unexpected input-contracts revision"):
+        V.source(other, m, pin, p)
     data = json.loads(m.read_text())
     data["revision"] = "v4-callback-names"
     m.write_text(json.dumps(data))

@@ -547,7 +547,8 @@ namespace HPR.InputActionContracts
             EditorGUILayout.HelpBox("Read-only saved Input System references, prefab PlayerInput defaults, action-event routes and connected callback names. No signature, runtime or device certification.",MessageType.Info);
             folder=(DefaultAsset)EditorGUILayout.ObjectField("Assets folder (optional)",folder,typeof(DefaultAsset),false);
             string scope=folder==null?"Assets":AssetDatabase.GetAssetPath(folder);
-            inspectConsumerFields=EditorGUILayout.Toggle("Inspect direct prefab input fields",inspectConsumerFields);
+            // Use a full-row checkbox rather than the default fixed-width label column.
+            inspectConsumerFields=EditorGUILayout.ToggleLeft("Inspect direct prefab input fields",inspectConsumerFields);
             EditorGUILayout.HelpBox("Optional: inspect direct serialized InputActionReference fields on prefab scripts, including inactive components. Unassigned fields require review, not automatic repair. Arrays, nested objects and scenes are outside this scope.",MessageType.Info);
             bool busy=EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode;
             if(busy)EditorGUILayout.HelpBox("Scan is available in stable Edit Mode only. Existing findings are from the previous scan.",MessageType.Info);

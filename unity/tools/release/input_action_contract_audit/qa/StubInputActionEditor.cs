@@ -85,6 +85,8 @@ namespace UnityEditor
         public static readonly List<string> Labels=new List<string>(),HelpBoxes=new List<string>();
         public static int? NextSeverity;
         public static bool? NextConsumerToggle;
+        public static readonly List<string> FullRowToggles=new List<string>();
+        public static bool ToggleLeft(string label,bool value){FullRowToggles.Add(label);return Toggle(label,value);}
         public static bool Toggle(string label,bool value){if(!NextConsumerToggle.HasValue)return value;bool v=NextConsumerToggle.Value;NextConsumerToggle=null;return v;}
         public static string NextSearch;
         public static string CachedFocusedText;

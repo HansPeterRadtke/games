@@ -32,3 +32,12 @@ without Input System tests both scan modes. See the shared
 native_candidate_qa runner's input-contracts-v5 kind; the pinned manifest
 and native archive must match exact source. No native execution is implied
 by compiling the fixture against installed managed APIs.
+
+
+### v6 readable direct-field opt-in
+
+Real v5 Unity 6 installation and native mouse/keyboard workflow passed, but the
+fixed-width toggle label clipped its last word even in a wide window. The
+full-row checkbox correction has an executable old-source negative control
+and preserves the same saved-field scan, stale-coverage warning and report
+identity. Real screenshots are still required for the exact new revision.

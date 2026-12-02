@@ -28,6 +28,7 @@ SCOPES = {
     "production-flow-v011": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
     "production-flow-v012": ("Assets/HPRProductionFlowLab", 12, 7, "source_files"),
     "input-contracts-v5": ("Assets/HPRInputActionContracts", 10, 6, "files"),
+    "input-contracts-v6": ("Assets/HPRInputActionContracts", 10, 6, "files"),
 }
 
 
@@ -129,8 +130,9 @@ def source(kind, manifest, pinned_sha, private=PRIVATE):
                 m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
                 m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
             raise ValueError("Unexpected optional revision")
-    elif kind == "input-contracts-v5":
-        if (m.get("revision") != "v5-direct-prefab-fields" or
+    elif kind in ("input-contracts-v5", "input-contracts-v6"):
+        if (m.get("revision") != {"input-contracts-v5":"v5-direct-prefab-fields",
+                                  "input-contracts-v6":"v6-readable-opt-in"}[kind] or
                 m.get("status") != "PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED" or
                 m.get("native_revision_acceptance") is not False or m.get("asset_guids") != guid_count):
             raise ValueError("Unexpected input-contracts revision")

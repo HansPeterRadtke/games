@@ -41,4 +41,8 @@ scope; changing the option requires a new scan. This is not a general
 missing-reference scanner, nor a fix for Unity's historical property drawer
 or serialization bugs. No scene objects, ScriptableObject consumers,
 arrays/lists or nested serialized objects are inspected by this option.
-The new source revision requires independent native import and GUI testing.
+The readable-coverage revision uses a full-row checkbox so its complete
+label is visible even at the minimum supported floating window width.
+The scan behavior and saved-field scope are unchanged. Consult the exact
+revision's separate native acceptance and screenshot receipt. No new
+commercial or runtime compatibility claim is implied.

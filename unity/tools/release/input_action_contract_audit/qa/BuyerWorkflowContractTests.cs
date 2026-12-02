@@ -13,7 +13,7 @@ public static class BuyerWorkflowContractTests
     static FieldInfo Field(string name)=>typeof(AuditWindow).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic);
     static void Draw(AuditWindow w)
     {
-        GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();EditorGUILayout.HelpBoxes.Clear();EditorGUI.Disabled.Clear();
+        GUILayout.Labels.Clear();GUILayout.Buttons.Clear();EditorGUILayout.Labels.Clear();EditorGUILayout.HelpBoxes.Clear();EditorGUI.Disabled.Clear();EditorGUILayout.FullRowToggles.Clear();
         typeof(AuditWindow).GetMethod("OnGUI",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(w,null);
     }
     public static void Main()
@@ -71,6 +71,8 @@ public static class BuyerWorkflowContractTests
         Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("Assets/Other")&&s.Contains("previous")),"changed folder visible as previous scan");
         Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("Scan incomplete")),"human-readable incomplete outcome");
         Need(EditorGUILayout.Labels.Any(s=>s.Contains("Direct prefab field scan was not requested")),"unrequested field coverage explicitly visible");
+        Need(EditorGUILayout.FullRowToggles.SequenceEqual(new[]{"Inspect direct prefab input fields"}),
+            "Opt-in must use a full-row readable checkbox");
         EditorGUILayout.NextConsumerToggle=true;Draw(window);
         Need(EditorGUILayout.HelpBoxes.Any(s=>s.Contains("field setting differs from the previous scan")),"changed coverage is not presented as already scanned");
         EditorGUILayout.NextConsumerToggle=false;Draw(window);

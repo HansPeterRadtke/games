@@ -111,3 +111,11 @@ The separate production-flow-v012 kind binds the new exact layout revision.
 It uses the same scenario codec and native fixture; archived v0.1.0 and v0.1.1
 manifests are not substituted. The native runner retains the current 50 GiB
 floor and 52 GiB initial margin. Real GUI readability remains a separate gate.
+
+
+### Standalone Input Action Contracts v6
+
+The separate input-contracts-v6 kind binds v6-readable-opt-in and retains the
+same six stable GUIDs and v5 native fixtures. It differs only in the readable
+full-row opt-in control and documentation. Old v5 manifests cannot pass as
+v6; the optional integrated v4 source remains a separate pinned candidate.
