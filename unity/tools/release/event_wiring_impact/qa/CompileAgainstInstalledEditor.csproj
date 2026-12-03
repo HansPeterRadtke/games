@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0</TargetFramework><DefineConstants>UNITY_EDITOR;$(EditorVersionConstants)</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+ <ItemGroup>
+ <Compile Include="../Assets/HPREventWiringImpact/Editor/*.cs"/>
+ <Compile Include="HprEventWiringNativeQa.cs"/>
+ <Compile Include="HprEventWireFixture.cs"/>
+ <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.AIModule"><HintPath>$(UnityModules)/UnityEngine.AIModule.dll</HintPath></Reference>
+ <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+ </ItemGroup>
+</Project>
