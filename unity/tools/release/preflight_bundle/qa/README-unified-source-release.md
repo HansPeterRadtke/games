@@ -150,3 +150,29 @@ logs, actual package/import/fixture hashes, observed GUI action and original
 screenshots. The current broker denied native admission; the four fixture
 overlays and seven small offline oracle tests are the only new evidence.
 Do not infer native acceptance or release permission from them.
+
+### December 3 actual dual-editor paired acceptance
+
+The exact retained v6 packages and pinned local Input System dependencies
+passed the isolated positive/guarded native scan in Unity 6000.6.8f1 and
+2022.3.22f1. Actual GUI Scan button clicks produced one definite legacy-input
+finding and then zero input findings in the separate guarded fixture.
+The no-render-assets review remained in both, so the guarded combined result
+is still REVIEW_REQUIRED. Export used the public SaveReportFresh API on the
+actual clicked window report, not a click on the native file chooser.
+All 35 vendor files, 22 GUIDs, saved fixture sources, settings and dependency
+lock were verified unchanged during scan. The private genuine 1240-pixel
+screenshots show the positive and guarded result in both editors.
+
+The original 2022 driver rejected its rendered button five pixels lower
+than the prior Unity 6 calibration. The corrected exact driver is
+drive_input_pair_gui.py. It requires unique actual title, expected rendered
+width/height, button fill/borders and contrast, then the native scan witness.
+Its two actual geometry controls and negative controls passed. The old
+failure and all original results are retained. The receipt-specific private
+runner and QA witnesses are in producer waves 211 and 212, and the final
+dual native readback in wave212-CALTASK_846dcc071ef8b77e13f9. The driver
+requires the existing isolated virtual display and exact receipt-specific
+native QA handshake; never apply to a real owner/customer browser or scene.
+No commercial approval, physical-device execution, general pipeline/Player
+compatibility or marketplace gallery acceptance is implied.
