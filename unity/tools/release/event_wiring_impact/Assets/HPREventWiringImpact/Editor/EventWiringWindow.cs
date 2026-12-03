@@ -30,6 +30,7 @@ namespace HPR.EventWiringImpact
         void OnDisable(){EditorApplication.hierarchyChanged-=Invalidate;EditorApplication.projectChanged-=Invalidate;Undo.undoRedoPerformed-=Invalidate;EditorApplication.playModeStateChanged-=PlayChanged;Selection.selectionChanged-=SelectionChanged;ObjectChangeEvents.changesPublished-=ObjectChanged;EditorApplication.update-=Run;pending=false;}
         void ObjectChanged(ref ObjectChangeEventStream stream){if(report!=null)Invalidate();}
         void SelectionChanged(){if(pending&&scope==0)Invalidate();Repaint();}
+        static bool SameSelection(Object[] a,Object[] b)=>a!=null&&b!=null&&new HashSet<Object>(a).SetEquals(b);
         static string SelectionScope(Object[] selected)
         {
             if(selected==null||selected.Length==0)return "Nothing selected";
@@ -45,6 +46,12 @@ namespace HPR.EventWiringImpact
                     var parts=new List<string>();
                     for(var t=go.transform;t!=null&&parts.Count<96;t=t.parent)parts.Add(t.name+" ["+t.GetSiblingIndex()+"]");
                     parts.Reverse();path=go.scene.name+" / "+string.Join("/",parts);
+                }
+                if(AssetDatabase.IsSubAsset(obj))
+                {
+                    if(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj,out string guid,out long localId))
+                        path+=" / "+obj.name+" ("+obj.GetType().Name+", asset object "+localId+")";
+                    else path+=" / "+obj.name+" ("+obj.GetType().Name+")";
                 }
                 names.Add(string.IsNullOrEmpty(path)?obj.name:path);
                 if(names.Count==3)break;
@@ -115,7 +122,7 @@ namespace HPR.EventWiringImpact
             {
                 EditorGUILayout.LabelField(report.scope,EditorStyles.boldLabel);
                 GUILayout.Label("Scanned scope: "+capturedScope,EditorStyles.wordWrappedLabel);
-                if(scope==0&&SelectionScope(Selection.objects)!=capturedScope)
+                if(scope==0&&!SameSelection(roots,Selection.objects))
                     EditorGUILayout.HelpBox("Selection changed after scan. Results still describe the captured scope above.",MessageType.Info);
                 EditorGUILayout.LabelField(report.objects+" inspected objects; "+report.events+" events; "+report.rows.Count+" saved calls",EditorStyles.wordWrappedLabel);
                 EditorGUILayout.LabelField(report.gaps+" inspection gaps"+(report.limited?"; scan limit reached":""),EditorStyles.wordWrappedLabel);

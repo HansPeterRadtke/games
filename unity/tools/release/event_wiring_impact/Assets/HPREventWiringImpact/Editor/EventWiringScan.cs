@@ -251,7 +251,7 @@ namespace HPR.EventWiringImpact
                 if(r.limited)break;
                 if(o is GameObject go)AddRoot(go,r,seen);
                 else if(o is Component c)AddRoot(c.gameObject,r,seen);
-                else if(o is ScriptableObject&&seen.Add(o))ObjectRows(o,r);
+                else if(o is ScriptableObject){if(seen.Add(o))ObjectRows(o,r);}
                 else r.gaps++;
             }
             return r;

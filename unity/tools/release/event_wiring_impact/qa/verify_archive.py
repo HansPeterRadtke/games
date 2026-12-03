@@ -16,7 +16,7 @@ def source(path,pin):
     raw=m.read_bytes()
     if sha(raw)!=pin:raise ValueError("Pinned manifest differs")
     j=json.loads(raw)
-    if j["version"] not in ("0.1.0","0.1.1") or j["commercial_distribution"] or j["public_listing"]:
+    if j["version"] not in ("0.1.0","0.1.1","0.1.2") or j["commercial_distribution"] or j["public_listing"]:
         raise ValueError("Not exact private version")
     z=ordinary(Path(j["source_archive"]),PRIVATE)
     if sha(z.read_bytes())!=j["source_sha256"]:raise ValueError("Source archive differs")

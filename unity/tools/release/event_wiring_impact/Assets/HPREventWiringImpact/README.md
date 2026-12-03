@@ -1,4 +1,4 @@
-# HPR Event Wiring Impact 0.1.1 — private evaluation
+# HPR Event Wiring Impact 0.1.2 — private evaluation
 Choose Tools > HPR > Event Wiring Impact. Select scene objects, prefab
 assets or ScriptableObjects and scan their serialized fields and children;
 alternatively choose currently loaded non-preview scenes. Current selection and captured scan scope are shown separately; changing selection to locate a result does not silently rescan. Empty selection is not a successful scan. Filter saved calls
@@ -14,3 +14,5 @@ normal Editor inspection. No runtime listener, Player, unopened scene, package
 dependency, arbitrary custom event subclass or full-project coverage claim.
 Scan bounded to 2000 objects, 200000 properties and 10000 rows; rescan on changes.
 Private evaluation only; no commercial distribution approval.
+
+Selection identity is compared using the actual selected objects, not a shortened display label. Subassets sharing an asset file are individually identified. Repeated ScriptableObject selections are counted once.
