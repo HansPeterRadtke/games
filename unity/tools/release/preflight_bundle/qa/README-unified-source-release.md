@@ -96,3 +96,57 @@ public SKU, or a commercially authorized package. Native author/buyer,
 optional package-present/absent behavior and real graphical acceptance remain
 required. Do not pass this source variant to the four-module-only native
 runner without a corresponding five-module acceptance fixture.
+
+## Paired private input-risk demonstration — source preparation only
+
+The existing v6 base includes a read-only input scanner. A dedicated
+positive/guarded fixture can isolate that scanner from the previous Animator
+and shader defects. The only runtime script is a MonoBehaviour with an
+uncalled method; it has no Update method, scene attachment or executed input.
+The positive source contains one unguarded legacy Input.GetKeyDown call at
+line eight; the otherwise identical control wraps that call in
+ENABLE_LEGACY_INPUT_MANAGER. Keep the actual effective input mode New only
+in both fresh private projects. This is diagnostic demonstration QA, never
+content to include in a commercial archive.
+
+The pinned source overlays, original native archive identities and local
+Input System tarball identities are retained in the producer's
+wave210-CALTASK_b38f6a51bbc41f5ee2e9 evidence folder. Both editor-specific
+pairs have identical asset metadata and dependency manifests within their
+pair. The overlays are not imported Unity projects. Do not copy the QA
+fixture into a real customer project or change the accepted vendor files.
+
+For a separately authorized native run, create two fresh isolated consumer
+projects for one supported editor, import that editor's exact retained v6
+native package, use its pinned local Input System tarball (1.7.0 in
+2022.3.22f1; 1.20.1 in 6000.6.8f1), and verify the actual resolved lock.
+No registry/network fallback. Preserve all vendor bytes and project settings.
+After initial native setup, independently verify activeInputHandler=1,
+without an overriding custom Build Profile. Use only the appropriate fixture
+overlay's Assets files in each project; the manifest is intended for initial
+dependency setup, not an overwrite of an existing lock or customer's
+configuration. Require the exact fixture and metadata hashes before/after
+each scan. Capture the genuine graphical scan and actual exported JSON for
+each fixture, with the original screenshots retained. No other runtime
+scripts, Animator Controllers, materials or Renderer assets belong in this
+minimal Built-in test. No native input call is invoked.
+
+The read-only QA oracle checks the two real exports when they exist:
+
+    python3 -B unity/tools/release/preflight_bundle/qa/verify_input_demo_pair.py --editor 2022.3.22f1 --positive /absolute/private/positive.json --guarded /absolute/private/guarded.json
+
+For Unity 6 use the other pinned editor value. It requires the one exact
+RISK finding in the positive case, zero input findings in the guarded case,
+matching editor/mode/dependency/coverage, identical other modules except
+the rendering timestamp, and the explicit rendering no-assets review in
+both. The guarded combined result is still REVIEW_REQUIRED, not a clean
+whole-project verdict. Unknown, incomplete, duplicate, stale-scope or
+different-source findings fail closed.
+
+The oracle verifies report content only; it cannot establish that Unity
+actually ran, the JSON was exported by the genuine GUI, the dependency was
+resolved, or the source remained unchanged. Those require separate native
+logs, actual package/import/fixture hashes, observed GUI action and original
+screenshots. The current broker denied native admission; the four fixture
+overlays and seven small offline oracle tests are the only new evidence.
+Do not infer native acceptance or release permission from them.
