@@ -82,3 +82,19 @@ rendered deformation. No HDRP, Player, physical input or retail gallery
 acceptance is implied; commercial approval remains outstanding. The
 receipt-specific URP witness and runner are private QA, not buyer code,
 and require the exact archived isolated fixture and broker admission.
+
+## 0.1.1 native upgrade and active URP qualification
+
+The exact Unity6 private 0.1.0 installed package was upgraded in place
+to 0.1.1 with the native importer. All seven identities were preserved,
+and the original saved scene, original FBX bytes and importer metadata
+remained identical. The prior noncache fixture was archived and verified
+before mutation. The separately initialized, host-local URP 17.6.0
+dependency closure used only installed package files. A distinct private
+copy of the FBX fixture passed the actual active-URP imported-property
+cases and both graphical capture clicks. The original source, newly
+saved fixture and captured project settings were unchanged across clicks;
+the genuine comparison screenshot was inspected. The old 0.1.0 fast
+Play qualification is not silently attributed to the new revision.
+Optimized hidden-bone hierarchy, customer-owned rigs, rendering and
+Player acceptance remain unverified. No external publication authorized.
