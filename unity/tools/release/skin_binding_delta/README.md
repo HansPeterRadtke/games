@@ -24,3 +24,24 @@ qualification. The private fixture sources/runners in qa/ are excluded
 from vendor assets, and require the retained exact manifest and receipt
 scope with broker admission. No commercial distribution or public upload
 is authorized; see private source notices and exact seller evidence.
+
+## Unity 6.6 active URP and fast Play Mode qualification
+
+The unchanged private Unity6 package was independently imported into the
+existing, archived active-URP 17.6.0 consumer fixture. Actual native mesh
+and weighted-slot cases and both real GUI capture clicks passed. The
+original prior Lightmap vendor bytes, dependency closure and saved lighting
+fixture were verified unchanged. The genuine Skin comparison screenshot
+shows the same two live-reference changes as the Built-in acceptance.
+
+Two successive native fast Play Mode cycles with domain reload disabled
+passed in the same live window and managed domain. The product clears
+captures on entering and exiting Play Mode; observation is intentionally
+Edit-only. Direct private capture actions established the lifecycle
+result, not GUI clicks. A real synthetic mesh clone with native
+UploadMeshData(true) and isReadable false yielded complete weight data in
+this Editor. This does not certify actual imported customer rigs or
+rendered deformation. No HDRP, Player, physical input or retail gallery
+acceptance is implied; commercial approval remains outstanding. The
+receipt-specific URP witness and runner are private QA, not buyer code,
+and require the exact archived isolated fixture and broker admission.
