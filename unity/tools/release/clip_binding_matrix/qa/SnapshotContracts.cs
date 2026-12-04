@@ -104,6 +104,9 @@ static class SnapshotContracts
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","invented"})}),"unknown cell");
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},assembly:null)}),"missing full type identity");
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},flags:8)}),"unknown mode flag");
+        Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},flags:1)}),"numeric row with object flag");
+        Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},kind:"Object reference")}),"object row without object flag");
+        Refuses(()=>BindingSnapshots.Read(canonical.Replace("\tNumeric\t0\t","\tNumeric\t1\t")),"malformed imported mode identity");
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},path:new string('a',513))}),"path limit");
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},path:"x\u0000")}),"raw control");
         Refuses(()=>Make(new[]{Row("P",new[]{"RESOLVED","RESOLVED"},path:"\ud800")}),"invalid UTF-16");

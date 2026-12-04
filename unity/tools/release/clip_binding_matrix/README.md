@@ -47,3 +47,9 @@ The private native QA adds a saved-prefab refactor and sole-curve removal
 fixture, but it has not executed in licensed Unity; native import, actual
 baseline panel and clipboard interactions and original visual checks remain
 outstanding. Do not treat source compile or pure contracts as native acceptance.
+
+
+December 5 private correction: reject numeric/object-reference flag contradictions in
+imported baselines. Unity defines isPPtrCurve as the object-curve indicator.
+A reproduced previous pure-input acceptance was corrected; this does not change
+legitimate native bindings or establish native buyer acceptance.

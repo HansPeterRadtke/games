@@ -107,6 +107,7 @@ namespace HPR.ClipBindingMatrix
             Require(c!=null&&TextOK(c.Path,512,true)&&TextOK(c.Assembly,512)&&TextOK(c.Type,1024)&&
                 TextOK(c.Property,1024)&&(c.Kind=="Numeric"||c.Kind=="Object reference")&&c.Flags>=0&&c.Flags<=7,
                 "Invalid or unidentifiable curve binding.");
+            Require((c.Kind=="Object reference")==((c.Flags&1)!=0),"Curve kind conflicts with object-reference flag.");
             Require(c.Count==n,"Wrong curve cell count.");
             for(int i=0;i<n;i++)Require(c.Code(i)!=null&&Codes.Contains(c.Code(i)),"Unknown cell state.");
         }

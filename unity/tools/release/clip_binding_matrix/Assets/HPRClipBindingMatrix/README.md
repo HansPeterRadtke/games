@@ -1,4 +1,4 @@
-# HPR Clip Binding Matrix 0.1.1 — private evaluation only
+# HPR Clip Binding Matrix 0.1.2 — private evaluation only
 
 Open Tools > HPR > Clip Binding Matrix. Choose one saved animation clip and
 two to six distinct saved prefab assets under Assets, each with an Animator
@@ -45,3 +45,5 @@ A changed Editor version, clip subasset ID or prefab set requires recapture.
 
 This revision's native import, real mouse interaction and baseline clipboard
 workflow remain unqualified until licensed Editor tests are available.
+
+Imported baselines with a numeric/object-reference mode conflict are refused.
