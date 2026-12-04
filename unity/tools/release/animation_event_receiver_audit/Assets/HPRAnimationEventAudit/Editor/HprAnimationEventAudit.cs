@@ -29,7 +29,7 @@ namespace HPR.AnimationEventAudit
         public string unityVersion;
         public string scannedUtc;
         public string scope = "Saved prefab Animator controllers, referenced clips and attached MonoBehaviour event receivers under Assets only.";
-        public string limitations = "Not a Player/runtime test. No scene-only animators, legacy Animation, runtime controllers, dynamic added receivers, external package prefabs, or unseen clips. It does not verify whether Animator.fireEvents disables dispatch or whether the selected event payload matches a particular method parameter. Signature matching is conservative and cannot guarantee event delivery under blending or frame skipping.";
+        public string limitations = "Not a Player/runtime test. No scene-only animators, legacy Animation, runtime controllers, dynamic added receivers, external package prefabs, or unseen clips. Reports saved disabled or inactive Animator configuration separately from latent receiver checks. It does not verify runtime Animator.fireEvents or whether the selected event payload matches a particular method parameter. Signature matching is conservative and cannot guarantee event delivery under blending or frame skipping.";
         public int prefabsInspected, animatorsWithControllers, clipsInspected, animationEventsInspected;
         public List<HprEventFinding> findings = new List<HprEventFinding>();
         public int failures, reviews;
@@ -126,6 +126,10 @@ namespace HPR.AnimationEventAudit
                     foreach (Animator animator in prefab.GetComponentsInChildren<Animator>(true))
                     {
                         if (animator == null || animator.runtimeAnimatorController == null) continue;
+                        // Observe saved configuration separately from latent receiver
+                        // compatibility. Disabled/inactive prefabs may be enabled later.
+                        bool dispatchObservationAdded = false;
+
                         report.animatorsWithControllers++;
                         var clips = animator.runtimeAnimatorController.animationClips;
                         if (clips == null) throw new InvalidOperationException("Cannot inspect controller clips: " + path);
@@ -142,6 +146,25 @@ namespace HPR.AnimationEventAudit
                                 throw new InvalidOperationException("Runtime-created clip cannot be certified: " + clip.name);
                             var events = AnimationUtility.GetAnimationEvents(clip);
                             if (events == null) throw new InvalidOperationException("Event list unavailable: " + clipAssetPath);
+                            if (events.Length > 0 && !dispatchObservationAdded)
+                            {
+                                dispatchObservationAdded = true;
+                                string hierarchyState = RelativeTransformPath(animator.transform, prefab.transform);
+                                if (!animator.enabled)
+                                    Add(report, "REVIEW", "ANIMATOR_DISABLED_SAVED", path, hierarchyState,
+                                        clipAssetPath, clip.name, "", -1, -1,
+                                        "Animator component is disabled in this saved prefab. Runtime code may enable it later; receiver findings remain latent configuration checks.");
+                                bool inactive = false;
+                                for (var t = animator.transform; t != null; t = t.parent)
+                                {
+                                    if (!t.gameObject.activeSelf) inactive = true;
+                                    if (t == prefab.transform) break;
+                                }
+                                if (inactive)
+                                    Add(report, "REVIEW", "ANIMATOR_INACTIVE_SAVED", path, hierarchyState,
+                                        clipAssetPath, clip.name, "", -1, -1,
+                                        "Animator has an inactive GameObject or ancestor in this saved prefab. Runtime activation may change dispatch; receiver findings are still relevant.");
+                            }
                             var firstFunctionAtTime = new Dictionary<float, string>();
                             MonoBehaviour[] receivers = animator.GetComponents<MonoBehaviour>();
                             if (receivers == null) throw new InvalidOperationException("Receiver list unavailable: " + path);

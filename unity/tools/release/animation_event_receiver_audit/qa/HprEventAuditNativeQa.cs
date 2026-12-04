@@ -23,7 +23,12 @@ public static class HprEventAuditNativeQa
         Require(Application.isBatchMode, "Private native exporter only");
         string archive = Environment.GetEnvironmentVariable("HPR_EVENT_AUDIT_ARCHIVE");
         Require(!string.IsNullOrEmpty(archive) && !File.Exists(archive), "New private archive path required");
+
+#if UNITY_6000_6_OR_NEWER
+        UnityEditor.AssetPackage.Package.Export(new UnityEditor.AssetPackage.ExportPackageParameters("Assets/HPRAnimationEventAudit",archive,"",ExportPackageOptions.Recurse));
+#else
         AssetDatabase.ExportPackage("Assets/HPRAnimationEventAudit", archive, ExportPackageOptions.Recurse);
+#endif
         Require(new FileInfo(archive).Length > 4000, "Actual Unity package export unavailable");
         Debug.Log("HPR_ANIMATION_EVENT_EXPORT_PASS");
     }

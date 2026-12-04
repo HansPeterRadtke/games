@@ -37,6 +37,16 @@ GUID repair, or publisher transaction. Its exact native acceptance and strict
 size/metadata limitations are in the component README and its private `qa/`.
 Do not list it for sale until its GUI, license and buyer demand are verified.
 
+The private `clip_binding_matrix/` candidate compares the exact same saved
+animation clip against multiple explicitly selected prefab Animator roots.
+It checks visible path, component and Editor property resolution without
+editing assets. Its separate pure path-index tests and installed API compile
+are source-only evidence. The revised `animation_event_receiver_audit/`
+also identifies saved disabled/inactive Animator configurations without
+suppressing latent receiver issues. Its previously accepted archive remains
+unchanged. Current native acceptance for both revisions is blocked by the
+observed Unity license refusal; neither is a new buyer-ready release.
+
 ## Typical package flow
 
 For one sellable package, run the package-specific pipeline rather than the all-package default:
