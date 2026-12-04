@@ -33,3 +33,13 @@ broker admission. Actual imported customer rig, other poses,
 GPU deformation, actual camera culling, HDRP and Player are not
 certified. The candidate is not a replacement for rendering acceptance.
 Commercial distribution and external upload remain unauthorized.
+
+The same exact 0.1.1 vendor package also passed a real Unity 6000.6.8f1
+editor inspection with URP 17.6.0 active and an original non-readable FBX.
+An independent all-weight linear-blend oracle matched the contained pose
+and the displaced weighted child: 26 of 64 vertices outside the unchanged
+reported bounds. The genuine GUI warning was inspected. Original scene,
+mesh, FBX and metadata remained unchanged, as did the click-boundary
+pipeline configuration and vendor bytes. This establishes current CPU
+pose inspection in that fixture, not actual GPU visibility or general
+imported rig certification.
