@@ -12,11 +12,11 @@ namespace HPR.SkinBindingDelta
     {
         internal int index, influences, vertices, lastVertex=-1;
         internal double weight;
-        internal bool hadBone, hasPose, finitePose;
+        internal bool hadBone, hasPose, finitePose, bindingUnavailable;
         internal Transform bone;
         internal string label;
         internal string State=>!hasPose?"Missing bind pose":!finitePose?"Invalid bind pose":
-            !hadBone?"Missing weighted bone":"Assigned";
+            bindingUnavailable?"Live binding not observable":!hadBone?"Missing weighted bone":"Assigned";
     }
 
     // Only immutable observations and live object references survive capture.
@@ -27,7 +27,8 @@ namespace HPR.SkinBindingDelta
         internal string label, meshName, fingerprint="", reason="", editor;
         internal int vertices, weights, boneCount, poseCount, unweightedVertices, invalidInfluences, maxStoredInfluences;
         internal string rendererQuality="Not observed", projectQuality="Not observed", qualityLevel="Not observed", importer="Not a model importer asset";
-        internal bool meshReadable;
+        internal bool meshReadable,liveBindings=true;
+        internal string hierarchy="Not observed";
         internal bool complete, applicable, hadRoot;
         internal Transform root;
         internal string rootLabel;
@@ -82,15 +83,16 @@ namespace HPR.SkinBindingDelta
             var levels=QualitySettings.names;
             int level=QualitySettings.GetQualityLevel();
             c.qualityLevel=level>=0&&level<levels.Length?levels[level]:"Unknown";
+            bool importedOptimized=false, internalAnimator=false;
             // Importer settings describe the imported asset, not the current
             // renderer's effective runtime deformation. Never reimport.
             try
             {
                 var importer=AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(c.mesh)) as ModelImporter;
-                if(importer!=null)c.importer=importer.skinWeights.ToString()+
+                if(importer!=null){importedOptimized=importer.optimizeGameObjects;c.importer=importer.skinWeights.ToString()+
                     (importer.skinWeights==ModelImporterSkinWeights.Custom?
                         " (max "+importer.maxBonesPerVertex+", min "+importer.minBoneWeight.ToString("G",System.Globalization.CultureInfo.InvariantCulture)+")":"")+
-                    "; Read/Write "+(importer.isReadable?"on":"off");
+                    "; Read/Write "+(importer.isReadable?"on":"off");}
             }
             catch(Exception e){c.importer="Importer settings unavailable: "+e.GetType().Name;}
             try
@@ -99,6 +101,19 @@ namespace HPR.SkinBindingDelta
                 if(c.vertices<0||c.vertices>MaxVertices||c.poseCount<0||c.poseCount>MaxSlots)
                 {c.reason="Mesh exceeds the bounded inspection size.";return c;}
                 var bones=renderer.bones;c.boneCount=bones.Length;
+                // The live renderer may use an Animator's internal skeleton.
+                // Import settings alone do not prove which runtime skeleton
+                // drives it. In this ambiguous zero-array scope never call
+                // hidden references missing or certify a live comparison.
+                var animator=renderer.GetComponentInParent<Animator>(true);
+                internalAnimator=animator!=null&&!animator.hasTransformHierarchy;
+                c.hierarchy="Model optimization: "+(importedOptimized?"on":"not observed on")+
+                    " | Nearest Animator: "+(animator==null?"none":internalAnimator?"internal hierarchy":"Transform hierarchy");
+                if(c.boneCount==0&&(importedOptimized||internalAnimator))
+                {
+                    c.liveBindings=false;
+                    c.hierarchy+=" | Zero exposed bone slots; live bindings not observable";
+                }
                 if(c.boneCount>MaxSlots){c.reason="Bone array exceeds the bounded inspection size.";return c;}
                 var counts=c.mesh.GetBonesPerVertex();
                 var weights=c.mesh.GetAllBoneWeights();c.weights=weights.Length;
@@ -146,7 +161,7 @@ namespace HPR.SkinBindingDelta
                                         var bone=index<bones.Length?bones[index]:null;
                                         bool pose=index<poses.Count,finite=pose;
                                         if(pose)for(int j=0;j<16;j++)finite&=Finite(poses[index][j]);
-                                        row=new Slot{index=index,bone=bone,hadBone=bone!=null,label=PathOf(bone),hasPose=pose,finitePose=finite};
+                                        row=new Slot{index=index,bone=bone,hadBone=bone!=null,label=c.liveBindings?PathOf(bone):"(not observable in this hierarchy)",hasPose=pose,finitePose=finite,bindingUnavailable=!c.liveBindings};
                                         used[index]=row;
                                     }
                                     row.influences++;row.weight+=entry.weight;
@@ -162,7 +177,9 @@ namespace HPR.SkinBindingDelta
                 }
                 foreach(var row in used)if(row!=null)c.used.Add(row);
                 c.complete=true;
-                c.reason="Observed stored bone slots and weights. Rendering settings are separate observations; no deformation or pixel check.";
+                c.reason=c.liveBindings?
+                    "Observed stored bone slots and weights. Rendering settings are separate observations; no deformation or pixel check.":
+                    "Stored weight data observed; internal or optimized hierarchy may hide live bone references. Missing-bone and live-binding verdict withheld.";
                 return c;
             }
             catch(Exception e)
@@ -189,6 +206,13 @@ namespace HPR.SkinBindingDelta
                string.IsNullOrEmpty(a.fingerprint)||a.fingerprint!=b.fingerprint)
             {
                 r.reason="Not comparable: both captures need the same live mesh and exact observed bind pose/weight data.";
+                return r;
+            }
+            if(!a.liveBindings||!b.liveBindings)
+            {
+                r.reason="Not comparable: live bone assignments are not observable in this optimized or ambiguous hierarchy. Stored data and quality settings are observations only.";
+                r.qualityState=a.rendererQuality==b.rendererQuality&&a.projectQuality==b.projectQuality&&a.qualityLevel==b.qualityLevel
+                    ?"Same observed rendering-quality settings":"Rendering-quality settings changed";
                 return r;
             }
             // A different bone-array length is allowed. Compare the union of

@@ -1,4 +1,33 @@
-# HPR Skin Binding Delta 0.1.1 — private evaluation
+# HPR Skin Binding Delta 0.1.2 — private evaluation
+
+Actual original FBX imports in both installed Unity editors reproduced the
+0.1.1 false verdict: an optimized model retained five weighted bind poses
+but exposed zero live bone slots, even when a shoulder attachment was
+explicitly exposed. 0.1.2 reports stored weight observations but withholds
+the live missing-bone and comparison verdict for this ambiguous scope.
+Ordinary truly missing weighted references still warn. Rendering quality
+changes remain separately observable. The tool does not infer a valid
+internal rig or repair an imported model.
+
+Both Unity 2022.3.22f1 and 6000.6.8f1 passed exact native author export,
+actual in-place 0.1.1-to-0.1.2 buyer upgrade, imported optimized/ordinary
+controls and native graphical capture/comparison. All seven identities
+and original model/import settings were preserved; the previous ordinary
+weighted-reference regression also passed with the revised code. Actual
+render evidence for the separate private Rig Exposure Audit fixture is
+described in that tool's readme, not a feature of this diagnostic.
+
+The common receipt-specific private native witnesses for this revision
+are in ../rig_exposure_audit/qa. They require the retained exact manifest,
+broker admission, disposable original fixtures and correct versioned
+host packages. They are not vendor code or an ordinary buyer test command.
+The historical acceptance below belongs to those exact earlier versions;
+it does not certify 0.1.2 fast Play Mode, arbitrary customer rigs, HDRP,
+Player or hardware-GPU results. Commercial distribution is not authorized.
+
+## Prior version evidence
+
+## HPR Skin Binding Delta 0.1.1 — private evaluation
 
 Read-only before/after comparison of weighted bone slots and live transform
 references. This revision separately reports the model importer, observed

@@ -1,4 +1,4 @@
-# HPR Skin Binding Delta 0.1.1 — private evaluation candidate
+# HPR Skin Binding Delta 0.1.2 — private evaluation candidate
 
 Open Tools > HPR > Skin Binding Delta. Select a Skinned Mesh Renderer in the
 object field. Capture a baseline, make your intended bone assignment change
@@ -12,7 +12,12 @@ The maximum stored influences per vertex, observed model import settings,
 mesh Read/Write state, renderer quality, project skin-weight quality and
 active quality level are captured separately. A difference in these rendering
 settings is reported even when stored weights and bone references agree.
-This does not determine the effective GPU skinning influences, actual
+When a weighted renderer has zero live bone slots and model optimization or
+an internal Animator hierarchy is observed, stored data can still be read but
+live binding verdicts are withheld. This is not a diagnosis of a broken or
+valid optimized rig; the nearest Animator is an observation, not proof of
+which skeleton drives the mesh. Ordinary missing weighted references remain
+reported. This does not determine the effective GPU skinning influences, actual
 deformation, or how many influences a source file lost during import.
 
 No automatic repair, transform modification, asset import-setting change,

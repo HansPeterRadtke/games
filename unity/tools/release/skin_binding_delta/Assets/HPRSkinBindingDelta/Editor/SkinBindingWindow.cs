@@ -32,7 +32,7 @@ namespace HPR.SkinBindingDelta
                 ", unweighted vertices "+c.unweightedVertices+
                 "\nMax stored influences/vertex: "+c.maxStoredInfluences+" | Mesh Read/Write: "+(c.meshReadable?"on":"off")+
                 "\nImporter: "+c.importer+"\nRenderer quality: "+c.rendererQuality+" | Project: "+c.projectQuality+" ("+c.qualityLevel+")"+
-                "\nRoot: "+(c.rootLabel??"Not observed");
+                "\nHierarchy: "+c.hierarchy+"\nRoot: "+(c.liveBindings?(c.rootLabel??"Not observed"):"Not observable as live binding");
         }
         static string Desc(Slot s)=>s==null?"(not resolved)":
             "Slot "+s.index+" — "+s.State+" — "+s.label+"\n"+s.vertices+" vertices with stored weights, "+s.influences+" stored influences";
