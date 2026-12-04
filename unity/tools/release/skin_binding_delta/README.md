@@ -1,4 +1,41 @@
-# HPR Skin Binding Delta 0.1.0 — private evaluation
+# HPR Skin Binding Delta 0.1.1 — private evaluation
+
+Read-only before/after comparison of weighted bone slots and live transform
+references. This revision separately reports the model importer, observed
+maximum stored influences, mesh Read/Write state, renderer quality, project
+skin-weight quality and current quality level. It does not infer actual
+rendered influences or repair a rig.
+
+The previous 0.1.0 package is retained in the private evidence index. A
+native baseline demonstrated its missing quality observation: one versus
+four rendering influences reported identical stored references. The
+original Blender-authored QA garment FBX was imported twice with Read/Write
+disabled. Both installed Unity 2022.3.22f1 and 6000.6.8f1 independently
+observed 64 imported vertices, 182 stored influences and a maximum of five
+with custom import settings, versus 180 and four with standard settings.
+
+The new exact twelve-file vendor package preserves all seven GUIDs. Both
+editors passed the prior native synthetic regressions and actual imported
+saved prefab instances using the same mesh and separate skeletons. Real
+baseline and comparison clicks show one changed weighted transform and
+the distinct Bone1-to-Bone4 quality change. Project quality changes and
+the textual clipboard observations were independently exercised. Saved
+scene, FBX bytes, importer settings and project settings were unchanged
+across the captured GUI actions. Original comparison screenshots were
+inspected and retained. The private export fixture emits an obsolete API
+warning in Unity6; no vendor compiler warning/error was observed.
+
+This is actual engine import and editor interaction with an original
+purpose-built fixture, not a customer's rig, optimized-hierarchy support,
+rendered deformation, HDRP or Player acceptance. The 0.1.1 qualification
+above uses Built-in; the active URP and fast Play Mode qualification below
+belongs to the exact earlier 0.1.0 package until separately updated.
+The receipt-specific fixture sources in qa/imported_v011 are private QA,
+not buyer code; they require the retained exact manifest and broker
+admission. No commercial distribution or external upload is authorized.
+
+## Prior 0.1.0 acceptance (historical)
+
 
 Read-only before/after comparison of weighted bone slots and live transform
 references for a selected Skinned Mesh Renderer. The same live mesh and

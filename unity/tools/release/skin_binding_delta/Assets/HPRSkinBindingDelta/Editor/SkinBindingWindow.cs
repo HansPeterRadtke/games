@@ -29,17 +29,20 @@ namespace HPR.SkinBindingDelta
             return (c.label??"No renderer")+" | "+(c.meshName??"No mesh")+"\n"+c.reason+
                 "\nVertices "+c.vertices+", influences "+c.weights+", bind poses "+c.poseCount+", bone slots "+c.boneCount+
                 ", weighted slots observed "+c.used.Count+", out-of-range influences "+c.invalidInfluences+
-                ", unweighted vertices "+c.unweightedVertices+"\nRoot: "+(c.rootLabel??"Not observed");
+                ", unweighted vertices "+c.unweightedVertices+
+                "\nMax stored influences/vertex: "+c.maxStoredInfluences+" | Mesh Read/Write: "+(c.meshReadable?"on":"off")+
+                "\nImporter: "+c.importer+"\nRenderer quality: "+c.rendererQuality+" | Project: "+c.projectQuality+" ("+c.qualityLevel+")"+
+                "\nRoot: "+(c.rootLabel??"Not observed");
         }
         static string Desc(Slot s)=>s==null?"(not resolved)":
-            "Slot "+s.index+" — "+s.State+" — "+s.label+"\n"+s.vertices+" affected vertices, "+s.influences+" influences";
+            "Slot "+s.index+" — "+s.State+" — "+s.label+"\n"+s.vertices+" vertices with stored weights, "+s.influences+" stored influences";
         void Copy()
         {
             var text=new StringBuilder("Skin Binding Delta — observed assignments, not deformation proof\n");
             text.AppendLine("Baseline: "+Summary(baseline));text.AppendLine("Current: "+Summary(current));
             if(current!=null)
             {
-                var d=SkinBindingProbe.Compare(baseline,current);text.AppendLine(d.reason);text.AppendLine("Root: "+d.rootState);
+                var d=SkinBindingProbe.Compare(baseline,current);text.AppendLine(d.reason);text.AppendLine("Root: "+d.rootState);text.AppendLine("Quality: "+(d.qualityState??"Not compared"));
                 foreach(var row in d.rows)text.AppendLine(row.state+"\nBefore: "+Desc(row.before)+"\nAfter: "+Desc(row.after));
             }
             else if(baseline!=null)foreach(var row in baseline.used)text.AppendLine(Desc(row));
@@ -56,7 +59,7 @@ namespace HPR.SkinBindingDelta
                 using(new EditorGUI.DisabledScope(baseline==null))
                     if(GUILayout.Button("Capture current and compare",GUILayout.Height(30)))CaptureCurrent();
             }
-            EditorGUILayout.HelpBox("Same live mesh and identical observed bind pose/weight stream required. Captures reset on Play transitions, script reload or window close. No proof of correct deformation.",MessageType.None);
+            EditorGUILayout.HelpBox("Same live mesh and identical stored weights/poses required. Quality settings may limit rendered influences. Captures reset on Play transitions, reload or close.",MessageType.None);
             using(new EditorGUI.DisabledScope(baseline==null))
             {
                 EditorGUILayout.BeginHorizontal();
@@ -71,7 +74,7 @@ namespace HPR.SkinBindingDelta
             {
                 GUILayout.Label("Current: "+Summary(current),EditorStyles.wordWrappedLabel);
                 var d=SkinBindingProbe.Compare(baseline,current);
-                EditorGUILayout.HelpBox(d.reason+" Root: "+(d.rootState??"Not compared"),d.comparable?MessageType.Info:MessageType.Warning);
+                EditorGUILayout.HelpBox(d.reason+"\nRoot: "+(d.rootState??"Not compared")+" | Quality: "+(d.qualityState??"Not compared"),d.comparable&&d.qualityState!="Rendering-quality settings changed"?MessageType.Info:MessageType.Warning);
                 var visible=d.rows.Where(x=>!changesOnly||x.state!="Same live reference").ToList();
                 GUILayout.Label(visible.Count+" shown / "+d.rows.Count+" weighted-slot comparisons",EditorStyles.wordWrappedLabel);
                 foreach(var row in visible)

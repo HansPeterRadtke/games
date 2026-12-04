@@ -25,7 +25,9 @@ namespace HPR.SkinBindingDelta
     {
         internal Mesh mesh;
         internal string label, meshName, fingerprint="", reason="", editor;
-        internal int vertices, weights, boneCount, poseCount, unweightedVertices, invalidInfluences;
+        internal int vertices, weights, boneCount, poseCount, unweightedVertices, invalidInfluences, maxStoredInfluences;
+        internal string rendererQuality="Not observed", projectQuality="Not observed", qualityLevel="Not observed", importer="Not a model importer asset";
+        internal bool meshReadable;
         internal bool complete, applicable, hadRoot;
         internal Transform root;
         internal string rootLabel;
@@ -41,7 +43,7 @@ namespace HPR.SkinBindingDelta
     internal sealed class Comparison
     {
         internal bool comparable;
-        internal string reason,rootState;
+        internal string reason,rootState,qualityState;
         internal readonly List<DeltaRow> rows=new List<DeltaRow>();
     }
 
@@ -74,6 +76,23 @@ namespace HPR.SkinBindingDelta
             c.hadRoot=c.root!=null;c.rootLabel=PathOf(c.root);
             if(c.mesh==null){c.reason="No mesh assigned.";return c;}
             c.meshName=c.mesh.name;
+            c.meshReadable=c.mesh.isReadable;
+            c.rendererQuality=renderer.quality.ToString();
+            c.projectQuality=QualitySettings.skinWeights.ToString();
+            var levels=QualitySettings.names;
+            int level=QualitySettings.GetQualityLevel();
+            c.qualityLevel=level>=0&&level<levels.Length?levels[level]:"Unknown";
+            // Importer settings describe the imported asset, not the current
+            // renderer's effective runtime deformation. Never reimport.
+            try
+            {
+                var importer=AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(c.mesh)) as ModelImporter;
+                if(importer!=null)c.importer=importer.skinWeights.ToString()+
+                    (importer.skinWeights==ModelImporterSkinWeights.Custom?
+                        " (max "+importer.maxBonesPerVertex+", min "+importer.minBoneWeight.ToString("G",System.Globalization.CultureInfo.InvariantCulture)+")":"")+
+                    "; Read/Write "+(importer.isReadable?"on":"off");
+            }
+            catch(Exception e){c.importer="Importer settings unavailable: "+e.GetType().Name;}
             try
             {
                 c.vertices=c.mesh.vertexCount;c.poseCount=c.mesh.bindposeCount;
@@ -109,7 +128,7 @@ namespace HPR.SkinBindingDelta
                                 for(int j=0;j<16;j++)bytes.Write(pose[j]);
                             for(int vertex=0;vertex<counts.Length;vertex++)
                             {
-                                int count=counts[vertex];bytes.Write(count);
+                                int count=counts[vertex];bytes.Write(count);c.maxStoredInfluences=Math.Max(c.maxStoredInfluences,count);
                                 if(count==0)c.unweightedVertices++;
                                 if(count>weights.Length-cursor)
                                 {c.reason="Native weight stream ended unexpectedly.";return c;}
@@ -143,7 +162,7 @@ namespace HPR.SkinBindingDelta
                 }
                 foreach(var row in used)if(row!=null)c.used.Add(row);
                 c.complete=true;
-                c.reason="Observed native bone slots and weights. Does not verify deformation, rig correctness, animation or rendered pixels.";
+                c.reason="Observed stored bone slots and weights. Rendering settings are separate observations; no deformation or pixel check.";
                 return c;
             }
             catch(Exception e)
@@ -181,7 +200,9 @@ namespace HPR.SkinBindingDelta
             foreach(var x in b.used){right.Add(x.index,x);ids.Add(x.index);}
             r.comparable=true;
             r.rootState=RefState(a.hadRoot,a.root,b.hadRoot,b.root);
-            r.reason="Same observed skinning data; compare live assignments only.";
+            r.qualityState=a.rendererQuality==b.rendererQuality&&a.projectQuality==b.projectQuality&&a.qualityLevel==b.qualityLevel
+                ?"Same observed rendering-quality settings":"Rendering-quality settings changed";
+            r.reason="Same observed stored skinning data; compare live assignments and separately observed quality settings.";
             foreach(int i in ids)
             {
                 left.TryGetValue(i,out Slot x);right.TryGetValue(i,out Slot y);
