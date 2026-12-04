@@ -18,7 +18,8 @@ class ClipMatrixSourceContracts(unittest.TestCase):
             "ThirdPartyNotices.md", "ThirdPartyNotices.md.meta"})
         self.assertEqual({p.name for p in (VENDOR / "Editor").iterdir()},
             {"ClipBindingMatrix.cs", "ClipBindingMatrix.cs.meta",
-             "VisiblePathIndex.cs", "VisiblePathIndex.cs.meta"})
+             "VisiblePathIndex.cs", "VisiblePathIndex.cs.meta",
+             "BindingSnapshots.cs", "BindingSnapshots.cs.meta"})
         guids = set()
         for p in (VENDOR, *VENDOR.rglob("*")):
             if p.suffix == ".meta":
@@ -28,7 +29,7 @@ class ClipMatrixSourceContracts(unittest.TestCase):
             self.assertIsNotNone(match, str(meta))
             self.assertNotIn(match.group(1), guids)
             guids.add(match.group(1))
-        self.assertEqual(len(guids), 7)
+        self.assertEqual(len(guids), 8)
 
     def test_visible_scope_and_native_lookup_are_explicit(self):
         s = (VENDOR / "Editor/ClipBindingMatrix.cs").read_text()
@@ -53,6 +54,29 @@ class ClipMatrixSourceContracts(unittest.TestCase):
         self.assertIn('maxNodes-seen', pure)
         self.assertIn('parent.children[segment]=null', pure)
         self.assertIn('PathResolution.Ambiguous', pure)
+
+    def test_snapshot_identity_and_observation_boundary(self):
+        s = (VENDOR / "Editor/ClipBindingMatrix.cs").read_text()
+        for token in ("TryGetGUIDAndLocalFileIdentifier", "long localId",
+                      "typeAssembly", "typeName", "bindingFlags",
+                      "b.isSerializeReferenceCurve", "NO_CURVES",
+                      "CaptureSnapshot", "BindingSnapshots.Compare",
+                      "EditorGUIUtility.systemCopyBuffer",
+                      "Paste refused; existing baseline retained"):
+            self.assertIn(token, s)
+        pure = (VENDOR / "Editor/BindingSnapshots.cs").read_text()
+        for token in ("MaxText=2*1024*1024", "Duplicate prefab identity",
+                      "Duplicate or ambiguous exact curve identity",
+                      "Different Editor versions", "Different clip asset or subasset identity",
+                      "Different selected prefab identity set", "RESOLUTION_LOST",
+                      "RESOLUTION_UNCERTAIN", "CURVE_ADDED", "CURVE_REMOVED",
+                      "UnchangedNonResolved"):
+            self.assertIn(token, pure)
+        for token in ("using UnityEngine", "using UnityEditor", "using System.IO",
+                      "File.Write", "Process.Start", "HttpClient"):
+            self.assertNotIn(token, pure)
+        self.assertTrue((MATRIX / "qa/SnapshotContracts.csproj").is_file())
+        self.assertTrue((MATRIX / "qa/HprClipSnapshotNativeQa.cs").is_file())
 
     def test_native_fixtures_are_private_and_not_claimed_as_passes(self):
         self.assertTrue((MATRIX / "qa/HprClipMatrixNativeQa.cs").is_file())

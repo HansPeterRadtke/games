@@ -11,6 +11,7 @@
   <Compile Include="../Assets/HPRClipBindingMatrix/Editor/*.cs"/>
   <Compile Include="../../animation_event_receiver_audit/Assets/HPRAnimationEventAudit/Editor/*.cs"/>
   <Compile Include="HprClipMatrixNativeQa.cs"/>
+  <Compile Include="HprClipSnapshotNativeQa.cs"/>
   <Compile Include="HprDispatchProbe.cs"/>
   <Compile Include="../../animation_event_receiver_audit/qa/HprEventAuditNativeQa.cs"/>
   <Compile Include="../../animation_event_receiver_audit/qa/HprEventAuditFixtureReceiver.cs"/>

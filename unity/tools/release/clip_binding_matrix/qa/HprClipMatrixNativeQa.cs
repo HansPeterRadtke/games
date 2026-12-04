@@ -18,7 +18,7 @@ public static class HprClipMatrixNativeQa
  static ClipBindingMatrixWindow matrixWindow;static HprAnimationEventAuditWindow eventWindow;
  static double deadline;static string[] before;static bool seen;static bool eventMode;
  static void Check(bool v,string m){if(!v)throw new InvalidOperationException(m);}
- static void Scope(){Check(Application.dataPath.StartsWith("/data/tmp/hpr-private-native-candidate-matrix-6b592c9a-",StringComparison.Ordinal)&&Directory.Exists(Out)&&Out.Contains("wave221-CALTASK_6b592c9aa300504108f9"),"private scope");}
+ static void Scope(){Check(Application.dataPath.StartsWith("/data/tmp/hpr-private-native-candidate-matrix-873c39de-",StringComparison.Ordinal)&&Directory.Exists(Out)&&Out.Contains("wave222-CALTASK_873c39deb6d90e030b57"),"private scope");}
  static void Record(string n,string s){using(var f=new FileStream(Path.Combine(Out,n),FileMode.CreateNew))using(var w=new StreamWriter(f))w.WriteLine(s);}
  static string[] Hashes()
  {

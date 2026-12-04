@@ -22,11 +22,28 @@ workflow, visual acceptance or compatibility certification follows from
 the source-only checks. Do not retry the denied launch without a legitimate
 change in the licensing state and fresh authorized admission.
 
-For source-only checks use the two qa project files, an offline NuGet
+For source-only checks use the three qa project files, an offline NuGet
 configuration with cleared sources, and the installed Editor's
 Data/Managed/UnityEngine directory as UnityModules. Define
 AdditionalUnityDefines=UNITY_6000_6_OR_NEWER only for that version or newer.
-Build and run PathIndexContracts separately. Use an owned, admitted scratch
+Build and run PathIndexContracts and SnapshotContracts separately. Use an owned, admitted scratch
 directory for output and intermediate files. Native QA additionally requires
 a valid licensed Editor, independent clean buyer import, exact package
 identity, actual button interaction and original screenshots.
+
+
+## Before / after observation comparison — 0.1.1 private source
+
+The current revision adds a pure bounded observation comparison and a local
+portable baseline. Compare only the same exact saved clip GUID/local file ID,
+the same selected prefab identity set, and the same Unity version. A path
+or order change alone does not change asset identity. Separate observed
+resolution loss from review uncertainty, added/removed curves and unchanged
+existing issues. Zero observed curves is not a pass. No automatic repair,
+source-byte comparison, animation key/value or playback certification.
+Clipboard import/export is explicitly user initiated and contains project
+asset names and paths. No file write or network request is performed.
+The private native QA adds a saved-prefab refactor and sole-curve removal
+fixture, but it has not executed in licensed Unity; native import, actual
+baseline panel and clipboard interactions and original visual checks remain
+outstanding. Do not treat source compile or pure contracts as native acceptance.
