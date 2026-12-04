@@ -25,6 +25,15 @@ The historical acceptance below belongs to those exact earlier versions;
 it does not certify 0.1.2 fast Play Mode, arbitrary customer rigs, HDRP,
 Player or hardware-GPU results. Commercial distribution is not authorized.
 
+Unity 6000.6.8f1 with active URP 17.6.0 also passed the same exact
+0.1.2 native optimized comparison and real graphical clicks. The first
+graphical startup changed two project-setting files before the first
+click; this initial failed full-scope qualification was retained. A fresh
+actual test after initialization passed with identical prior fixture,
+package, pipeline asset and project-setting bytes across the complete
+second run. This qualifies the stated editor workflow, not runtime
+rendering or arbitrary pipeline combinations.
+
 ## Prior version evidence
 
 ## HPR Skin Binding Delta 0.1.1 — private evaluation

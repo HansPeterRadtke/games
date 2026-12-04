@@ -30,6 +30,14 @@ Copy/clear and free text editing are not independently GUI-qualified in
 this acceptance. All vendor source and licenses are private evaluation,
 not approved for commercial distribution.
 
+The exact Unity6 native package also passed actual inspection with
+active URP 17.6.0 after the private project initialized. The first full
+scope check failed because startup changed two project settings before
+the first click. That evidence is retained; the stabilized second run
+passed both inspectors with unchanged original fixture, package, pipeline
+and project-setting bytes. The camera disappearance observation above
+remains limited to the separate Unity 2022 Built-in Edit Mode fixture.
+
 The shared receipt-specific private QA sources in qa are not buyer
 assets. Native runners refer to the exact retained receipt-owned source
 and private fixtures; run only through the authorized broker. Archived
