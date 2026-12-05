@@ -135,3 +135,32 @@ class PreparePackageTests(unittest.TestCase):
             self.assertNotIn("target.unlink", text)
             self.assertNotIn("cleanup_locks", text)
             self.assertNotIn("rm -f", text)
+
+
+    def test_actual_saved_embedded_lock_matches_manifests(self):
+        packages = ROOT / "unity/packages"
+        lock = json.loads((ROOT / "unity/projects/fps_demo/Packages/packages-lock.json").read_text())["dependencies"]
+        names = {name for name, row in lock.items() if row.get("source") == "embedded"}
+        self.assertEqual(names, set(prep.NAMES))
+        manifests = {name: json.loads((packages / name / "package.json").read_text()) for name in names}
+        embedded_overrides = {}
+        for name, manifest in manifests.items():
+            with self.subTest(package=name):
+                row = lock[name]
+                self.assertEqual(manifest["name"], name)
+                self.assertEqual(row["version"], "file:" + name)
+                self.assertEqual(row["depth"], 0)
+                self.assertEqual(row["dependencies"], manifest.get("dependencies", {}))
+                for dep, version in row["dependencies"].items():
+                    self.assertIn(dep, lock)
+                    if dep in manifests and manifests[dep]["version"] != version:
+                        embedded_overrides[(name, dep)] = (version, manifests[dep]["version"])
+        # Unity's native embedded resolution intentionally uses these existing
+        # local 0.2.0 packages despite the two consumers' older declarations.
+        # This is not a claim that arbitrary versions are interchangeable.
+        self.assertEqual(embedded_overrides, {
+            (consumer, dependency): ("0.1.0", "0.2.0")
+            for consumer in ("com.hpr.bootstrap", "com.hpr.fpsdemo")
+            for dependency in ("com.hpr.weapons", "com.hpr.ai")
+        })
+        self.assertEqual(lock["com.unity.ugui"]["version"], "2.0.0")

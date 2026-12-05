@@ -127,15 +127,18 @@ snapshot cooldowns pause while the game is closed and resume on the new game clo
 they are not wall-clock/offline-expiry timers. Runtime definition validation does
 not itself load a customer save or replace a game's own save schema.
 
-This revision's real native candidate checks are recorded in the November 3 night
-research report. New six-point-four results are API-only unless a corresponding
-native Editor process/log is specifically recorded; rendered buyer usability and
-commercial approval remain separate gates.
+The December 5 private clean embedded-package validation in Unity 6000.4.0f1
+resolved Unity UI 2.0.0 without a direct project UI request. The native NUnit
+run passed all 29 Abilities, four Eventbus and two Stats cases. The separate
+demo validator regenerated and validated its own disposable scene while the
+saved import/test project and original package source remained unchanged.
+This validates the dependency correction in the current development source,
+not a new retail archive, graphical acceptance or commercial approval.
 
 
 ## Editor regression tests
 
-`Tests/EditMode/HPR.Abilities.Tests.EditMode.asmdef` contains 25 NUnit cases.
+`Tests/EditMode/HPR.Abilities.Tests.EditMode.asmdef` contains 29 NUnit cases.
 They cover unlocks, snapshot validation/restore, malformed definition rejection
 before resource/effect callbacks, valid event-only optional slots, maximum saved
 cooldown and valid zero-cost/zero-cooldown activation. The tests use public runner

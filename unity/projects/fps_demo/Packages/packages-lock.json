@@ -6,7 +6,8 @@
       "source": "embedded",
       "dependencies": {
         "com.hpr.eventbus": "0.1.0",
-        "com.hpr.stats": "0.1.0"
+        "com.hpr.stats": "0.1.0",
+        "com.unity.ugui": "2.0.0"
       }
     },
     "com.hpr.ai": {
