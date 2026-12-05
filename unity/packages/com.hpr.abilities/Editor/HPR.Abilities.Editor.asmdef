@@ -6,6 +6,7 @@
     "HPR.Abilities.Demo",
     "HPR.Eventbus.Runtime",
     "HPR.Stats.Runtime",
+    "UnityEngine.UI",
     "UnityEditor"
   ],
   "includePlatforms": [

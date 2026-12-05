@@ -47,19 +47,23 @@ suppressing latent receiver issues. Its previously accepted archive remains
 unchanged. Current native acceptance for both revisions is blocked by the
 observed Unity license refusal; neither is a new buyer-ready release.
 
-## Typical package flow
+## Typical package flow (private candidate preparation only)
 
-For one sellable package, run the package-specific pipeline rather than the all-package default:
+Inspect selected package sources and expected test coverage with
+validate_release_candidate.sh --plan com.hpr.eventbus. For native validation
+remove --plan; the all-package selection is explicit (--all-packages).
+Native jobs require admission and a valid Editor license.
 
-```sh
-unity/tools/release/prepare_sale_packages.sh com.hpr.eventbus
-unity/tools/release/validate_release_candidate.sh com.hpr.eventbus
-unity/tools/release/run_official_asset_store_validator.sh com.hpr.eventbus
-```
-
-The release scripts always inject the `hans` GUI/session environment (`DISPLAY`, `XAUTHORITY`, `XDG_RUNTIME_DIR`, and DBus address), even when the caller is already `hans`. This is required because Unity AssetImportWorkers can otherwise fail with `Error opening default X display` and leave the parent Editor waiting indefinitely.
-
-Package-specific preparation is non-destructive at the reporting layer: `doc/package-sale-prep.md` is rebuilt from all sale artifacts currently present under `dist/package_sale_artifacts`, not just the package names supplied to the latest command. `generate_sale_listing_drafts.py` also preserves the maintained `doc/human-only-final-steps.md`; it creates the generic checklist only when that document is missing.
+Each validation stages independent saved sources, runs the installed Unity
+Test Framework, and records the expected case counts and results. Demo
+regeneration occurs in a separate private project. There is no implicit
+shared FPS build or smoke run. For prepare_sale_packages.sh set WORK_ROOT to
+a new absolute private candidate directory and name the package explicitly.
+Existing work roots and legacy shared output overrides are refused.
+All resulting archives, logs and unreviewed screenshots remain private;
+the script does not rewrite shared seller listings or the owner checklist.
+The official validator is pointed at the new private projects. Native end-to-end
+qualification of this revised path remains required after license recovery.
 
 ## Official validator fail-closed receipts and dependency boundaries
 

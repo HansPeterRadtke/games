@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "com.hpr.eventbus": "0.1.0",
-    "com.hpr.stats": "0.1.0"
+    "com.hpr.stats": "0.1.0",
+    "com.unity.ugui": "2.0.0"
   },
   "rootNamespace": "HPR",
   "documentationUrl": "https://github.com/HansPeterRadtke/games/blob/main/unity/packages/com.hpr.abilities/README.md",

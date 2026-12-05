@@ -26,6 +26,7 @@ Use this package when you want:
 ## Dependencies
 - `com.hpr.eventbus`
 - `com.hpr.stats`
+- `com.unity.ugui` (Unity UI; required for the included demo and its scene builder)
 
 ## Installation
 1. Add `com.hpr.abilities`, `com.hpr.eventbus`, and `com.hpr.stats` to your project.

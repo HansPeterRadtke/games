@@ -1,30 +1,18 @@
 # Workflows
 
-## 1. Run the authoritative release-candidate validation
-Run as `hans`:
+## 1. Plan or validate selected local release packages
 
-```bash
-cd /data/src/github/games
-unity/tools/release/validate_release_candidate.sh
-```
+Inspect the source-only plan using:
 
-What it does:
-- runs release audit for the sellable package set
-- runs dependency audit
-- runs headless validation
-- validates clean-project import + demo execution for each sale-ready package
-- validates clean-project import for the sale-ready package combinations
-- rebuilds the main game
-- runs the main-game smoke test
+    unity/tools/release/validate_release_candidate.sh --plan com.hpr.eventbus
 
-Current sale-ready package set:
-- `com.hpr.eventbus`
-- `com.hpr.composition`
-- `com.hpr.save`
-- `com.hpr.stats`
-- `com.hpr.inventory`
-- `com.hpr.interaction`
-- `com.hpr.abilities`
+For a licensed and admitted native Editor job, remove --plan; select
+--all-packages explicitly for the whole local package set and combinations.
+Each run creates independent projects, runs official NUnit tests and separate
+demo methods. No shared FPS build, smoke run or commercial approval is implied.
+Use the private candidate preparation flow in the release tools README;
+buyer import, renderer/screenshots and official Asset Store validation are
+additional gates.
 
 ## 2. Build the Linux player directly
 Run as `hans`:

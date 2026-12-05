@@ -159,6 +159,6 @@ The package import/demo logs remain under `doc/logs/package_validation/`.
 - `doc/logs/package_validation/20260328_152337_com_hpr_eventbus_com_hpr_composition_com_hpr_save_com_hpr_stats_com_hpr_inventory_com_hpr_interaction_com_hpr_abilities_com_hpr_weapons_com_hpr_ai_com_hpr_world_.log`
 
 ## Canonical commands
-- full release set: `unity/tools/release/validate_release_candidate.sh`
+- local package set (licensed/admitted only): `unity/tools/release/validate_release_candidate.sh --all-packages`
 - game build only: `unity/tools/fps_demo/run_unity_batch.sh HPR.SceneBootstrap.BuildLinux`
 - game smoke only: `NO_NOTICE=1 unity/tools/fps_demo/smoke_test.sh`

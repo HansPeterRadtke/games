@@ -7,24 +7,31 @@ config_path="$script_dir/release_packages.json"
 packages_root="$repo_root/unity/packages"
 template_runner="$script_dir/HprPackageExportRunner.cs"
 screenshot_runner="$script_dir/HprPackageScreenshotRunner.cs"
-listing_generator="$script_dir/generate_sale_listing_drafts.py"
-storefront_catalog="$script_dir/storefront_catalog.json"
-
+# Candidate preparation is private and create-only.
 unity_bin="${UNITY_BIN:-/data/apps/Unity/Hub/Editor/6000.4.0f1/Editor/Unity}"
-work_root="${WORK_ROOT:-/data/tmp/hpr_assetstore_sale}"
+: "${WORK_ROOT:?Set WORK_ROOT to a fresh absolute private candidate directory}"
+[[ "$(id -un)" == hans ]] || { echo "Run as the licensed project owner" >&2; exit 2; }
+work_root="$WORK_ROOT"
 projects_root="$work_root/projects"
 artifacts_root="$work_root/artifacts"
-dist_artifacts_root="${DIST_ARTIFACTS_ROOT:-$repo_root/dist/package_sale_artifacts}"
-log_dir="${LOG_DIR:-$repo_root/doc/logs/package_sale_prep}"
-report_path="${REPORT_PATH:-$repo_root/doc/package-sale-prep.md}"
-
-mkdir -p "$projects_root" "$artifacts_root" "$dist_artifacts_root" "$log_dir"
-if [[ "$(id -un)" != "hans" ]]; then
-  chown -R hans:hans "$work_root"
-  chown -R hans:hans "$log_dir"
-  chown -R hans:hans "$dist_artifacts_root"
-  chown hans:hans "$(dirname "$report_path")"
-fi
+dist_artifacts_root="$work_root/dist"
+log_dir="$work_root/logs"
+report_path="$work_root/package-sale-prep.md"
+[[ -z "${DIST_ARTIFACTS_ROOT:-}${LOG_DIR:-}${REPORT_PATH:-}" ]] || {
+  echo "Outputs must remain within the new WORK_ROOT" >&2; exit 2;
+}
+python3 -B - "$work_root" "$repo_root" <<'ROOTCHECK'
+import os, stat, sys
+from pathlib import Path
+p, repo = map(Path, sys.argv[1:])
+if not p.is_absolute() or str(p) != os.path.abspath(p) or p == repo or p.is_relative_to(repo) or repo.is_relative_to(p):
+    raise SystemExit("WORK_ROOT must be an absolute private directory outside the repository")
+if os.path.lexists(p):
+    raise SystemExit("Existing WORK_ROOT refused; nothing replaced")
+for parent in p.parents:
+    if not stat.S_ISDIR(parent.lstat().st_mode):
+        raise SystemExit("WORK_ROOT requires ordinary existing parent directories")
+ROOTCHECK
 
 if [[ ! -x "$unity_bin" ]]; then
   echo "Unity editor not found: $unity_bin" >&2
@@ -46,58 +53,34 @@ run_as_hans() {
   fi
 }
 
-if [[ $# -gt 0 ]]; then
-  requested_packages=("$@")
-else
-  mapfile -t requested_packages < <(python3 - <<'PY' "$config_path"
-import json, sys
-config = json.loads(open(sys.argv[1], encoding='utf-8').read())
-for entry in config["sellable_packages"]:
-    print(entry["name"])
-PY
-  )
+if [[ $# -eq 0 ]]; then
+  echo "Select explicit sellable package names" >&2
+  exit 2
 fi
-
-mapfile -t package_specs < <(python3 - <<'PY' "$config_path" "$packages_root" "${requested_packages[@]}"
-import json
-import sys
+requested_packages=("$@")
+package_text=$(python3 -B - "$config_path" "$repo_root" "${requested_packages[@]}" <<'PY'
+import importlib.util, json, sys
 from pathlib import Path
-
-config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-packages_root = Path(sys.argv[2])
+config, repo = map(Path, sys.argv[1:3])
 requested = sys.argv[3:]
-entry_map = {entry["name"]: entry for entry in config["sellable_packages"]}
-
-if not requested:
-    requested = [entry["name"] for entry in config["sellable_packages"]]
-
+entries = {e["name"]: e for e in json.loads(config.read_text())["sellable_packages"]}
+if len(set(requested)) != len(requested) or any(n not in entries for n in requested):
+    raise SystemExit("Unknown or duplicate sellable package")
+spec = importlib.util.spec_from_file_location("validation", repo / "unity/tools/packages/validate_local_packages.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
 for name in requested:
-    if name not in entry_map:
-        raise SystemExit(f"requested package is not in the frozen sellable set: {name}")
-
-def resolve(name: str):
-    resolved = []
-    seen = set()
-
-    def visit(package_name: str):
-        if package_name in seen:
-            return
-        seen.add(package_name)
-        manifest = json.loads((packages_root / package_name / "package.json").read_text(encoding="utf-8"))
-        for dep_name in manifest.get("dependencies", {}):
-            if dep_name.startswith("com.hpr."):
-                visit(dep_name)
-        resolved.append(package_name)
-
-    visit(name)
-    return resolved
-
-for name in requested:
-    entry = entry_map[name]
-    print(f"{name}|{entry['execute_method']}|{','.join(resolve(name))}")
+    plan = m.source_plan(repo / "unity/packages", [name], True)
+    method = entries[name]["execute_method"]
+    if not m.METHOD.fullmatch(method):
+        raise SystemExit("Invalid configured validation method")
+    print(f"{name}|{method}|{','.join(plan['resolved'])}")
 PY
 )
-
+mapfile -t package_specs <<< "$package_text"
+[[ -n "${package_specs[0]:-}" ]] || exit 2
+mkdir -m 700 -- "$work_root"
+mkdir -- "$projects_root" "$artifacts_root" "$dist_artifacts_root" "$log_dir"
 summary_lines=()
 timestamp="$(date +%Y%m%d_%H%M%S)"
 
@@ -121,14 +104,9 @@ for spec in "${package_specs[@]}"; do
   screenshot_dir="$artifact_dir/screenshots"
   dist_screenshot_dir="$dist_artifact_dir/screenshots"
 
-  rm -rf "$artifact_dir" "$dist_artifact_dir"
-  mkdir -p "$artifact_dir" "$dist_artifact_dir" "$screenshot_dir"
-  if [[ "$(id -un)" != "hans" ]]; then
-    chown -R hans:hans "$artifact_dir"
-    chown -R hans:hans "$dist_artifact_dir"
-  fi
-
-  rm -rf "$project_path"
+  # Fresh root only; no removal or ownership changes.
+  mkdir -- "$artifact_dir" "$dist_artifact_dir" "$screenshot_dir"
+  [[ ! -e "$project_path" && ! -L "$project_path" ]] || exit 2
 
   validate_log="$log_dir/${timestamp}_${package_name//./_}_validate.log"
   if run_as_hans env \
@@ -169,25 +147,20 @@ screenshot_meta = screenshot_runner.with_suffix(screenshot_runner.suffix + ".met
 if screenshot_meta.exists():
     shutil.copy2(screenshot_meta, editor_dir / "HprPackageScreenshotRunner.cs.meta")
 
-for existing in assets_dir.glob("com.hpr.*"):
-    if existing.is_dir():
-        shutil.rmtree(existing)
-    else:
-        existing.unlink()
-    meta = existing.with_suffix(existing.suffix + ".meta")
-    if meta.exists():
-        meta.unlink()
-
+# Move independently staged package trees into this private export project.
+import os, stat
+for root in (assets_dir, packages_dir, editor_dir):
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise SystemExit("Nonordinary export directory")
+if {p.name for p in packages_dir.glob("com.hpr.*")} != set(resolved_packages):
+    raise SystemExit("Unexpected staged package inventory")
 for package_name in resolved_packages:
-    source = packages_root / package_name
+    source = packages_dir / package_name
     target = assets_dir / package_name
-    shutil.copytree(source, target)
-
-for existing in packages_dir.glob("com.hpr.*"):
-    if existing.is_dir():
-        shutil.rmtree(existing)
-    elif existing.exists():
-        existing.unlink()
+    if not stat.S_ISDIR(source.lstat().st_mode) or os.path.lexists(target) or os.path.lexists(target.with_suffix(target.suffix + ".meta")):
+        raise SystemExit("Existing export destination or nonordinary source")
+for package_name in resolved_packages:
+    (packages_dir / package_name).rename(assets_dir / package_name)
 PY
 
   refresh_log="$log_dir/${timestamp}_${package_name//./_}_refresh.log"
@@ -265,7 +238,7 @@ PY
     echo "  - $screenshot_dir/01_overview.png"
     echo "  - $screenshot_dir/02_workflow.png"
     echo "  - $screenshot_dir/03_details.png"
-    echo "tracked_screenshots:"
+    echo "private_candidate_screenshots:"
     echo "  - $dist_screenshot_dir/01_overview.png"
     echo "  - $dist_screenshot_dir/02_workflow.png"
     echo "  - $dist_screenshot_dir/03_details.png"
@@ -276,8 +249,8 @@ PY
   summary_lines+=("- \`$package_name\`: project \`$project_path\`, unitypackage \`$dist_unitypackage_path\`, zip \`$dist_zip_path\`, dependencies \`${resolved_packages[*]}\`")
 done
 
-bash "$script_dir/run_official_asset_store_validator.sh" "${requested_packages[@]}"
-python3 "$listing_generator" "$repo_root" "$config_path" "$dist_artifacts_root" "$storefront_catalog"
+PROJECTS_ROOT="$projects_root" LOG_DIR="$log_dir/official-validator" bash "$script_dir/run_official_asset_store_validator.sh" "${requested_packages[@]}"
+# Listing generation and seller acceptance are separate; no shared writes.
 
 mapfile -t report_summary_lines < <(python3 - <<'PY' "$config_path" "$packages_root" "$projects_root" "$dist_artifacts_root"
 import json
@@ -330,16 +303,16 @@ $(printf '%s\n' "${report_summary_lines[@]}")
 ## Artifact root
 - \`$artifacts_root\`
 
-## Tracked artifact root
+## Private candidate artifact root
 - \`$dist_artifacts_root\`
-- each package directory now contains the exported \`.unitypackage\`, UPM zip, three storefront screenshots, info file, and listing draft markdown
+- each package directory now contains the exported \`.unitypackage\`, UPM zip, three unreviewed screenshot candidates and info file; no seller acceptance
 
 ## Project root
 - \`$projects_root\`
 
 ## Official Asset Store Tools validation
 - Command: \`unity/tools/release/run_official_asset_store_validator.sh\`
-- Logs: \`$repo_root/doc/logs/asset_store_tools_validation\`
+- Logs: \`$log_dir/official-validator\`
 
 ## Human-only steps left
 - See \`doc/human-only-final-steps.md\`.

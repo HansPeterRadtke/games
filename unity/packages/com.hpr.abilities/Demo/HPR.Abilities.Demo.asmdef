@@ -4,7 +4,8 @@
   "references": [
     "HPR.Abilities.Runtime",
     "HPR.Eventbus.Runtime",
-    "HPR.Stats.Runtime"
+    "HPR.Stats.Runtime",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
