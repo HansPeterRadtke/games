@@ -5,7 +5,7 @@ version=${1:?Installed Unity version}
 qa=$(cd "$(dirname "$0")" && pwd)
 base=/data/var/marketplace-account-setup/unity-20261121-wave52
 out="$base/actual-buyer-guid-collision-${version//./-}"
-first=/data/src/worktrees/unity-package-boundary-audit-20261121/unity/tools/release/unitypackage_archive_preflight/Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage
+first="$qa/../Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage"
 second="$base/real-moved-guid-fixture/moved-path-same-guid.unitypackage"
 unity=/data/apps/Unity/Hub/Editor/$version/Editor/Unity
 [[ -x "$unity" && -s "$first" && -s "$second" && ! -e "$out" ]] || {

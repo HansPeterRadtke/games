@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 base=/data/var/marketplace-account-setup/unity-20261122-wave55
-source=/data/src/worktrees/unity-package-boundary-audit-20261121/unity/tools/release/animation_import_preflight_bundle/qa/HprOriginalScenePreviewCapture.cs
+qa=$(cd -- "$(dirname -- "$0")" && pwd)
+source="$qa/HprOriginalScenePreviewCapture.cs"
 version=${1:?Installed supported Unity Editor version}
 label=${2:?Exact fresh combined product native QA label}
 [[ "$version" = 2022.3.22f1 || "$version" = 6000.6.8f1 ]] || exit 2

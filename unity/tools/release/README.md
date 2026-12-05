@@ -137,3 +137,22 @@ Use `--expected-login` so the runner rejects a credential file belonging to a di
 The uploader is intentionally asynchronous. Do not add Unity's `-quit` command-line switch: the runner awaits authentication/package/upload tasks and calls `EditorApplication.Exit(0/1)` itself when the operation has actually completed. Blocking the Editor main thread with `Task.GetAwaiter().GetResult()` deadlocks the Asset Store Tools async API.
 
 Result and Unity log files are written under `doc/logs/asset_store_tools_upload/`. Result files contain package ids, server status, uploadability and upload outcome, but never credentials or session/access tokens.
+
+## Historical QA source location maintenance
+
+The private one-shot animation and classic archive QA helpers resolve their
+own checked-out source and sample files relative to the script directory, not
+a retired November worktree. The older evidence directories, archive pins and
+create-only/no-replay guards are unchanged. Use the exact reviewed historical
+Git revision when reproducing an old result, and a fresh separately admitted
+disposable scope for new native tests. This path correction does not authorize
+a historical import, export, package validation or preview to be replayed.
+
+The legacy URP buyer preservation worker now resolves its own QA directory and
+captures saved source only from Assets, Packages and ProjectSettings after
+the package-free Editor initialization. The preservation hash traversal uses
+ordinary directory descriptors without following symbolic links and refuses
+special or changing files. This is a private validation correction, not an
+authorization to restart that old retry worker or a new native acceptance
+receipt. The current native dependency checker release evidence and seller
+holds remain separate.

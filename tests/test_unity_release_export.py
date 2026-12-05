@@ -99,6 +99,25 @@ class ReleaseExportTests(unittest.TestCase):
         self.assertEqual(receipt["validation"]["editor_scripts_checked"], 3)
         self.assertEqual(receipt["validation"]["source_controlled_guids_verified"], 161)
 
+    def test_showcase_slots_keep_their_distinct_saved_gameplay_ids(self):
+        from qa.unity_archive_policy import read_package_members
+
+        members = read_package_members(self.release / ARCHIVE)
+        assets = {body.decode().strip(): key.split("/")[0]
+                  for key, body in members.items() if key.endswith("/pathname")}
+        root = "Assets/HPRGameplaySuite"
+        scene = members[assets[root + "/Demo/GameplaySuiteShowcase.unity"] + "/asset"].decode()
+        for slot, sample, gameplay_id in (("healAbility", "RepairAbility", "hpr_suite_repair"),
+                                           ("pulseAbility", "PulseAbility", "hpr_suite_pulse")):
+            with self.subTest(slot=slot):
+                guid = assets[f"{root}/Samples/{sample}.asset"]
+                body = members[guid + "/asset"].decode().splitlines()
+                self.assertEqual([line for line in body if line.startswith("  Id:")],
+                                 [f"  Id: {gameplay_id}"])
+                binding = f"  {slot}: {{fileID: 11400000, guid: {guid}, type: 2}}"
+                self.assertEqual([line for line in scene.splitlines() if line.startswith(f"  {slot}:")],
+                                 [binding])
+
     def test_cli_rejects_old_editor_before_writing_staging_or_release(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -7,7 +7,7 @@ version=${1:?Installed Unity version required}
 qa=$(cd "$(dirname "$0")" && pwd)
 base=/data/var/marketplace-account-setup/unity-20261121-wave52
 out="$base/actual-case-only-coexistence-buyer-${version//./-}"
-first=/data/src/worktrees/unity-package-boundary-audit-20261121/unity/tools/release/unitypackage_archive_preflight/Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage
+first="$qa/../Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage"
 second="$base/real-case-only-path-fixture/case-only-path-distinct-guid.unitypackage"
 unity=/data/apps/Unity/Hub/Editor/$version/Editor/Unity
 [[ ! -e "$out" && -x "$unity" && -s "$first" && -s "$second" ]] || {

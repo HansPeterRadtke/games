@@ -177,6 +177,84 @@ class RetryAdmission(unittest.TestCase):
                         try:os.kill(orphan,signal.SIGTERM)
                         except ProcessLookupError:pass
 
+    def test_buyer_integrity_scan_refuses_symlink_to_unrelated_file(self):
+        with tempfile.TemporaryDirectory(prefix="hpr-private-symlink-check-") as td:
+            root=Path(td);customer=root/"customer";customer.mkdir()
+            outside=root/"unrelated-private-data.txt"
+            outside.write_text("unrelated owner file; never read as Unity buyer data")
+            (customer/"Config.asset").symlink_to(outside)
+            with self.assertRaises(ValueError):
+                worker.original_files_integrity(customer,{"Config.asset":"0"*64})
+            self.assertEqual("unrelated owner file; never read as Unity buyer data",outside.read_text())
+
+    def test_buyer_integrity_scan_rejects_parent_escape_absolute_and_intermediate_symlink(self):
+        with tempfile.TemporaryDirectory(prefix="hpr-private-path-check-") as td:
+            root=Path(td);project=root/"buyer";project.mkdir()
+            (root/"unrelated.txt").write_text("independent")
+            (project/"LinkedAssets").symlink_to(root)
+            for bad in ("../unrelated.txt",str(root/"unrelated.txt"),
+                        "LinkedAssets/unrelated.txt"):
+                with self.subTest(path=bad),self.assertRaises(ValueError):
+                    worker.original_files_integrity(project,{bad:"0"*64})
+            self.assertEqual("independent",(root/"unrelated.txt").read_text())
+
+    def test_buyer_integrity_scan_accepts_only_valid_relative_hashes(self):
+        with tempfile.TemporaryDirectory(prefix="hpr-private-hash-check-") as td:
+            project=Path(td)
+            original=project/"Original.asset"
+            original.write_text("original buyer file")
+            digest=hashlib.sha256(original.read_bytes()).hexdigest()
+            self.assertEqual([],worker.original_files_integrity(project,{"Original.asset":digest}))
+            self.assertEqual(["Original.asset"],worker.original_files_integrity(project,{
+                "Original.asset":"0"*64}))
+            with self.assertRaises(ValueError):
+                worker.original_files_integrity(project,{"Original.asset":"invalid-digest"})
+
+    def test_new_urp_customer_file_baseline_snapshots_only_whitelisted_folders(self):
+        with tempfile.TemporaryDirectory(prefix="hpr-private-manifest-check-") as td:
+            root=Path(td)
+            for dirname in ("Assets", "Packages", "ProjectSettings", "Library"):
+                (root/dirname).mkdir()
+            expected={"Assets/OriginalPlayer.cs":"player",
+                      "Assets/OriginalPlayer.cs.meta":"guid: "+"f"*32,
+                      "Packages/manifest.json":"{}",
+                      "ProjectSettings/ProjectVersion.txt":"6000.6.7f1"}
+            for name,contents in expected.items():
+                (root/name).write_text(contents)
+            (root/"Library/unrelated-private-cache.bin").write_bytes(b"not buyer source")
+            result=worker.capture_original_files(root)
+            self.assertEqual(set(expected),set(result))
+            self.assertEqual([],worker.original_files_integrity(root,result))
+            (root/"Assets/OriginalPlayer.cs").write_text("damaged buyer source")
+            self.assertEqual(["Assets/OriginalPlayer.cs"],
+                             worker.original_files_integrity(root,result))
+
+    def test_import_baseline_scan_never_follows_new_symlink_escape(self):
+        with tempfile.TemporaryDirectory(prefix="hpr-private-baseline-symlink-") as td:
+            root=Path(td);project=root/"Unity";project.mkdir()
+            for dirname in ("Assets","Packages","ProjectSettings"):
+                (project/dirname).mkdir()
+            secret=root/"unrelated-owner-data.txt";secret.write_text("private owner data")
+            (project/"Assets/Untrusted.asset").symlink_to(secret)
+            with self.assertRaises(ValueError):
+                worker.capture_original_files(project)
+            self.assertEqual("private owner data",secret.read_text())
+
+    def test_protected_buyer_hash_refuses_fifo_and_linked_project_parent(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            project=root/"actual";project.mkdir()
+            os.mkfifo(project/"Pipe.asset")
+            with self.assertRaises(ValueError):
+                worker.original_files_integrity(project,{"Pipe.asset":"0"*64})
+            (project/"Safe.asset").write_text("ordinary")
+            (root/"link").symlink_to(project, target_is_directory=True)
+            with self.assertRaises(ValueError):
+                worker.original_files_integrity(root/"link",{"Safe.asset":"0"*64})
+
+    def test_default_qa_is_current_source_not_historical_worktree(self):
+        self.assertEqual(QA.resolve(), worker.DEFAULT_QA)
+
     def test_status_write_is_atomic_and_does_not_touch_sources(self):
         with tempfile.TemporaryDirectory() as td:
             file=Path(td)/"private"/"state.json"

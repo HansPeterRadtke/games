@@ -14,7 +14,8 @@ case "$archive" in
 esac
 unity=/data/apps/Unity/Hub/Editor/2022.3.22f1/Editor/Unity
 ast=/data/src/external/com.unity.asset-store-tools/com.unity.asset-store-tools
-runner=/data/src/worktrees/unity-package-boundary-audit-20261121/unity/tools/release/HprAssetStoreToolsValidatorRunner.cs
+release=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+runner="$release/HprAssetStoreToolsValidatorRunner.cs"
 [[ -x "$unity" && -d "$ast" && -f "$runner" ]] || exit 4
 mkdir -p "$out"
 project="$out/disposable-validation-project"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-repo=/data/src/worktrees/unity-package-boundary-audit-20261121
-source="$repo/unity/tools/release/fbx_source_take_visibility/Assets/HPRFbxSourceTakes"
-qa="$repo/unity/tools/release/fbx_source_take_visibility/qa/HprOriginalSampleCaptionRepair.cs"
+vendor=$(cd -- "$(dirname -- "$0")/.." && pwd)
+source="$vendor/Assets/HPRFbxSourceTakes"
+qa="$vendor/qa/HprOriginalSampleCaptionRepair.cs"
 base=/data/var/marketplace-account-setup/unity-20261122-wave55
 out="$base/original-two-caption-repair-author-2022"
 unity=/data/apps/Unity/Hub/Editor/2022.3.22f1/Editor/Unity

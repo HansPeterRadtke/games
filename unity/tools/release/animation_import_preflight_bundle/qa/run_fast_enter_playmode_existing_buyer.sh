@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-repo=/data/src/worktrees/unity-package-boundary-audit-20261121
+qa=$(cd -- "$(dirname -- "$0")" && pwd)
 root=/data/var/marketplace-account-setup/unity-20261122-wave55
 project="$root/combined-animation-native-6000-6-8f1-clip-prefab-fix1/independent-buyer-project"
-source="$repo/unity/tools/release/animation_import_preflight_bundle/qa/HprOriginalFastEnterPlaymodeQa.cs"
+source="$qa/HprOriginalFastEnterPlaymodeQa.cs"
 unity=/data/apps/Unity/Hub/Editor/6000.6.8f1/Editor/Unity
 out="$root/fast-enter-playmode-6000-6-8f1-real-original-buyer.txt"
 log="$root/fast-enter-playmode-6000-6-8f1-real-original-buyer.unity.log"

@@ -4,8 +4,7 @@
 set -euo pipefail
 base=/data/var/marketplace-account-setup/unity-20261122-wave55
 out=$base/original-clip-id-prefab-author-2022
-repo=/data/src/worktrees/unity-package-boundary-audit-20261121
-vendor=$repo/unity/tools/release/fbx_clip_identity_audit
+vendor=$(cd -- "$(dirname -- "$0")/.." && pwd)
 unity=/data/apps/Unity/Hub/Editor/2022.3.22f1/Editor/Unity
 original=$base/OriginalMotionBaked.fbx
 [[ ! -e "$out" && -x "$unity" && -s "$original" ]] || {

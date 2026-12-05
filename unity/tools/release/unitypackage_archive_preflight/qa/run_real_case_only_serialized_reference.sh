@@ -5,7 +5,7 @@ version=${1:?Installed Unity version required}
 root=$(cd "$(dirname "$0")" && pwd)
 base=/data/var/marketplace-account-setup/unity-20261121-wave52
 out="$base/serialized-reference-case-only-${version//./-}"
-first=/data/src/worktrees/unity-package-boundary-audit-20261121/unity/tools/release/unitypackage_archive_preflight/Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage
+first="$root/../Assets/HPRArchivePreflight/Samples/HprExample-baseline.unitypackage"
 second="$base/real-case-only-path-fixture/case-only-path-distinct-guid.unitypackage"
 unity=/data/apps/Unity/Hub/Editor/$version/Editor/Unity
 [[ ! -e "$out" && -s "$first" && -s "$second" && -x "$unity" ]] || {

@@ -19,10 +19,12 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import errno
 import hashlib
 import json
 import os
 import signal
+import stat
 from pathlib import Path
 import shutil
 import subprocess
@@ -36,7 +38,7 @@ EXPECTED_ARCHIVE_SHA256 = "23699aea358d427f6d03b4fc05f45583e1afb51e34bb439062639
 DEFAULT_ARCHIVE = Path("/data/var/marketplace-account-setup/hpr-unity-internal-selected-installer-20261101/internal-not-published.unitypackage")
 DEFAULT_FIXTURE = Path("/data/tmp/hpr-caltask33-20261101-0903/combined-urp-new-input-focused-v14")
 DEFAULT_EDITOR = Path("/data/apps/Unity/Hub/Editor/6000.6.7f1/Editor/Unity")
-DEFAULT_QA = Path("/data/src/worktrees/unity-customer-integrity-20261101/unity/tools/release/gameplay_suite/qa")
+DEFAULT_QA = Path(__file__).resolve().parent
 DEFAULT_ROOT = Path("/data/var/marketplace-account-setup/hpr-unity-urp-broker-retry-20261102")
 DEFAULT_OWNER = "unity-commercial/qa-urp-exact-20261102"
 REQUIRED_FILES = (
@@ -183,10 +185,119 @@ def atomic_status(path: Path, data: dict) -> None:
         raise
 
 
+def _open_project_directory(project: Path) -> int:
+    """Open the existing project by ordinary directory descriptors only."""
+    full = Path(os.path.abspath(project))
+    descriptor = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in full.parts[1:]:
+            next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                              dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = next_fd
+        return descriptor
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _hash_regular_child(directory_fd: int, name: str) -> str:
+    """No link, device, FIFO or changing file can be a preservation receipt."""
+    before = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError("Protected buyer file is not an ordinary file")
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+    with os.fdopen(fd, "rb") as source:
+        first = os.fstat(source.fileno())
+        def identity(st):
+            return (st.st_dev, st.st_ino, st.st_mode, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        if identity(first) != identity(before) or not stat.S_ISREG(first.st_mode):
+            raise ValueError("Protected buyer file changed before hashing")
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: source.read(1048576), b""):
+            digest.update(chunk)
+        if identity(os.fstat(source.fileno())) != identity(first):
+            raise ValueError("Protected buyer file changed while hashing")
+    if identity(os.stat(name, dir_fd=directory_fd, follow_symlinks=False)) != identity(first):
+        raise ValueError("Protected buyer file replaced while hashing")
+    return digest.hexdigest()
+
+
+def _owned_customer_file_sha256(project: Path, relative: str) -> str | None:
+    if (not isinstance(relative, str) or not relative or relative.startswith("/") or
+            "\\" in relative or any(x in ("", ".", "..") for x in relative.split("/"))):
+        raise ValueError("Invalid protected buyer file path")
+    directory_fd = None
+    try:
+        directory_fd = _open_project_directory(project)
+        parts = relative.split("/")
+        for segment in parts[:-1]:
+            next_fd = os.open(segment, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                              dir_fd=directory_fd)
+            os.close(directory_fd)
+            directory_fd = next_fd
+        return _hash_regular_child(directory_fd, parts[-1])
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise ValueError("Refusing symlink or non-directory in protected buyer path") from error
+        raise
+    finally:
+        if directory_fd is not None:
+            os.close(directory_fd)
+
+
+def capture_original_files(project: Path) -> dict:
+    """Capture only the three protected saved-source folders, never Library."""
+    result = {}
+    root_fd = _open_project_directory(project)
+    def visit(directory_fd, prefix):
+        for name in sorted(os.listdir(directory_fd)):
+            path = prefix + "/" + name
+            info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+            if stat.S_ISDIR(info.st_mode):
+                child_fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                   dir_fd=directory_fd)
+                try:
+                    current = os.fstat(child_fd)
+                    if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
+                        raise ValueError("Protected buyer directory changed during scan")
+                    visit(child_fd, path)
+                finally:
+                    os.close(child_fd)
+            elif stat.S_ISREG(info.st_mode):
+                result[path] = _hash_regular_child(directory_fd, name)
+            else:
+                raise ValueError("Refusing linked or special file in protected buyer baseline")
+    try:
+        for folder in ("Assets", "Packages", "ProjectSettings"):
+            child = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                            dir_fd=root_fd)
+            try:
+                visit(child, folder)
+            finally:
+                os.close(child)
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise ValueError("Refusing linked directory in protected buyer baseline") from error
+        raise
+    finally:
+        os.close(root_fd)
+    return result
+
+
 def original_files_integrity(project: Path, baseline: dict) -> list[str]:
-    return sorted(name for name, digest in baseline.items()
-                  if not (project / name).is_file() or
-                  hashlib.sha256((project / name).read_bytes()).hexdigest() != digest)
+    if not isinstance(baseline, dict):
+        raise ValueError("Original buyer file manifest must be a dictionary")
+    changed = []
+    for name, digest in baseline.items():
+        if not isinstance(digest, str) or len(digest) != 64 or any(
+                character not in "0123456789abcdef" for character in digest):
+            raise ValueError("Invalid protected buyer SHA-256 baseline")
+        if _owned_customer_file_sha256(Path(project), name) != digest:
+            changed.append(name)
+    return sorted(changed)
 
 
 def _live_owned_process_group_members(group_id: int) -> list[int]:
@@ -336,9 +447,7 @@ def run_attempt(args, attempt_number: int, lease_api, lease) -> dict:
 
     # Unity may legitimately initialize project settings before import:
     # snapshot only *after* the first independent package-free Editor run.
-    files = {str(p.relative_to(project)): hashlib.sha256(p.read_bytes()).hexdigest()
-             for folder in ("Assets", "Packages", "ProjectSettings")
-             for p in (project / folder).rglob("*") if p.is_file()}
+    files = capture_original_files(project)
     atomic_status(run_root / "pre-import-baseline.json", {"original_files": files})
     verify_archive(args.archive, chosen_archive_sha(args))
     phase = run_unity(args.editor, project, run_root / "import.unity.log",
