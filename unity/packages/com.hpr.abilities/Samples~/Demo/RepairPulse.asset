@@ -19,7 +19,7 @@ MonoBehaviour:
   Cooldown: 8
   Cost: 18
   Effects:
-  - {fileID: 11400000, guid: 3a1f1c45944f90d55bffeed03f80a993, type: 2}
+  - {fileID: 11400000, guid: 9e30bf38b35e5bc7b9784fdb800d5d0d, type: 2}
   ActivationStatus: Repair pulse emitted.
   FailureStatus: Repair pulse unavailable.
   ThemeColor: {r: 0.24, g: 0.82, b: 0.42, a: 1}

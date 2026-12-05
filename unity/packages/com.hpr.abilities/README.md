@@ -35,6 +35,11 @@ Use this package when you want:
 4. Add `AbilityRunnerComponent` to an actor.
 5. Bind an `IAbilityResourcePool` and an explicit `IEventBusSource`.
 
+When embedding the repository source (including its test assemblies and those
+of its dependencies), enable the installed Unity version's bundled Test
+Framework first. A minimal project without it can fail to compile the included
+NUnit sources. The private retail archive excludes those test sources.
+
 ## Quick start
 ```csharp
 runner.ConfigureAbilities(new[] { repairPulse, shockPulse });
@@ -93,7 +98,9 @@ provider. A `null` provider does not silently clear the protective lock.
 
 ## Samples
 - Import the package sample from Package Manager > Samples > Abilities Demo.
-- The imported sample contains the demo scene and helper scripts from `Samples~/Demo`.
+- Open the imported `AbilitiesDemo.unity` under `Assets/Samples/HPR Abilities/<version>/Abilities Demo`.
+- Its scene, two ability definitions and two effect assets have distinct sample asset identities. Edit those local definitions and effects to customize this demo; the installed package supplies its runtime and demo scripts.
+- The package's own demo assets remain unchanged. An older imported sample may still point into `Packages/com.hpr.abilities/Demo`. Preserve your edits before manually updating its references or reimporting into a separate project; installation does not migrate existing copies.
 
 ## Documentation
 - `Documentation~/Overview.md` provides package-specific installation and integration notes.

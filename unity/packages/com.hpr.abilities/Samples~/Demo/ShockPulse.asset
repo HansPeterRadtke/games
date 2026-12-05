@@ -19,7 +19,7 @@ MonoBehaviour:
   Cooldown: 12
   Cost: 24
   Effects:
-  - {fileID: 11400000, guid: c330203f8e8eb0bdea51b783e71085c3, type: 2}
+  - {fileID: 11400000, guid: 929ad743e53d5aa2b5317d33f245c765, type: 2}
   ActivationStatus: Shock pulse emitted.
   FailureStatus: Shock pulse unavailable.
   ThemeColor: {r: 0.95, g: 0.6, b: 0.2, a: 1}
