@@ -18,11 +18,33 @@ namespace HPR.PackageLockReview
         public LockedPackage(string v,string s,string h,string u,int d,Dictionary<string,string> deps)
         {Version=v;Source=s;Hash=h;Url=u;Depth=d;Dependencies=deps;}
     }
+    internal sealed class EmbeddedDescriptor
+    {
+        internal readonly string Name,Version;
+        internal readonly bool Conventional;
+        internal readonly Dictionary<string,string> Dependencies;
+        internal EmbeddedDescriptor(string n,string v,bool c,Dictionary<string,string> deps)
+        {Name=n;Version=v;Conventional=c;Dependencies=deps;}
+    }
+    internal sealed class EmbeddedInventory
+    {
+        internal readonly Dictionary<string,EmbeddedDescriptor> Unique=new Dictionary<string,EmbeddedDescriptor>(StringComparer.Ordinal);
+        internal readonly HashSet<string> Ambiguous=new HashSet<string>(StringComparer.Ordinal);
+        internal int Unreadable;
+        internal bool Complete=>Unreadable==0&&Ambiguous.Count==0;
+        internal void Add(EmbeddedDescriptor item)
+        {
+            if(Ambiguous.Contains(item.Name))return;
+            if(Unique.ContainsKey(item.Name)){Unique.Remove(item.Name);Ambiguous.Add(item.Name);}
+            else Unique.Add(item.Name,item);
+        }
+    }
     internal sealed class SavedPair
     {
         internal readonly Dictionary<string,string> Requested;
         internal readonly Dictionary<string,LockedPackage> Locked;
         internal readonly bool LockEnabled;
+        internal EmbeddedInventory Embedded;
         internal readonly string Strategy,Registry,ScopedRegistryFingerprint;
         internal SavedPair(Dictionary<string,string> r,Dictionary<string,LockedPackage> l,bool e,string s,string registry,string scoped)
         {Requested=r;Locked=l;LockEnabled=e;Strategy=s;Registry=registry;ScopedRegistryFingerprint=scoped;}
@@ -91,6 +113,14 @@ namespace HPR.PackageLockReview
             {if(!(enabled is bool))throw Bad();e=(bool)enabled;}
             return new SavedPair(requests,locked,e,Str(m,"resolutionStrategy",true),Str(m,"registry",true),Scoped(m));
         }
+        internal static EmbeddedDescriptor ParseEmbeddedManifest(string json,string folder)
+        {
+            var obj=LockJson.Parse(json);
+            string name=Str(obj,"name");Name(name);
+            object deps;
+            return new EmbeddedDescriptor(name,Str(obj,"version"),name==folder,
+                obj.TryGetValue("dependencies",out deps)?Requests(Obj(deps)):new Dictionary<string,string>(StringComparer.Ordinal));
+        }
         static IEnumerable<string> Sorted(IEnumerable<string> a)=>a.OrderBy(x=>x,StringComparer.Ordinal);
         static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)
             =>a.Count==b.Count&&a.All(x=>b.TryGetValue(x.Key,out var v)&&v==x.Value);
@@ -119,16 +149,48 @@ namespace HPR.PackageLockReview
                     if(l.Source=="embedded"&&conventionalEmbedded!=null)
                     {
                         string state;
-                        if(!conventionalEmbedded.TryGetValue(k,out state)||state=="absent")
+                        conventionalEmbedded.TryGetValue(k,out state);
+                        // A verified identity under another ordinary folder takes
+                        // precedence over a conventional-path absence observation.
+                        if(p.Embedded!=null&&p.Embedded.Unique.TryGetValue(k,out var actual))
+                        {
+                            if(!actual.Conventional)
+                                add(k,"EMBEDDED_ALTERNATE_DIRECTORY","Matching declared identity observed under another ordinary folder.");
+                        }
+                        else if(state==null||state=="absent")
                             add(k,"EMBEDDED_PATH_NOT_OBSERVED","No conventional Packages/name directory observed; other directory names may be valid.");
                         else if(state!="ordinary")
                             add(k,"EMBEDDED_PATH_REVIEW","Conventional path is linked, non-directory or unverified; content not inspected.");
+                        else if(p.Embedded!=null&&!p.Embedded.Ambiguous.Contains(k))
+                            add(k,"EMBEDDED_MANIFEST_NOT_OBSERVED","No unique matching manifest identity was observed at an ordinary conventional path.");
                     }
                 }
                 else if(l.Source!="registry"&&l.Source!="builtin")
                     add(k,"SOURCE_REVIEW","Unrecognized recorded source type.");
                 foreach(var n in Sorted(l.Dependencies.Keys))
                     if(!p.Locked.ContainsKey(n))add(k,"EDGE_NOT_IN_LOCK","Referenced dependency absent from saved lock: "+n);
+            }
+            if(p.Embedded!=null)
+            {
+                if(!p.Embedded.Complete)
+                    add("(project)","EMBEDDED_INVENTORY_REVIEW","Linked, unreadable, malformed or duplicate package entries limit the inventory; no completeness claim.");
+                foreach(var k in Sorted(p.Embedded.Ambiguous))
+                    add(k,"EMBEDDED_IDENTITY_AMBIGUOUS","Multiple ordinary manifests declare this package identity.");
+                foreach(var k in Sorted(p.Embedded.Unique.Keys))
+                {
+                    var item=p.Embedded.Unique[k];
+                    if(!p.Locked.TryGetValue(k,out var locked))
+                        add(k,"EMBEDDED_NOT_IN_LOCK","Ordinary embedded manifest identity absent from saved lock.");
+                    else
+                    {
+                        if(locked.Source!="embedded")
+                            add(k,"EMBEDDED_SOURCE_DIFFERS","Ordinary embedded identity observed but lock records another source.");
+                        if(!Same(item.Dependencies,locked.Dependencies))
+                            add(k,"EMBEDDED_DEPENDENCIES_CHANGED","Declared dependency map differs from saved lock; Unity may recalculate it.");
+                    }
+                    if(p.Requested.TryGetValue(k,out var req)&&req!=item.Version)
+                        add(k,"EMBEDDED_OVERRIDES_REQUEST","Embedded declared version differs from direct request; embedded packages may override it.");
+                }
             }
             return result;
         }
@@ -159,6 +221,25 @@ namespace HPR.PackageLockReview
                 if(x.Depth!=y.Depth)fields.Add("depth");
                 if(!Same(x.Dependencies,y.Dependencies))fields.Add("declared dependency map");
                 if(fields.Count>0)add(k,"LOCK_CHANGED","Changed: "+string.Join(", ",fields)+".");
+            }
+            if(a.Embedded!=null&&b.Embedded!=null)
+            {
+                // Both inventory snapshots are bounded and explicitly incomplete
+                // when linked/unreadable/ambiguous. Never infer absence from that.
+                bool complete=a.Embedded.Complete&&b.Embedded.Complete;
+                if(!complete)
+                    add("(project)","EMBEDDED_COMPARISON_REVIEW","At least one embedded inventory is incomplete; addition/removal claims withheld.");
+                foreach(var k in Sorted(a.Embedded.Unique.Keys.Union(b.Embedded.Unique.Keys)))
+                {
+                    bool ax=a.Embedded.Unique.TryGetValue(k,out var x),by=b.Embedded.Unique.TryGetValue(k,out var y);
+                    if(!ax){if(complete)add(k,"EMBEDDED_MANIFEST_ADDED","New observed ordinary manifest identity.");continue;}
+                    if(!by){if(complete)add(k,"EMBEDDED_MANIFEST_REMOVED","Previously observed ordinary manifest identity no longer observed.");continue;}
+                    var fields=new List<string>();
+                    if(x.Version!=y.Version)fields.Add("declared version");
+                    if(!Same(x.Dependencies,y.Dependencies))fields.Add("declared dependency map");
+                    if(x.Conventional!=y.Conventional)fields.Add("conventional directory relationship");
+                    if(fields.Count>0)add(k,"EMBEDDED_MANIFEST_CHANGED","Changed: "+string.Join(", ",fields)+".");
+                }
             }
             return r;
         }

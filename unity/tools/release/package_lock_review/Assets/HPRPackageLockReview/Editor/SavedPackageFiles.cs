@@ -20,14 +20,14 @@ namespace HPR.PackageLockReview
             var d=new DirectoryInfo(Path.GetFullPath(dir));
             while(d!=null){Ordinary(d.FullName,true);d=d.Parent;}
         }
-        static byte[] Bytes(string path)
+        static byte[] Bytes(string path,int limit=MaxBytes)
         {
             Ordinary(path,false);
             // Reject empty/special/oversized inputs before opening, then check the
             // actual open stream. This is a cooperative saved-file inspection,
             // not a race-proof sandbox against malicious concurrent replacement.
             long expected=new FileInfo(path).Length;
-            if(expected<1||expected>MaxBytes)throw new IOException("Input size outside supported scope.");
+            if(expected<1||expected>limit)throw new IOException("Input size outside supported scope.");
             using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
             {
                 long n=f.Length;if(n!=expected)throw new IOException("Input changed.");
@@ -37,6 +37,51 @@ namespace HPR.PackageLockReview
                 return bytes;
             }
         }
+        // Observe actual package.json identities in bounded immediate ordinary
+        // directories, not assumptions from directory names. Never follow links.
+        // Repeat exact observed bytes/statuses before accepting a saved snapshot.
+        static EmbeddedInventory Embedded(string packages,out string signature)
+        {
+            const int MaxEntries=512,MaxManifestBytes=65536,MaxTotalBytes=8388608;
+            var result=new EmbeddedInventory();
+            var entries=Directory.EnumerateFileSystemEntries(packages).Take(MaxEntries+1)
+                .OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+            if(entries.Length>MaxEntries)throw new IOException("Package inventory exceeds entry bound.");
+            int total=0;
+            var stamps=new StringBuilder();
+            Action<string> add=value=>stamps.Append(value.Length).Append(':').Append(value);
+            foreach(string path in entries)
+            {
+                string name=Path.GetFileName(path);
+                if(name=="manifest.json"||name=="packages-lock.json")continue;
+                add(name);
+                try
+                {
+                    var attrs=File.GetAttributes(path);
+                    if((attrs&FileAttributes.ReparsePoint)!=0){result.Unreadable++;add("linked");continue;}
+                    if((attrs&FileAttributes.Directory)==0){add("non-directory");continue;}
+                    var file=Path.Combine(path,"package.json");
+                    try
+                    {
+                        var bytes=Bytes(file,MaxManifestBytes);
+                        total+=bytes.Length;
+                        if(total>MaxTotalBytes)throw new InventoryLimitException();
+                        using(var hash=System.Security.Cryptography.SHA256.Create())
+                            add(Convert.ToBase64String(hash.ComputeHash(bytes)));
+                        result.Add(LockReview.ParseEmbeddedManifest(new UTF8Encoding(false,true).GetString(bytes),name));
+                    }
+                    catch(FileNotFoundException){add("no manifest");}
+                    catch(DirectoryNotFoundException){add("no manifest");}
+                    catch(FormatException){result.Unreadable++;add("malformed");}
+                    catch(DecoderFallbackException){result.Unreadable++;add("invalid encoding");}
+                }
+                catch(InventoryLimitException){throw new IOException("Package inventory exceeds byte bound.");}
+                catch(IOException){result.Unreadable++;add("unreadable");}
+                catch(UnauthorizedAccessException){result.Unreadable++;add("unreadable");}
+            }
+            signature=stamps.ToString();return result;
+        }
+        sealed class InventoryLimitException:Exception {}
         public static SavedPair Read(string packages,out Dictionary<string,string> inventory)
         {
             DirectoryChain(packages);
@@ -58,7 +103,10 @@ namespace HPR.PackageLockReview
                 catch(IOException){inventory[p.Key]="unknown";}
                 catch(UnauthorizedAccessException){inventory[p.Key]="unknown";}
             }
-            if(!m.SequenceEqual(Bytes(mp))||!l.SequenceEqual(Bytes(lp)))throw new IOException("Input changed during capture.");
+            pair.Embedded=Embedded(packages,out var before);
+            Embedded(packages,out var after);
+            if(before!=after||!m.SequenceEqual(Bytes(mp))||!l.SequenceEqual(Bytes(lp)))
+                throw new IOException("Input changed during capture.");
             return pair;
         }
     }

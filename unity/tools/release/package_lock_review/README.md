@@ -29,3 +29,9 @@ load a baseline and compare, test malformed input, re-scan and clipboard
 summary via actual GUI interaction; verify original files unchanged and
 inspect real original screenshots. No new license activation, publisher
 terms, marketplace upload or commercial rights are authorized here.
+
+December 5 private revision: actual ordinary embedded package.json identities and
+declared dependency maps are compared without following symbolic links. An alternate
+folder name does not imply a missing package. Duplicate, unreadable or linked
+entries mark the inventory incomplete and suppress absence claims in comparison.
+Original source package and native acceptance holds remain preserved.
