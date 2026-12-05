@@ -40,6 +40,23 @@ public static class HprShaderLogNativeQa
         string realLog=Environment.GetEnvironmentVariable("HPR_SHADER_LOG_ACTUAL_NEGATIVE")??"";
         var actual=HprMissingVariantLog.Scan(realLog);
         Check(!actual.incomplete && actual.distinctSignatures==0 && actual.lines>0,"historical native negative log");
+        string positiveRoot=Environment.GetEnvironmentVariable("HPR_SHADER_LOG_ACTUAL_POSITIVE_ROOT")??"";
+        if(!string.IsNullOrEmpty(positiveRoot))
+        {
+            var control=HprMissingVariantLog.Scan(Path.Combine(positiveRoot,"control-player.log"));
+            var missing=HprMissingVariantLog.Scan(Path.Combine(positiveRoot,"missing-player.log"));
+            var witness=HprMissingVariantLog.Compare(control,missing);
+            Check(control.sha256=="d3d3890ccb2f0367550dd3b9c19535b19dee571ae990aa74677cce4f3a2affdb","exact genuine control bytes");
+            Check(missing.sha256=="30c3ef1201f32d286c66d4a6d0251082acccf7fc20a46b23f7f89e88e55188c1","exact genuine positive bytes");
+            Check(!witness.incomplete && control.distinctSignatures==0 && missing.distinctSignatures==1 &&
+                  missing.recognizedOccurrences==3 && witness.newSignatures==1,"genuine Player log pair");
+            var finding=missing.findings.Single();
+            Check(finding.shader=="HPR/QA Controlled Variant" && finding.stage=="all" &&
+                  finding.keywords=="HPR_QA_STRIPPED" && finding.subshader==0 && finding.pass==0 &&
+                  finding.firstLine==30 && finding.lastLine==33,"actual native signature and line identity");
+            HprMissingVariantLog.ExportNew(JsonUtility.ToJson(witness,true),Path.Combine(b,side+"-actual-positive.json"),project);
+            Debug.Log("HPR_SHADER_LOG_GENUINE_PLAYER_WITNESS_PASS "+side);
+        }
         var canceled=HprMissingVariantLog.Scan(Path.Combine(samples,"Current-example.txt"),()=>true);
         Check(canceled.incomplete,"cancel incomplete");
         string output=Path.Combine(b,side+"-comparison.json");

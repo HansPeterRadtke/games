@@ -157,7 +157,7 @@ authorization to restart that old retry worker or a new native acceptance
 receipt. The current native dependency checker release evidence and seller
 holds remain separate.
 
-## Missing Shader Variant Review (private original candidate 0.1.0)
+## Missing Shader Variant Review (private original candidate 0.1.1)
 
 The independent Editor-only tool under shader_variant_log_review reads explicit
 saved Player log snapshots and groups the supported missing-variant message

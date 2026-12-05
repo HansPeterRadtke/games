@@ -75,6 +75,12 @@ namespace HPR.ShaderVariantLogReview
             currentPath = Path.Combine(root, "Current-example.txt");
             Clear(); BeginReview();
         }
+        bool TeachingExampleSelected()
+        {
+            string root = Path.Combine(Application.dataPath, "HPRShaderVariantLogReview/Samples");
+            return string.Equals(currentPath, Path.Combine(root, "Current-example.txt"), StringComparison.Ordinal) ||
+                string.Equals(baselinePath, Path.Combine(root, "Earlier-example.txt"), StringComparison.Ordinal);
+        }
         void OnGUI()
         {
             GUILayout.Space(8);
@@ -98,6 +104,8 @@ namespace HPR.ShaderVariantLogReview
             EditorGUI.EndDisabledGroup();
             if (current == null)
             { EditorGUILayout.HelpBox(notice, busy ? MessageType.Info : MessageType.None); return; }
+            if (TeachingExampleSelected())
+                EditorGUILayout.HelpBox("Teaching example: synthetic diagnostic messages, not an actual Player run.", MessageType.Info);
             bool incomplete = current.incomplete || (comparison != null && comparison.incomplete);
             string headline = incomplete ? "Incomplete review" : current.distinctSignatures == 0 ?
                 "No supported missing messages observed" : current.distinctSignatures + " distinct missing variant signatures";
@@ -131,7 +139,7 @@ namespace HPR.ShaderVariantLogReview
             }
             if (!string.IsNullOrEmpty(exportNotice)) EditorGUILayout.HelpBox(exportNotice, MessageType.None);
             filter = EditorGUILayout.TextField("Filter shader or keywords", filter);
-            showDetails = EditorGUILayout.ToggleLeft("Show exact shader pass, stage and line numbers", showDetails);
+            showDetails = EditorGUILayout.ToggleLeft("Show source line numbers", showDetails);
             scroll = EditorGUILayout.BeginScrollView(scroll);
             if (comparison != null && !comparison.incomplete)
             {
@@ -154,9 +162,10 @@ namespace HPR.ShaderVariantLogReview
             EditorGUILayout.LabelField(x.shader, EditorStyles.wordWrappedLabel);
             GUILayout.Label(change + " — " + count, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(string.IsNullOrEmpty(x.keywords) ? "No keywords" : x.keywords, EditorStyles.wordWrappedLabel);
+            EditorGUILayout.LabelField("Subshader " + x.subshader + " | Pass index " + x.pass + " | Stage: " + x.stage,
+                EditorStyles.wordWrappedLabel);
             if (showDetails)
-                EditorGUILayout.LabelField("Subshader " + x.subshader + " | Pass index " + x.pass + " | " + x.stage +
-                    " | Snapshot lines " + x.firstLine + "–" + x.lastLine, EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Snapshot lines " + x.firstLine + "–" + x.lastLine, EditorStyles.wordWrappedLabel);
             EditorGUILayout.EndVertical();
         }
     }

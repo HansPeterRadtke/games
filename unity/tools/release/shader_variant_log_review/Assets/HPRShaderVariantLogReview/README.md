@@ -1,4 +1,4 @@
-# Missing Shader Variant Review — private original candidate 0.1.0
+# Missing Shader Variant Review — private original candidate 0.1.1
 
 A read-only Editor utility for comparing supported missing shader-variant
 diagnostic messages from saved Unity Player logs. It groups repeated messages
@@ -9,9 +9,10 @@ both logs, or not observed again. Absence from a later log is not proof of a fix
 
 Open Tools > HPR > Missing Shader Variant Review. Choose a completed saved
 current Player log, optionally choose an earlier log from a comparable test,
-and select Review saved logs. Use the text filter and exact pass/stage details
-to locate repeated diagnostics. The two included teaching files are original
-synthetic messages, not captured engine errors.
+and select Review saved logs. Use the text filter and always-visible subshader, pass and stage to locate
+repeated diagnostics; expand source line numbers when needed. The two included
+teaching files are original synthetic messages, not captured engine errors.
+The example warning stays visible in the completed review.
 
 Unity's strict shader variant matching (Player Settings) can log a missing
 variant and its requested keywords in a built Player. Turn that setting on

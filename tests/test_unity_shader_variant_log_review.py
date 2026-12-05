@@ -60,3 +60,12 @@ def test_native_fixture_stays_outside_vendor_package():
     assert runner.index('author-export')<runner.index('buyer-import')<runner.index('buyer-qa')
     assert 'verified-buyer.json' in runner and 'actual-negative-before.sha256' in runner
     assert 'test ! -e "$base"' in runner
+
+def test_gui_keeps_example_warning_and_distinguishing_stage_visible():
+    window=(VENDOR/'Editor/HprMissingVariantWindow.cs').read_text()
+    assert 'TeachingExampleSelected()' in window
+    assert 'Teaching example: synthetic diagnostic messages, not an actual Player run.' in window
+    assert window.index('if (TeachingExampleSelected())') > window.index('EditorGUI.EndDisabledGroup();\n            if (current == null)')
+    row=window.split('void DrawRow(',1)[1]
+    assert row.index('" | Stage: " + x.stage') < row.index('if (showDetails)')
+    assert 'Show source line numbers' in window
