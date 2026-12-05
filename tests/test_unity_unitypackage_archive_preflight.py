@@ -184,3 +184,17 @@ def test_example_onboarding_buttons_only_read_existing_original_archives():
     for forbidden in ('AssetDatabase.ImportPackage','ExportPackage(', 'File.WriteAllBytes',
                       'File.Copy(', 'File.Delete(', 'WWW(', 'UnityWebRequest'):
         assert forbidden not in method
+
+
+def test_new_native_dependency_acceptance_is_separate_from_vendor_export():
+    qa=(PACKAGE/'qa/HprArchiveDependencyNativeQa.cs').read_text()
+    runner=(PACKAGE/'qa/run_native_acceptance.sh').read_text()
+    for term in ('ExportPackageOptions.Default','TryGetGUIDAndLocalFileIdentifier',
+                 'SerializationMode.ForceText','HprArchiveSerializedDependencies.Analyze',
+                 'HprArchiveSavedReferenceImpact.Analyze','holder.target==null',
+                 'CheckResolvedTarget','HPR_ARCHIVE_DEP_NATIVE_BUYER_RESTORED_PASS'):
+        assert term in qa
+    assert not list((PACKAGE/'Assets').rglob('HprArchiveDependencyFixture.cs'))
+    assert runner.index('author-real-export') < runner.index('author-dependency-prepare') < runner.index('author-dependency-preview')
+    assert runner.index('buyer-real-import') < runner.index('buyer-dependency-omitted-import') < runner.index('buyer-dependency-omitted-audit') < runner.index('buyer-dependency-complete-import') < runner.index('buyer-dependency-restored-audit')
+    assert 'real_native_dependency_fixture_and_buyer_resolution' in runner

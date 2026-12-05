@@ -79,3 +79,18 @@ The private offline CLI supports --dependencies PROPOSED PROJECT_ROOT NEW_REPORT
 [BASELINE]. Reports are create-only outside the supplied project root. Native GUI,
 buyer import and marketing acceptance remain separate; no new listing is implied.
 Current source has thirteen vendor asset paths and five editor scripts.
+
+
+The future licensed native acceptance recipe stages the producer-only
+HprArchiveDependencyFixture and HprArchiveDependencyNativeQa after vendor
+export. It makes genuine complete and deliberately omitted-dependency Unity
+archives, checks the saved reference and both reviews after an author process
+restart, imports the incomplete archive in the independent buyer, then imports
+the complete one and verifies the actual target resolves. The fixture and
+its source never enter the vendor package. This recipe requires broker
+admission and a valid Unity license. API compilation is not native execution.
+Unity 6.6 marks the classic local ExportPackage API obsolete; the two private
+fixture export calls deliberately retain the common installed 2022/6.6 API
+with a narrowly scoped warning suppression. This does not select an
+organization, sign a package, or grant publisher authority. Actual local
+export compatibility still requires the licensed native test.
