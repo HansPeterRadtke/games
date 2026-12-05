@@ -66,3 +66,16 @@ root, one new out-of-project report and explicit Assets-relative selections.
 Exit zero only means no affected candidates in checked text; one means
 affected candidates; two means incomplete/refused. Use --help. The CLI
 and its build/QA files remain producer-only, not the Editor buyer payload.
+
+
+## Private 0.3.0 source increment: serialized archive dependency review
+
+Opt-in inspection of bounded saved text payloads inside the incoming archive;
+distinguishes included, conventional built-in, external and optional baseline-only
+GUID candidates. It is not a complete dependency graph or a native import result.
+The core also rejects inconsistent explicit file/ancestor and implicit case-folded
+folder hierarchies. Existing sample bytes and asset GUIDs remain unchanged.
+The private offline CLI supports --dependencies PROPOSED PROJECT_ROOT NEW_REPORT
+[BASELINE]. Reports are create-only outside the supplied project root. Native GUI,
+buyer import and marketing acceptance remain separate; no new listing is implied.
+Current source has thirteen vendor asset paths and five editor scripts.

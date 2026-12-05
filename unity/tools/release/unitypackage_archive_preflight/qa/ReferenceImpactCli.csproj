@@ -11,5 +11,6 @@
   <Compile Include="../Assets/HPRArchivePreflight/Editor/HprUnitypackageArchiveReader.cs"/>
   <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveCoexistence.cs"/>
   <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveSavedReferenceImpact.cs"/>
+  <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveSerializedDependencies.cs"/>
  </ItemGroup>
 </Project>

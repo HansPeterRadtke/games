@@ -33,6 +33,8 @@ namespace HPR.ArchivePreflight
         public string reason;
         public int pathsChecked;
         public HprArchivedAsset[] assets;
+        public bool serializedScanRequested;
+        public HprArchivePayloadCoverage[] serializedPayloads = new HprArchivePayloadCoverage[0];
     }
 
     [Serializable]
@@ -88,6 +90,7 @@ namespace HPR.ArchivePreflight
             public string assetHash;
             public string metaHash;
             public long assetBytes;
+            public HprArchivePayloadCoverage serializedPayload;
         }
 
         // Stream every decompressed byte, including trailing TAR blocks, so
@@ -141,12 +144,13 @@ namespace HPR.ArchivePreflight
             public override void Write(byte[] buffer, int offset, int count) { throw new NotSupportedException(); }
         }
 
-        public static HprArchiveInspection Inspect(string filePath, Func<bool> cancel = null)
+        public static HprArchiveInspection Inspect(string filePath, Func<bool> cancel = null, bool inspectSerializedReferences = false)
         {
             var report = new HprArchiveInspection
             {
                 archiveFilename = string.IsNullOrEmpty(filePath) ? "" : Path.GetFileName(filePath),
-                status = "INCOMPLETE", reason = "Not yet scanned", assets = new HprArchivedAsset[0]
+                status = "INCOMPLETE", reason = "Not yet scanned", assets = new HprArchivedAsset[0],
+                serializedScanRequested = inspectSerializedReferences
             };
             try
             {
@@ -166,6 +170,7 @@ namespace HPR.ArchivePreflight
                 long scanned = 0;
                 int headers = 0;
                 int zeroBlocks = 0;
+                int captured = 0, candidateCount = 0;
                 using (var file = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var zip = new GZipStream(file, CompressionMode.Decompress))
                 using (var input = new IntegrityReadStream(zip, cancel))
@@ -246,8 +251,18 @@ namespace HPR.ArchivePreflight
                         {
                             if (group.assetSeen) throw new InvalidDataException("Duplicate source asset payload.");
                             string hash;
-                            ReadPayload(input, length, false, out hash);
+                            bool capture = inspectSerializedReferences && length <= HprArchiveSerializedDependencies.MaxCaptureBytes &&
+                                length <= HprArchiveSerializedDependencies.MaxTotalCaptureBytes - captured &&
+                                (group.path == null || HprArchiveSerializedDependencies.Supports(group.path));
+                            byte[] raw = ReadPayload(input, length, capture, out hash);
                             group.assetHash = hash; group.assetBytes = length; group.assetSeen = true;
+                            if (inspectSerializedReferences)
+                            {
+                                if (capture) captured += (int)length;
+                                group.serializedPayload = HprArchiveSerializedDependencies.Read(raw,
+                                    HprArchiveSerializedDependencies.MaxCandidates - candidateCount);
+                                candidateCount += group.serializedPayload.candidates.Length;
+                            }
                         }
                         else
                         {
@@ -288,6 +303,7 @@ namespace HPR.ArchivePreflight
                 // Reject internal archives containing case-only duplicate paths.
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var assets = new List<HprArchivedAsset>();
+                var payloads = new List<HprArchivePayloadCoverage>();
                 foreach (var group in groups.OrderBy(x => x.Value.path ?? "", StringComparer.Ordinal))
                 {
                     var g = group.Value;
@@ -297,9 +313,20 @@ namespace HPR.ArchivePreflight
                     assets.Add(new HprArchivedAsset { assetPath = g.path, guid = group.Key,
                         isFolder = g.folder, sourceHash = g.assetHash ?? "", sourceBytes = g.assetBytes,
                         importerHash = g.metaHash });
+                    if (inspectSerializedReferences && !g.folder && HprArchiveSerializedDependencies.Supports(g.path))
+                    {
+                        var evidence = g.serializedPayload;
+                        evidence.assetPath = g.path;
+                        evidence.assetGuid = group.Key;
+                        evidence.sourceHash = g.assetHash;
+                        payloads.Add(evidence);
+                    }
                 }
+                if (!ValidPathHierarchy(assets))
+                    throw new InvalidDataException("Archive contains conflicting file/ancestor or case-folded folder paths.");
                 if (assets.Count == 0) throw new InvalidDataException("Empty archive; nothing to verify.");
                 report.assets = assets.ToArray(); report.pathsChecked = assets.Count;
+                report.serializedPayloads = payloads.ToArray();
                 report.status = "READABLE_STRICT_ARCHIVE";
                 report.reason = "All supported Unity archive members have unique valid paths and matching GUID metadata.";
             }
@@ -310,8 +337,37 @@ namespace HPR.ArchivePreflight
                 report.status = "INCOMPLETE";
                 report.reason = e.GetType().Name + ": " + e.Message;
                 report.assets = new HprArchivedAsset[0]; report.pathsChecked = 0;
+                report.serializedPayloads = new HprArchivePayloadCoverage[0];
             }
             return report;
+        }
+
+        // A file cannot also be a parent directory. Implicit folders must
+        // have a single case spelling, including when a folder entry is omitted.
+        internal static bool ValidPathHierarchy(IEnumerable<HprArchivedAsset> assets)
+        {
+            var nodes = new Dictionary<string,HprArchivedAsset>(StringComparer.OrdinalIgnoreCase);
+            var folders = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var a in assets)
+            {
+                if (nodes.ContainsKey(a.assetPath)) return false;
+                nodes.Add(a.assetPath, a);
+            }
+            foreach (var a in nodes.Values)
+            {
+                string p = a.isFolder ? a.assetPath : a.assetPath.Substring(0, a.assetPath.LastIndexOf('/'));
+                while (p.Length > 6)
+                {
+                    HprArchivedAsset explicitNode;
+                    if (nodes.TryGetValue(p, out explicitNode) &&
+                        (!explicitNode.isFolder || explicitNode.assetPath != p)) return false;
+                    string spelling;
+                    if (folders.TryGetValue(p, out spelling) && spelling != p) return false;
+                    folders[p] = p;
+                    p = p.Substring(0, p.LastIndexOf('/'));
+                }
+            }
+            return true;
         }
 
         private static bool SafeAssetPath(string path)

@@ -136,3 +136,30 @@ no third-party implementation. Unity 2022.3 and Unity 6000.6 native
 compilation, real-archive comparisons, and independent clean-import acceptance
 are required before any retail claim. This is a technical candidate, not an
 approved public Asset Store release.
+
+
+## Private source update: dependencies inside an archive
+
+Choose a proposed archive and click **Review dependencies INSIDE proposed package**.
+Optionally enable the existing archive as a baseline. No project import or asset
+editing takes place. The report separates GUIDs present in the proposed archive,
+two conventional built-in GUID patterns, and GUIDs not in the proposed archive
+(including those found only in the optional baseline). External candidates are
+not proof of missing installed assets: a legitimate dependency might be provided
+by a Unity package, engine resource or existing project.
+
+The bounded reader inspects canonical object-reference maps in supported saved
+Unity text payloads (scenes, prefabs, serialized assets, materials and selected
+animation formats). It reports the source path, saved line, target GUID and
+local fileID. Per-payload and total capture limits, unsupported text/binary
+payloads, unclassified GUID fields and finding limits produce an explicit
+INCOMPLETE result. Other asset formats and importer metadata dependencies are
+excluded. Included and built-in candidates do not prove actual target object
+or local fileID resolution. This is not a full dependency solver or proof of a
+safe installation. Use a disposable buyer project for actual validation.
+
+Coexistence also flags file-versus-directory and inconsistent folder-case hierarchies
+between archives, even without identical leaf paths.
+
+This feature and the strict archive hierarchy correction are private source
+revision 0.3.0; fresh Editor installation and visual acceptance are pending.

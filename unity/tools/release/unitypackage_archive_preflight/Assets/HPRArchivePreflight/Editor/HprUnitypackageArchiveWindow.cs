@@ -15,6 +15,8 @@ namespace HPR.ArchivePreflight
         private string notice = "Choose existing and proposed .unitypackage files. Nothing is imported.";
         private HprArchiveUpgradePreview preview;
         private HprSavedReferenceImpactReport referenceImpact;
+        private HprArchiveDependencyReport dependencyReview;
+        private bool useDependencyBaseline;
         private HprArchiveCoexistencePreview coexistencePreview;
         private HprArchiveInspection previous;
         private HprArchiveInspection updated;
@@ -56,7 +58,7 @@ namespace HPR.ArchivePreflight
             if (GUILayout.Button("Choose existing package", GUILayout.Width(215), GUILayout.Height(31)))
             {
                 string selected = EditorUtility.OpenFilePanel("Existing Unitypackage", "", "unitypackage");
-                if (!string.IsNullOrEmpty(selected)) { previousPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; }
+                if (!string.IsNullOrEmpty(selected)) { previousPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null; }
             }
             EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(previousPath) ? "No existing archive selected" :
                 previousPath, GUILayout.Height(38));
@@ -65,11 +67,17 @@ namespace HPR.ArchivePreflight
             if (GUILayout.Button("Choose updated package", GUILayout.Width(215), GUILayout.Height(31)))
             {
                 string selected = EditorUtility.OpenFilePanel("Proposed Unitypackage", "", "unitypackage");
-                if (!string.IsNullOrEmpty(selected)) { updatedPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; }
+                if (!string.IsNullOrEmpty(selected)) { updatedPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null; }
             }
             EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(updatedPath) ? "No updated archive selected" :
                 updatedPath, GUILayout.Height(38));
             EditorGUILayout.EndHorizontal();
+            useDependencyBaseline = EditorGUILayout.ToggleLeft("Use existing archive as a dependency baseline (not installed state)", useDependencyBaseline);
+            EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(updatedPath) ||
+                (useDependencyBaseline && string.IsNullOrEmpty(previousPath)));
+            if (GUILayout.Button("Review dependencies INSIDE proposed package", GUILayout.Height(36)))
+                BeginDependencyScan();
+            EditorGUI.EndDisabledGroup();
             EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(previousPath) || string.IsNullOrEmpty(updatedPath));
             if (GUILayout.Button("Review an UPGRADE (old replaced by new)", GUILayout.Height(36)))
                 BeginScan(false);
@@ -83,8 +91,10 @@ namespace HPR.ArchivePreflight
             EditorGUI.EndDisabledGroup();
             if (scanning) EditorGUILayout.HelpBox("Inspecting package archives. Cancel via the Unity progress panel.", MessageType.Warning);
             EditorGUILayout.HelpBox(notice, (preview != null && preview.incomplete) ||
-                (coexistencePreview != null && coexistencePreview.incomplete) ?
+                (coexistencePreview != null && coexistencePreview.incomplete) ||
+                (dependencyReview != null && dependencyReview.incomplete) ?
                 MessageType.Error : MessageType.None);
+            if (dependencyReview != null) { DrawDependencies(); return; }
             if (coexistencePreview != null) { DrawCoexistence(); return; }
             if (preview == null) return;
             GUILayout.Label("UPGRADE VERDICT — " + preview.status, EditorStyles.boldLabel);
@@ -124,6 +134,79 @@ namespace HPR.ArchivePreflight
             }
             EditorGUILayout.HelpBox(preview.limitation, MessageType.Warning);
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawDependencies()
+        {
+            GUILayout.Label("ARCHIVE DEPENDENCY REVIEW — " + dependencyReview.status, EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(dependencyReview.reason, dependencyReview.incomplete ? MessageType.Warning : MessageType.Info);
+            GUILayout.Label("Supported payloads fully scanned: " + dependencyReview.scannedPayloads +
+                " / " + dependencyReview.supportedPayloads + " | Other payloads excluded: " + dependencyReview.unsupportedPayloads);
+            GUILayout.Label("Included GUID candidates: " + dependencyReview.includedCandidates +
+                " | Built-in candidates: " + dependencyReview.builtinCandidates +
+                " | External: " + dependencyReview.externalCandidates +
+                " | Only in baseline: " + dependencyReview.baselineOnlyCandidates);
+            EditorGUILayout.HelpBox(dependencyReview.limitation, MessageType.Warning);
+            EditorGUI.BeginDisabledGroup(scanning);
+            if (GUILayout.Button("Export dependency review to a NEW JSON file"))
+            {
+                string destination = EditorUtility.SaveFilePanel("Save dependency review", "",
+                    "unitypackage-dependency-review.json", "json");
+                if (!string.IsNullOrEmpty(destination))
+                {
+                    try
+                    {
+                        HprArchiveSavedReferenceImpact.ExportNew(JsonUtility.ToJson(dependencyReview, true),
+                            destination, Directory.GetParent(Application.dataPath).FullName);
+                        notice = "New dependency report saved.";
+                    }
+                    catch (Exception e) { notice = "Report was not written: " + e.Message; }
+                }
+            }
+            EditorGUI.EndDisabledGroup();
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            foreach (var row in dependencyReview.findings.Take(80))
+            {
+                GUILayout.Label(row.kind, EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(row.sourcePath + " : line " + row.line, EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Target GUID: " + row.targetGuid + " | local fileID: " + row.fileID, EditorStyles.wordWrappedLabel);
+                if (!string.IsNullOrEmpty(row.baselinePath))
+                    EditorGUILayout.LabelField("Baseline path: " + row.baselinePath, EditorStyles.wordWrappedLabel);
+            }
+            foreach (var row in dependencyReview.coverage.Take(128))
+                EditorGUILayout.LabelField(row.status + " — " + row.assetPath +
+                    " | Candidates: " + row.candidates.Length + " | Unclassified: " + row.unclassifiedMentions,
+                    EditorStyles.wordWrappedLabel);
+            if (dependencyReview.findings.Length > 80 || dependencyReview.coverage.Length > 128)
+                EditorGUILayout.HelpBox("Display is bounded; export the retained rows for the full review.", MessageType.Info);
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void BeginDependencyScan()
+        {
+            if (scanning) return;
+            scanning = true;
+            preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
+            notice = "Checking saved text references inside the proposed package. Nothing is imported.";
+            string newFile = updatedPath, oldFile = previousPath;
+            bool baseline = useDependencyBaseline;
+            EditorApplication.delayCall += () =>
+            {
+                try
+                {
+                    if (this == null) return;
+                    Func<bool> cancel = () => EditorUtility.DisplayCancelableProgressBar(
+                        "HPR Archive Dependency Review", "Inspecting bounded archive payloads", 0.5f);
+                    previous = baseline ? HprUnitypackageArchiveReader.Inspect(oldFile, cancel) : null;
+                    updated = previous != null && previous.status != "READABLE_STRICT_ARCHIVE" ? null :
+                        HprUnitypackageArchiveReader.Inspect(newFile, cancel, true);
+                    dependencyReview = HprArchiveSerializedDependencies.Analyze(updated, previous);
+                    notice = dependencyReview.incomplete ? "Dependency review incomplete; inspect retained coverage." :
+                        "Saved dependency candidates reviewed. Verify actual import and target resolution separately.";
+                }
+                catch (Exception e) { dependencyReview = null; notice = "Review stopped: " + e.Message; }
+                finally { EditorUtility.ClearProgressBar(); scanning = false; if (this != null) Repaint(); }
+            };
         }
 
         private void DrawReferenceImpact()
@@ -193,6 +276,7 @@ namespace HPR.ArchivePreflight
             GUILayout.Label("Shared identity with different source/settings: " +
                 coexistencePreview.overwriteRisks + " | Exactly shared assets: " +
                 coexistencePreview.identicalSharedAssets);
+            GUILayout.Label("File/directory or folder-case hierarchy risks: " + coexistencePreview.hierarchyCollisions);
             if (coexistencePreview.incomplete)
                 EditorGUILayout.HelpBox("INCOMPLETE — do not infer that simultaneous installation is safe.",
                     MessageType.Error);
@@ -234,7 +318,7 @@ namespace HPR.ArchivePreflight
             string competing = Path.Combine(projectRoot, root, "HprExample-changed_guid.unitypackage");
             if (!File.Exists(source) || !File.Exists(competing))
             {
-                preview = null; coexistencePreview = null; referenceImpact = null;
+                preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
                 notice = "Original examples missing. Re-import the complete package or select two archives.";
                 return;
             }
@@ -253,7 +337,7 @@ namespace HPR.ArchivePreflight
                     "HprExample-additions_only.unitypackage");
             if (!File.Exists(source) || !File.Exists(proposed))
             {
-                preview = null; coexistencePreview = null; referenceImpact = null;
+                preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
                 notice = "The original example archives are missing. Re-import the complete " +
                     "package or choose two existing local .unitypackage files yourself.";
                 return;
@@ -276,12 +360,12 @@ namespace HPR.ArchivePreflight
             }
             catch (Exception e)
             {
-                preview = null; coexistencePreview = null; referenceImpact = null;
+                preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
                 notice = "Cannot capture the explicit saved-file selection: " + e.Message;
                 return;
             }
             scanning = true;
-            preview = null; coexistencePreview = null; referenceImpact = null;
+            preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
             notice = checkIndependentPackageCoexistence ?
                 "Checking two independent packages for collisions without importing." :
                 "Scanning old and new archives. The progress panel supports cancellation.";
@@ -326,7 +410,7 @@ namespace HPR.ArchivePreflight
                         }
                     }
                 }
-                catch (Exception e) { preview = null; coexistencePreview = null; referenceImpact = null;
+                catch (Exception e) { preview = null; coexistencePreview = null; referenceImpact = null; dependencyReview = null;
                     notice = "Scan stopped: " + e.Message; }
                 finally { EditorUtility.ClearProgressBar(); scanning = false; if (this != null) Repaint(); }
             };

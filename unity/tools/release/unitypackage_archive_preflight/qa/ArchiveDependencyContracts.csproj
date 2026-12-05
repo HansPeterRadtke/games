@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems><ImplicitUsings>disable</ImplicitUsings>
+  <Nullable>disable</Nullable><DefineConstants>HPR_ARCHIVE_HEADLESS</DefineConstants>
+  <TreatWarningsAsErrors>true</TreatWarningsAsErrors><UseSharedCompilation>false</UseSharedCompilation>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="ArchiveDependencyContracts.cs"/>
+  <Compile Include="../Assets/HPRArchivePreflight/Editor/HprUnitypackageArchiveReader.cs"/>
+  <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveCoexistence.cs"/>
+  <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveSavedReferenceImpact.cs"/>
+  <Compile Include="../Assets/HPRArchivePreflight/Editor/HprArchiveSerializedDependencies.cs"/>
+ </ItemGroup>
+</Project>

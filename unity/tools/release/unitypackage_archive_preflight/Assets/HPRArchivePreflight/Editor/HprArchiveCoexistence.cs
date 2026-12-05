@@ -23,6 +23,7 @@ namespace HPR.ArchivePreflight
         public int guidCollisions;
         public int pathCollisions;
         public int caseOnlyPathCollisions;
+        public int hierarchyCollisions;
         public int overwriteRisks;
         public int identicalSharedAssets;
         public HprArchiveDifference[] findings;
@@ -62,7 +63,22 @@ namespace HPR.ArchivePreflight
                     (item.isFolder && (!string.IsNullOrEmpty(item.sourceHash) || item.sourceBytes != 0)) ||
                     (!item.isFolder && (item.sourceHash == null || !HashRegex.IsMatch(item.sourceHash))) ||
                     !byGuid.Add(item.guid) || !byPath.Add(item.assetPath)) return false;
-            return true;
+            return HprUnitypackageArchiveReader.ValidPathHierarchy(report.assets);
+        }
+
+        private static Dictionary<string,string> FolderPaths(HprArchivedAsset[] assets)
+        {
+            var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var a in assets)
+            {
+                string p = a.isFolder ? a.assetPath : a.assetPath.Substring(0, a.assetPath.LastIndexOf('/'));
+                while (p.Length > 6)
+                {
+                    result[p] = p; // Valid() already checked one spelling per folder.
+                    p = p.Substring(0, p.LastIndexOf('/'));
+                }
+            }
+            return result;
         }
 
         public static HprArchiveCoexistencePreview Compare(
@@ -139,10 +155,43 @@ namespace HPR.ArchivePreflight
                     }
                 }
             }
+            // Exact leaf matches alone miss a file in one archive that must
+            // become a parent directory in the other, or implicit folder case
+            // disagreements. Do not equate the latter with proven import loss.
+            var foldersA = FolderPaths(first.assets);
+            var foldersB = FolderPaths(second.assets);
+            Action<string,string,string,string> hierarchy = (code, a, b, advice) =>
+            {
+                result.hierarchyCollisions++;
+                if (findings.Count < maxFindings)
+                    findings.Add(new HprArchiveDifference { kind = code, before = a, after = b, guidance = advice });
+                else result.incomplete = true;
+            };
+            foreach (var a in first.assets.Where(x => !x.isFolder).OrderBy(x => x.assetPath, StringComparer.Ordinal))
+            {
+                string folder;
+                if (foldersB.TryGetValue(a.assetPath, out folder))
+                    hierarchy("FILE_DIRECTORY_HIERARCHY_COLLISION", a.assetPath, folder,
+                        "First archive uses this location as a file; second needs a directory. Inspect before import.");
+            }
+            foreach (var b in second.assets.Where(x => !x.isFolder).OrderBy(x => x.assetPath, StringComparer.Ordinal))
+            {
+                string folder;
+                if (foldersA.TryGetValue(b.assetPath, out folder))
+                    hierarchy("FILE_DIRECTORY_HIERARCHY_COLLISION", folder, b.assetPath,
+                        "First archive needs a directory; second uses this location as a file. Inspect before import.");
+            }
+            foreach (var a in foldersA.Values.OrderBy(x => x, StringComparer.Ordinal))
+            {
+                string b;
+                if (foldersB.TryGetValue(a, out b) && a != b)
+                    hierarchy("CASE_FOLDED_FOLDER_SPELLING_CONFLICT", a, b,
+                        "These archives require folder paths differing only in letter case. Portability and import behavior require review.");
+            }
             result.findings = findings.ToArray();
             result.status = result.incomplete ? "INCOMPLETE" :
                 (result.guidCollisions > 0 || result.pathCollisions > 0 ||
-                 result.caseOnlyPathCollisions > 0 || result.overwriteRisks > 0) ?
+                 result.caseOnlyPathCollisions > 0 || result.hierarchyCollisions > 0 || result.overwriteRisks > 0) ?
                 "REVIEW_INDEPENDENT_PACKAGE_COLLISIONS" : "NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES";
             return result;
         }
