@@ -140,16 +140,46 @@ unity/tools/common/zip_tracked_repo.sh /data/src/github/games /tmp/games_tracked
 
 You can also pass a tracked subfolder instead of the repo root.
 
-## 8. Temp-project workflow for Unity lock issues
-If the main project gets stuck in a bad batch/lock state, the fallback workflow is:
+## 8. Fresh isolated FPS source-copy workflow
+
+Never delete a live or stale Unity lock or seed another project's Library
+as a fallback. Resolve actual editor ownership first. Prepare a NEW
+private path (parent already exists), with exclusive source/destination
+access and broker admission for substantial copies:
 
 ```bash
-cd /data/src/github/games
+export TEMP_PROJECT=/data/tmp/unique-owned-fps-candidate
 unity/tools/fps_demo/sync_temp_project.sh
-unity/tools/fps_demo/temp_apply_and_build.sh
+python3 -B unity/tools/fps_demo/prepare_isolated_project.py verify --destination "$TEMP_PROJECT"
 ```
 
-This exists because Unity can occasionally leave stale lock state even when no live editor is present.
+The source defaults to the current repository checkout; use explicit
+MAIN_PROJECT and PACKAGE_ROOT only for verified saved source. A bounded
+fresh copy contains Assets/Data, Assets/Scenes, their metadata, exact saved
+Packages and ProjectSettings, and ordinary independent copies of sixteen
+first-party packages. Set TEMP_ASSET_DIRS explicitly to a comma-separated
+list of selected local art pack names when private use is authorized; the
+default selects none. Unclassified entries, unsupported external local
+package requests, links outside the known first-party identities, existing
+destination paths and active/stale UnityLockfile are refused. No Library,
+Temp, Logs, UserSettings or Build are copied. Source metadata gaps are
+reported and preserved; the receipt verifies exact saved bytes, not a
+successful Unity import or full asset completeness. The default source
+byte budget is 128 MiB; choose a different bounded budget only after
+actual disk/admission checks. Incomplete copies remain private for safe
+ownership review, not automatic deletion or reuse.
+
+After legitimate editor licensing, separate resource admission and
+review of the exact fresh-copy receipt, native work may be invoked with:
+
+```bash
+unity/tools/fps_demo/temp_apply_and_build.sh --run-native
+```
+
+This runs only in the isolated project and never promotes files to the
+original. Review actual native changes and build output separately. The
+older reset/resync, cache seeding and copy-back behavior is intentionally
+not supported; no existing temporary project is erased or reused.
 
 ## 9. Local Asset Store workflow
 Tooling lives in:
