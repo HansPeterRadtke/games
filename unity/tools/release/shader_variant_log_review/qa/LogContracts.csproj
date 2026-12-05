@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+  <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  <DefineConstants>HPR_LOG_CONTRACT_TEST</DefineConstants>
+  <TreatWarningsAsErrors>true</TreatWarningsAsErrors><UseSharedCompilation>false</UseSharedCompilation>
+ </PropertyGroup>
+ <ItemGroup><Compile Include="LogContracts.cs"/><Compile Include="../Assets/HPRShaderVariantLogReview/Editor/HprMissingVariantLog.cs"/></ItemGroup>
+</Project>

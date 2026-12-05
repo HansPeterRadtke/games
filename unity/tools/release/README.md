@@ -156,3 +156,18 @@ special or changing files. This is a private validation correction, not an
 authorization to restart that old retry worker or a new native acceptance
 receipt. The current native dependency checker release evidence and seller
 holds remain separate.
+
+## Missing Shader Variant Review (private original candidate 0.1.0)
+
+The independent Editor-only tool under shader_variant_log_review reads explicit
+saved Player log snapshots and groups the supported missing-variant message
+format by shader, subshader, pass index, stage and keyword set. It compares
+observed signatures across snapshots without interpreting pass index as a
+ShaderLab PassType or claiming that absent errors prove a fix. It makes no
+shader or project changes. Its original teaching fixtures are synthetic;
+actual native Player logs are separate private QA evidence. The QA folder
+contains standalone .NET parser contracts, installed API compilation,
+a native classic-package export and independent buyer verification runner.
+The vendor README explains supported coverage and limitations. Retail status
+requires actual native, visual, rights and single-seller review, not merely
+source existence. Do not copy private logs or QA code into the buyer package.

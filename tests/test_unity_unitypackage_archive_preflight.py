@@ -173,7 +173,7 @@ def test_actual_buyer_documentation_explains_statuses_and_limits():
 
 def test_example_onboarding_buttons_only_read_existing_original_archives():
     window=(VENDOR/'Editor/HprUnitypackageArchiveWindow.cs').read_text()
-    assert 'Try included' not in window  # The actual labels say Try example.
+    assert 'Try included original examples' in window  # Collapsible group; individual example button labels remain stable.
     for term in ('Try example: additions only', 'Try example: replaced GUID',
                  'private void TryIncludedExample(bool deliberateGuidChange)',
                  'HprExample-baseline.unitypackage',
@@ -198,3 +198,16 @@ def test_new_native_dependency_acceptance_is_separate_from_vendor_export():
     assert runner.index('author-real-export') < runner.index('author-dependency-prepare') < runner.index('author-dependency-preview')
     assert runner.index('buyer-real-import') < runner.index('buyer-dependency-omitted-import') < runner.index('buyer-dependency-omitted-audit') < runner.index('buyer-dependency-complete-import') < runner.index('buyer-dependency-restored-audit')
     assert 'real_native_dependency_fixture_and_buyer_resolution' in runner
+
+
+def test_current_dependency_ui_preserves_result_scope_and_details():
+    window=(VENDOR/'Editor/HprUnitypackageArchiveWindow.cs').read_text()
+    assert 'References outside the proposed archive' in window
+    assert 'Target appears only in the baseline archive' in window
+    assert 'Technical identifiers and status' in window and 'Per-file scan coverage' in window
+    assert 'showInputs = false;' in window
+    assert 'useDependencyBaseline = baseline;' in window
+    changed=window.split('if (baseline != useDependencyBaseline)',1)[1].split('EditorGUI.BeginDisabledGroup',1)[0]
+    assert 'ClearResult();' in changed
+    assert 'Path.GetFileName(path)' in window
+    assert 'd.limitation' in window

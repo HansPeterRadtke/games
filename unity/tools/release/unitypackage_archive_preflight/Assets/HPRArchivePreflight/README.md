@@ -5,7 +5,7 @@ Unity `.unitypackage` archives **before** importing an update, and can
 independently check whether two unrelated packages have colliding asset
 identities if both would be installed in the same project. Use
 **Tools > HPR > Unitypackage Upgrade Preflight**, choose the previous and
-proposed archive files, then click **Compare without importing**. The result
+proposed archive files, then click **Review an UPGRADE (old replaced by new)**. The result
 shows assets added, removed, moved or assigned different GUIDs, and separately
 shows importer metadata and source byte changes where identity stayed stable.
 Detailed warnings can be exported as a **new** JSON file, never overwriting
@@ -94,7 +94,7 @@ sellable products or evidence that any arbitrary upgrade is safe.
 First choose the **existing** archive currently represented in your game or
 release history; then choose the **proposed updated** archive. The order
 matters: removals and additions are counted relative to the older package.
-Click **Compare without importing**. The overview separates historical
+Click **Review an UPGRADE (old replaced by new)**. The overview separates historical
 asset identities from additions, removals, GUID replacements, path moves,
 full source-file changes and changes to the source `.meta` importer settings.
 The detailed scroll area explains each affected path. Export a JSON report
@@ -162,4 +162,17 @@ Coexistence also flags file-versus-directory and inconsistent folder-case hierar
 between archives, even without identical leaf paths.
 
 This feature and the strict archive hierarchy correction are private source
-revision 0.3.0; fresh Editor installation and visual acceptance are pending.
+revision 0.3.0. Both supported installed versions passed private native author/export
+and independent buyer installation, including genuine omitted/restored references.
+The exact 0.3.0 graphical review showed correct results but overly dense controls.
+
+## Private source revision 0.3.1 — clearer result presentation
+
+The package-selection panel collapses when a scan finishes, giving the result
+and affected asset names priority. Expand it to choose another input or try the
+included examples. The panel displays archive filenames with full paths in
+tooltips. External-reference candidates and baseline-only counts are visible
+first; expand technical identifiers and per-file coverage when needed. Changing
+the archive or the baseline option invalidates the displayed result. No scanner
+logic, original sample archives or GUID identities changed. The new visual
+revision requires its own native acceptance; old archives are not overwritten.

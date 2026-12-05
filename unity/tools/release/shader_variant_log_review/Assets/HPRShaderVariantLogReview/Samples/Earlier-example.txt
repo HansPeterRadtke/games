@@ -1,0 +1,4 @@
+Original teaching example — deliberately synthetic, not a captured Unity Player log.
+Shader HPR/Teaching Lit, subshader 0, pass 1, stage vertex: variant HPR_FOG HPR_LIGHT not found.
+Shader HPR/Teaching Lit, subshader 0, pass 1, stage vertex: variant HPR_LIGHT HPR_FOG not found.
+Shader HPR/Teaching Outline, subshader 0, pass 0, stage fragment: variant <no keywords> not found
