@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,11 +14,13 @@ namespace HPR.ArchivePreflight
         private string updatedPath = "";
         private string notice = "Choose existing and proposed .unitypackage files. Nothing is imported.";
         private HprArchiveUpgradePreview preview;
+        private HprSavedReferenceImpactReport referenceImpact;
         private HprArchiveCoexistencePreview coexistencePreview;
         private HprArchiveInspection previous;
         private HprArchiveInspection updated;
         private Vector2 scroll;
         private bool scanning;
+        private bool showReferenceImpact = true;
 
         [MenuItem("Tools/HPR/Unitypackage Upgrade Preflight")]
         public static void Open()
@@ -53,7 +56,7 @@ namespace HPR.ArchivePreflight
             if (GUILayout.Button("Choose existing package", GUILayout.Width(215), GUILayout.Height(31)))
             {
                 string selected = EditorUtility.OpenFilePanel("Existing Unitypackage", "", "unitypackage");
-                if (!string.IsNullOrEmpty(selected)) { previousPath = selected; preview = null; coexistencePreview = null; }
+                if (!string.IsNullOrEmpty(selected)) { previousPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; }
             }
             EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(previousPath) ? "No existing archive selected" :
                 previousPath, GUILayout.Height(38));
@@ -62,7 +65,7 @@ namespace HPR.ArchivePreflight
             if (GUILayout.Button("Choose updated package", GUILayout.Width(215), GUILayout.Height(31)))
             {
                 string selected = EditorUtility.OpenFilePanel("Proposed Unitypackage", "", "unitypackage");
-                if (!string.IsNullOrEmpty(selected)) { updatedPath = selected; preview = null; coexistencePreview = null; }
+                if (!string.IsNullOrEmpty(selected)) { updatedPath = selected; preview = null; coexistencePreview = null; referenceImpact = null; }
             }
             EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(updatedPath) ? "No updated archive selected" :
                 updatedPath, GUILayout.Height(38));
@@ -70,6 +73,10 @@ namespace HPR.ArchivePreflight
             EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(previousPath) || string.IsNullOrEmpty(updatedPath));
             if (GUILayout.Button("Review an UPGRADE (old replaced by new)", GUILayout.Height(36)))
                 BeginScan(false);
+            if (GUILayout.Button("Review UPGRADE + selected saved project files", GUILayout.Height(36)))
+                BeginScan(false, true);
+            EditorGUILayout.HelpBox("For reference impact, select saved scenes, prefabs or other supported text assets in the Project window. " +
+                "Only those files are read, no folders expanded. Unsaved changes and binary assets are not covered.", MessageType.Info);
             if (GUILayout.Button("Check COEXISTENCE (both packages together)", GUILayout.Height(36)))
                 BeginScan(true);
             EditorGUI.EndDisabledGroup();
@@ -106,6 +113,7 @@ namespace HPR.ArchivePreflight
                 EditorGUILayout.HelpBox("Existing archive invalid: " + previous.reason, MessageType.Error);
             if (updated != null && updated.status == "INCOMPLETE")
                 EditorGUILayout.HelpBox("Proposed archive invalid: " + updated.reason, MessageType.Error);
+            if (referenceImpact != null) DrawReferenceImpact();
             foreach (var finding in preview.findings ?? new HprArchiveDifference[0])
             {
                 GUILayout.Label(finding.kind, EditorStyles.boldLabel);
@@ -116,6 +124,61 @@ namespace HPR.ArchivePreflight
             }
             EditorGUILayout.HelpBox(preview.limitation, MessageType.Warning);
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawReferenceImpact()
+        {
+            GUILayout.Space(10);
+            showReferenceImpact = EditorGUILayout.Foldout(showReferenceImpact,
+                "SAVED REFERENCE IMPACT — " + referenceImpact.status, true);
+            if (!showReferenceImpact) return;
+            EditorGUILayout.HelpBox(referenceImpact.reason, referenceImpact.incomplete ? MessageType.Warning : MessageType.Info);
+            GUILayout.Label("Selected / scanned: " + referenceImpact.selectedFiles + " / " + referenceImpact.scannedFiles +
+                " | Affected: " + referenceImpact.affectedCandidates + " | Unclassified mentions: " +
+                referenceImpact.unclassifiedMentions);
+            EditorGUILayout.HelpBox(referenceImpact.limitation, MessageType.Warning);
+            if (GUILayout.Button("Export saved reference review to a NEW JSON file"))
+            {
+                string destination = EditorUtility.SaveFilePanel("Save selected reference review", "",
+                    "unitypackage-reference-impact.json", "json");
+                if (!string.IsNullOrEmpty(destination))
+                {
+                    try
+                    {
+                        HprArchiveSavedReferenceImpact.ExportNew(JsonUtility.ToJson(referenceImpact, true),
+                            destination, Directory.GetParent(Application.dataPath).FullName);
+                        notice = "New selected-reference report saved.";
+                    }
+                    catch (Exception e) { notice = "Report was not written: " + e.Message; }
+                }
+            }
+            foreach (var row in referenceImpact.files.Take(128))
+            {
+                EditorGUILayout.LabelField(row.status + " — " + row.assetPath +
+                    " | Candidates: " + row.oldGuidCandidates + " | Affected: " + row.affectedCandidates,
+                    EditorStyles.wordWrappedLabel);
+                if (!string.IsNullOrEmpty(row.detail))
+                    EditorGUILayout.LabelField(row.detail, EditorStyles.wordWrappedLabel);
+            }
+            foreach (var row in referenceImpact.findings.Take(80))
+            {
+                GUILayout.Label(row.kind, EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(row.assetPath + " : line " + row.line +
+                    (string.IsNullOrEmpty(row.fileID) ? "" : " | local fileID " + row.fileID),
+                    EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Old: " + row.oldArchivePath + " | Proposed GUID location: " +
+                    (string.IsNullOrEmpty(row.updatedArchivePath) ? "(not present / unclassified)" : row.updatedArchivePath),
+                    EditorStyles.wordWrappedLabel);
+                if (row.pathChanged || row.sourceChanged || row.importerChanged || row.assetKindChanged)
+                    EditorGUILayout.LabelField("Changed: path " + row.pathChanged + ", source " + row.sourceChanged +
+                        ", importer " + row.importerChanged + ", asset kind " + row.assetKindChanged,
+                        EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(row.guidance, EditorStyles.wordWrappedLabel);
+                GUILayout.Space(4);
+            }
+            if (referenceImpact.findings.Length > 80)
+                EditorGUILayout.HelpBox("First 80 findings displayed; the new JSON report includes all retained findings.", MessageType.Info);
+            GUILayout.Space(10);
         }
 
         private void DrawCoexistence()
@@ -171,7 +234,7 @@ namespace HPR.ArchivePreflight
             string competing = Path.Combine(projectRoot, root, "HprExample-changed_guid.unitypackage");
             if (!File.Exists(source) || !File.Exists(competing))
             {
-                preview = null; coexistencePreview = null;
+                preview = null; coexistencePreview = null; referenceImpact = null;
                 notice = "Original examples missing. Re-import the complete package or select two archives.";
                 return;
             }
@@ -190,7 +253,7 @@ namespace HPR.ArchivePreflight
                     "HprExample-additions_only.unitypackage");
             if (!File.Exists(source) || !File.Exists(proposed))
             {
-                preview = null; coexistencePreview = null;
+                preview = null; coexistencePreview = null; referenceImpact = null;
                 notice = "The original example archives are missing. Re-import the complete " +
                     "package or choose two existing local .unitypackage files yourself.";
                 return;
@@ -200,17 +263,33 @@ namespace HPR.ArchivePreflight
             BeginScan(false);
         }
 
-        private void BeginScan(bool checkIndependentPackageCoexistence)
+        private void BeginScan(bool checkIndependentPackageCoexistence, bool scanSelectedReferences = false)
         {
             if (scanning) return;
+            string[] selectedFiles;
+            string projectRoot;
+            try
+            {
+                selectedFiles = scanSelectedReferences ?
+                    Selection.assetGUIDs.Take(129).Select(g => AssetDatabase.GUIDToAssetPath(g)).ToArray() : null;
+                projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            }
+            catch (Exception e)
+            {
+                preview = null; coexistencePreview = null; referenceImpact = null;
+                notice = "Cannot capture the explicit saved-file selection: " + e.Message;
+                return;
+            }
             scanning = true;
-            preview = null; coexistencePreview = null;
+            preview = null; coexistencePreview = null; referenceImpact = null;
             notice = checkIndependentPackageCoexistence ?
                 "Checking two independent packages for collisions without importing." :
                 "Scanning old and new archives. The progress panel supports cancellation.";
             Repaint();
             string oldFile = previousPath;
             string newFile = updatedPath;
+            // Capture the explicit Project selection before the delayed scan. Do not
+            // open scenes or select/load assets to manufacture evidence.
             EditorApplication.delayCall += () =>
             {
                 try
@@ -235,9 +314,19 @@ namespace HPR.ArchivePreflight
                         preview = HprUnitypackageArchiveReader.Compare(previous, updated);
                         notice = preview.incomplete ? "Cannot approve: incomplete/malformed archive or canceled scan." :
                             "Upgrade preview finished. Test actual customer project references.";
+                        if (scanSelectedReferences && !preview.incomplete)
+                        {
+                            Func<bool> cancelImpact = () => EditorUtility.DisplayCancelableProgressBar(
+                                "HPR Upgrade Preflight", "Reading selected saved project files", 0.9f);
+                            referenceImpact = HprArchiveSavedReferenceImpact.Analyze(previous, updated,
+                                projectRoot, selectedFiles, cancelImpact);
+                            notice = referenceImpact.incomplete ?
+                                "Saved reference review incomplete; inspect the coverage and candidate rows." :
+                                "Selected saved reference review complete within its text-only limits.";
+                        }
                     }
                 }
-                catch (Exception e) { preview = null; coexistencePreview = null;
+                catch (Exception e) { preview = null; coexistencePreview = null; referenceImpact = null;
                     notice = "Scan stopped: " + e.Message; }
                 finally { EditorUtility.ClearProgressBar(); scanning = false; if (this != null) Repaint(); }
             };

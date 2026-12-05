@@ -87,7 +87,7 @@ def test_bundled_original_example_metadata_unique_and_buyer_qa_required():
         match=re.search(r'(?m)^guid: ([0-9a-f]{32})',p.read_text())
         assert match
         guids.append(match.group(1))
-    assert len(guids)==len(set(guids))==11
+    assert len(guids)==len(set(guids))==12
     examples=sum(p.stat().st_size for p in SAMPLES.glob('*.unitypackage'))
     functional=sum(p.stat().st_size for p in (VENDOR/'Editor').glob('*.cs'))
     assert examples < functional // 5  # transparent samples cannot obscure majority of code

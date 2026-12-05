@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || HPR_ARCHIVE_HEADLESS
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,9 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+#if UNITY_EDITOR
 using UnityEngine;
+#endif
 
 namespace HPR.ArchivePreflight
 {
@@ -152,8 +154,14 @@ namespace HPR.ArchivePreflight
                     !filePath.EndsWith(".unitypackage", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Choose an existing absolute .unitypackage file.");
                 var info = new FileInfo(filePath);
-                if (!info.Exists || info.Length < 100 || info.Length > MaxCompressedBytes)
+                if (!info.Exists || (info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0 ||
+                    info.Length < 100 || info.Length > MaxCompressedBytes)
                     throw new InvalidDataException("Missing, empty, or excessive compressed archive size.");
+                long originalLength = info.Length;
+                DateTime originalStamp = info.LastWriteTimeUtc;
+                for (var dir = info.Directory; dir != null; dir = dir.Parent)
+                    if (!dir.Exists || (dir.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+                        throw new InvalidDataException("Archive path contains a missing or linked directory.");
                 var groups = new Dictionary<string, EntryGroup>(StringComparer.Ordinal);
                 long scanned = 0;
                 int headers = 0;
@@ -271,6 +279,10 @@ namespace HPR.ArchivePreflight
                         BitConverter.ToUInt32(trailer, 4) != input.SizeModulo32)
                         throw new InvalidDataException("Truncated or corrupted GZIP CRC32/size trailer.");
                 }
+                info.Refresh();
+                if (!info.Exists || info.Length != originalLength || info.LastWriteTimeUtc != originalStamp ||
+                    (info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0)
+                    throw new InvalidDataException("Archive changed during inspection.");
                 // Unity AssetDatabase path lookups are case-insensitive even
                 // when the underlying Linux filesystem is case-sensitive.
                 // Reject internal archives containing case-only duplicate paths.
@@ -403,16 +415,12 @@ namespace HPR.ArchivePreflight
                     "shader dependencies, external registry packages, purchaser entitlements or imported asset behavior. " +
                     "Always test in a populated disposable buyer project."
             };
-            if (previous == null || updated == null ||
-                previous.status != "READABLE_STRICT_ARCHIVE" || updated.status != "READABLE_STRICT_ARCHIVE" ||
-                previous.assets == null || updated.assets == null ||
-                previous.assets.Length == 0 || updated.assets.Length == 0 ||
-                previous.assets.Length != previous.pathsChecked || updated.assets.Length != updated.pathsChecked)
+            if (!HprArchiveCoexistence.Valid(previous) || !HprArchiveCoexistence.Valid(updated))
                 return result;
             result.legacyAssets = previous.pathsChecked; result.updatedAssets = updated.pathsChecked;
-            var oldByPath = previous.assets.ToDictionary(x => x.assetPath, x => x, StringComparer.Ordinal);
+            var oldByPath = previous.assets.ToDictionary(x => x.assetPath, x => x, StringComparer.OrdinalIgnoreCase);
             var oldByGuid = previous.assets.ToDictionary(x => x.guid, x => x, StringComparer.Ordinal);
-            var newByPath = updated.assets.ToDictionary(x => x.assetPath, x => x, StringComparer.Ordinal);
+            var newByPath = updated.assets.ToDictionary(x => x.assetPath, x => x, StringComparer.OrdinalIgnoreCase);
             var newByGuid = updated.assets.ToDictionary(x => x.guid, x => x, StringComparer.Ordinal);
             var findings = new List<HprArchiveDifference>();
             Action<string,string,string,string> add = (type, before, after, advice) =>
@@ -424,38 +432,51 @@ namespace HPR.ArchivePreflight
             result.incomplete = false;
             foreach (var old in previous.assets.OrderBy(x => x.assetPath,StringComparer.Ordinal))
             {
-                HprArchivedAsset atPath;
-                if (newByPath.TryGetValue(old.assetPath, out atPath))
+                HprArchivedAsset atPath, retained;
+                newByPath.TryGetValue(old.assetPath, out atPath);
+                newByGuid.TryGetValue(old.guid, out retained);
+                if (atPath != null && atPath.guid != old.guid)
                 {
-                    if (old.guid != atPath.guid)
-                    {
-                        result.replacedGuids++;
-                        add("GUID_REPLACED_AT_PATH", old.assetPath+" | "+old.guid,
-                            atPath.assetPath+" | "+atPath.guid,
-                            "Likely breaks customer serialized references; prove a supported migration before release.");
-                    }
-                    else
-                    {
-                        if (old.isFolder != atPath.isFolder)
-                        { result.replacedGuids++; add("ASSET_FOLDER_TYPE_CHANGED",old.assetPath,atPath.assetPath,
-                            "An asset/folder type change may break Unity references and importer behavior."); }
-                        if (old.sourceHash != atPath.sourceHash)
-                        { result.sourceChanges++; add("SOURCE_BYTES_CHANGED",old.assetPath,atPath.assetPath,
-                            "Identity is stable; independently test API and runtime compatibility in real buyer projects."); }
-                        if (old.importerHash != atPath.importerHash)
-                        { result.importerChanges++; add("IMPORT_SETTINGS_CHANGED",old.assetPath,atPath.assetPath,
-                            "Importer settings changed; inspect serialized subasset IDs and import results."); }
-                    }
+                    result.replacedGuids++;
+                    add("GUID_REPLACED_AT_PATH", old.assetPath+" | "+old.guid,
+                        atPath.assetPath+" | "+atPath.guid,
+                        retained == null ?
+                        "Old GUID is absent from the proposed archive; verify an actual buyer migration." :
+                        "Old GUID is retained at another path; this path now belongs to a different GUID.");
                 }
-                else
+                if (retained == null)
                 {
-                    HprArchivedAsset moved;
-                    if (newByGuid.TryGetValue(old.guid, out moved))
-                    { result.movedPaths++; add("PATH_MOVED_SAME_GUID",old.assetPath,moved.assetPath,
-                        "Unity GUID references may survive; test path-based loading and scripted asset lookups."); }
-                    else
-                    { result.removedPaths++; add("REMOVED_ASSET",old.assetPath+" | "+old.guid,"",
-                        "Can break serialized references in existing customer projects."); }
+                    if (atPath == null)
+                    {
+                        result.removedPaths++;
+                        add("REMOVED_ASSET",old.assetPath+" | "+old.guid,"",
+                            "Old asset is not included in the proposed archive. Actual import deletion is not established.");
+                    }
+                    continue;
+                }
+                if (old.assetPath != retained.assetPath)
+                {
+                    result.movedPaths++;
+                    add("PATH_MOVED_SAME_GUID",old.assetPath,retained.assetPath,
+                        "Unity GUID references may survive; test path-based loading and scripted asset lookups.");
+                }
+                if (old.isFolder != retained.isFolder)
+                {
+                    result.replacedGuids++;
+                    add("ASSET_FOLDER_TYPE_CHANGED",old.assetPath,retained.assetPath,
+                        "An asset/folder type change may break Unity references and importer behavior.");
+                }
+                if (old.sourceHash != retained.sourceHash || old.sourceBytes != retained.sourceBytes)
+                {
+                    result.sourceChanges++;
+                    add("SOURCE_BYTES_CHANGED",old.assetPath,retained.assetPath,
+                        "Identity is retained; independently test API and runtime compatibility in real buyer projects.");
+                }
+                if (old.importerHash != retained.importerHash)
+                {
+                    result.importerChanges++;
+                    add("IMPORT_SETTINGS_CHANGED",old.assetPath,retained.assetPath,
+                        "Importer settings changed; inspect serialized subasset IDs and import results.");
                 }
             }
             foreach (var newer in updated.assets.OrderBy(x => x.assetPath,StringComparer.Ordinal))
@@ -471,6 +492,7 @@ namespace HPR.ArchivePreflight
             return result;
         }
 
+#if UNITY_EDITOR
         public static void ExportNew(HprArchiveUpgradePreview report, string fullPath)
         {
             if (report == null || string.IsNullOrWhiteSpace(fullPath) || !Path.IsPathRooted(fullPath))
@@ -479,6 +501,7 @@ namespace HPR.ArchivePreflight
             using (var writer = new StreamWriter(file, new UTF8Encoding(false)))
                 writer.Write(JsonUtility.ToJson(report,true));
         }
+#endif
     }
 }
 #endif

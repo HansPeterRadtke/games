@@ -18,6 +18,7 @@ ALLOWED={
  'Assets/HPRArchivePreflight/Editor/HprUnitypackageArchiveReader.cs',
  'Assets/HPRArchivePreflight/Editor/HprUnitypackageArchiveWindow.cs',
  'Assets/HPRArchivePreflight/Editor/HprArchiveCoexistence.cs',
+ 'Assets/HPRArchivePreflight/Editor/HprArchiveSavedReferenceImpact.cs',
  'Assets/HPRArchivePreflight/README.md',
  'Assets/HPRArchivePreflight/LICENSE.md',
  'Assets/HPRArchivePreflight/Samples',
@@ -57,7 +58,7 @@ def _synthetic_package(path:Path,tamper=False,extra=False):
 def test_distinct_first_party_sources_and_metadata():
     ids=[]
     for relative in ['', 'Editor','Editor/HprUnitypackageArchiveReader.cs',
-                     'Editor/HprUnitypackageArchiveWindow.cs','Editor/HprArchiveCoexistence.cs','README.md','LICENSE.md',
+                     'Editor/HprUnitypackageArchiveWindow.cs','Editor/HprArchiveCoexistence.cs','Editor/HprArchiveSavedReferenceImpact.cs','README.md','LICENSE.md',
                      'Samples','Samples/HprExample-baseline.unitypackage',
                      'Samples/HprExample-additions_only.unitypackage',
                      'Samples/HprExample-changed_guid.unitypackage']:
@@ -67,7 +68,7 @@ def test_distinct_first_party_sources_and_metadata():
         guid=re.search(r'(?m)^guid:\s*([a-f0-9]{32})',meta.read_text())
         assert guid
         ids.append(guid.group(1))
-    assert len(ids)==len(set(ids))==11
+    assert len(ids)==len(set(ids))==12
     assert not list(VENDOR.rglob('*.dll'))
     assert set(ALLOWED)==_verifier().ALLOWED
     coexist=(VENDOR/'Editor/HprArchiveCoexistence.cs').read_text()
@@ -123,7 +124,7 @@ def test_read_only_parser_covers_tar_checksum_footer_sha_crc_unsafe_inputs():
 def test_strict_verifier_rejects_wrong_source_or_added_package_paths(tmp_path):
     verify=_verifier().verify
     good=tmp_path/'good.unitypackage';_synthetic_package(good)
-    assert verify(good)['verified_vendor_paths']==11
+    assert verify(good)['verified_vendor_paths']==12
     tamper=tmp_path/'tamper.unitypackage';_synthetic_package(tamper,tamper=True)
     try:verify(tamper)
     except ValueError as e:assert 'source bytes' in str(e)

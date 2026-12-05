@@ -1,11 +1,13 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || HPR_ARCHIVE_HEADLESS
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+#if UNITY_EDITOR
 using UnityEngine;
+#endif
 
 namespace HPR.ArchivePreflight
 {
@@ -36,10 +38,11 @@ namespace HPR.ArchivePreflight
     {
         private static readonly Regex GuidRegex = new Regex("^[0-9a-f]{32}$", RegexOptions.CultureInvariant);
         private const int MaxAssets = 7500;
+        private static readonly Regex HashRegex = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
 
         // Inspect() enforces these rules, but enforce them again here because
         // other Editor tools can call public Compare with serialized objects.
-        private static bool Valid(HprArchiveInspection report)
+        internal static bool Valid(HprArchiveInspection report)
         {
             if (report == null || report.status != "READABLE_STRICT_ARCHIVE" ||
                 report.assets == null || report.pathsChecked != report.assets.Length ||
@@ -48,15 +51,16 @@ namespace HPR.ArchivePreflight
             var byPath = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in report.assets)
                 if (item == null || string.IsNullOrEmpty(item.assetPath) ||
-                    !item.assetPath.StartsWith("Assets/",StringComparison.Ordinal) ||
+                    item.assetPath.Length > 512 || !item.assetPath.StartsWith("Assets/",StringComparison.Ordinal) ||
                     item.assetPath.Split('/').Any(segment => segment == "." || segment == ".." ||
                         segment.Length == 0) ||
                     item.assetPath.Contains("\\") || item.assetPath.Contains("//") ||
                     item.assetPath.Any(char.IsControl) ||
                     string.IsNullOrEmpty(item.guid) || !GuidRegex.IsMatch(item.guid) ||
-                    string.IsNullOrEmpty(item.importerHash) || item.importerHash.Length != 64 ||
-                    (item.isFolder && !string.IsNullOrEmpty(item.sourceHash)) ||
-                    (!item.isFolder && (item.sourceHash == null || item.sourceHash.Length != 64)) ||
+                    string.IsNullOrEmpty(item.importerHash) || !HashRegex.IsMatch(item.importerHash) ||
+                    item.sourceBytes < 0 ||
+                    (item.isFolder && (!string.IsNullOrEmpty(item.sourceHash) || item.sourceBytes != 0)) ||
+                    (!item.isFolder && (item.sourceHash == null || !HashRegex.IsMatch(item.sourceHash))) ||
                     !byGuid.Add(item.guid) || !byPath.Add(item.assetPath)) return false;
             return true;
         }
@@ -143,6 +147,7 @@ namespace HPR.ArchivePreflight
             return result;
         }
 
+#if UNITY_EDITOR
         public static void ExportNew(HprArchiveCoexistencePreview report, string fullPath)
         {
             if (report == null || string.IsNullOrWhiteSpace(fullPath) || !Path.IsPathRooted(fullPath))
@@ -151,6 +156,7 @@ namespace HPR.ArchivePreflight
             using (var writer = new StreamWriter(file, new UTF8Encoding(false)))
                 writer.Write(JsonUtility.ToJson(report, true));
         }
+#endif
     }
 }
 #endif

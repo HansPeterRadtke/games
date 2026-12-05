@@ -12,6 +12,33 @@ Detailed warnings can be exported as a **new** JSON file, never overwriting
 an existing receipt. No archive is imported, uncompressed to disk, rewritten,
 uploaded or otherwise modified. No project settings are changed.
 
+## Private unreleased source revision 0.2.0 — selected saved reference impact
+
+After choosing the two archives, select particular saved scenes, prefabs or
+supported serialized text assets in the Unity Project window. Click
+**Review UPGRADE + selected saved project files**. The tool reads the selected
+files without opening, importing or modifying them. It identifies canonical
+one-line saved Unity GUID/fileID candidate maps that refer to the old archive
+and shows the referencing file, saved line, local fileID, old archive path,
+proposed GUID location and independent path/source/importer change flags.
+An old GUID omitted from a proposed archive may still exist after classic
+archive import; this is a migration review, not a deletion prediction. A
+retained GUID does not prove that the local fileID or actual object survives.
+
+The selected-file coverage rows identify files not scanned and unclassified
+old GUID mentions (including unsupported multiline or quoted forms). No
+folders are expanded. The scope is deliberately limited to saved text and
+canonical single-line candidates, not a full YAML parser, runtime reference
+graph or native importer. Binary files, unsaved edits, unsupported forms,
+dynamic loads and subasset compatibility remain unverified. An incomplete
+selection never produces a clean compatibility verdict. A new out-of-project
+JSON report preserves the inspected archive-inventory fingerprints and exact
+saved-file hashes. It includes local asset paths: review before sharing.
+
+This is the unreleased source revision; the older real Unity-exported buyer
+archives and acceptance receipts are unchanged. Fresh actual native import,
+GUI screenshots and marketplace rights are still required.
+
 ## Two different workflows — do not confuse version upgrades with coexistence
 
 **Review an UPGRADE** means the second archive is a replacement version of the

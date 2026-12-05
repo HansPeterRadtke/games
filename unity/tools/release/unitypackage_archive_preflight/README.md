@@ -35,3 +35,34 @@ product content. Here the nested files serve directly as small, transparent
 example input for an archive-comparison tool, but **official retailer review
 is still required** and no legal or sales clearance is implied. Do not ship
 a nested-archive approach if the official reviewer rejects it.
+
+
+## December 5 — private source revision 0.2.0: selected saved reference impact
+
+A selected-file extension shows actual saved text candidates referring to
+old archive asset identities, not just a list of changed archive assets.
+The read-only core detects omitted GUIDs, reused old paths, retained GUIDs
+with moves/content/importer changes, local signed 64-bit IDs, and explicit
+unsupported mentions. The upgrade comparator now keeps simultaneous move
+and byte/importer differences and handles case-insensitive occupancy. The
+existing independent-package semantics remain separate.
+
+The new Editor source and its GUID are additive; existing vendor GUIDs and
+the three genuine sample archives are retained. The current source verifier
+expects twelve asset paths and four C# sources, not the historical eleven
+paths/three sources. Historical native archives must be compared to their
+historical source and receipts, never silently relabeled as this revision.
+The private .NET source contracts exercise the real archive reader and
+saved-text parser with preserved native Unity 2022/6 buyer references and
+original archives, plus synthetic negative inputs. Compilation against the
+installed Editor API reference assemblies is source compatibility only.
+Native licensing, GUI workflow, real independent buyer import, screenshots
+and retail acceptance remain separate. No new standalone listing authorized.
+
+The private headless ReferenceImpactCli project compiles the identical
+engine-independent scanner into an offline .NET 8 command-line tool. It
+requires two existing absolute archive paths, an absolute saved-project
+root, one new out-of-project report and explicit Assets-relative selections.
+Exit zero only means no affected candidates in checked text; one means
+affected candidates; two means incomplete/refused. Use --help. The CLI
+and its build/QA files remain producer-only, not the Editor buyer payload.
