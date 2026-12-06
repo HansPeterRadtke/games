@@ -1,0 +1,27 @@
+{
+  "name": "HPR.Abilities.Demo.NewInput",
+  "rootNamespace": "HPR",
+  "references": [
+    "HPR.Abilities.Demo",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ENABLE_INPUT_SYSTEM",
+    "!ENABLE_LEGACY_INPUT_MANAGER",
+    "HPR_ABILITIES_HAS_INPUT_SYSTEM"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.inputsystem",
+      "expression": "1.0.0",
+      "define": "HPR_ABILITIES_HAS_INPUT_SYSTEM"
+    }
+  ],
+  "noEngineReferences": false
+}

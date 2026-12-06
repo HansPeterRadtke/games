@@ -58,19 +58,55 @@ namespace HPR
             }
         }
 
+        // The optional new-input assembly registers its backend at subsystem
+        // initialization, including play sessions with domain reload disabled.
+        // Legacy and Both deliberately use the existing legacy key path.
+        private static System.Func<KeyCode, bool> newInputEdge;
+
+        public static void RegisterNewInputBackend(System.Func<KeyCode, bool> keyDown)
+        {
+            newInputEdge = keyDown;
+        }
+
+        private static bool WasPressed(KeyCode key)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(key);
+#elif ENABLE_INPUT_SYSTEM
+            return newInputEdge != null && newInputEdge(key);
+#else
+            return false;
+#endif
+        }
+
+        private static string KeyboardHint
+        {
+            get
+            {
+#if ENABLE_LEGACY_INPUT_MANAGER
+                return "1 Repair Pulse\n2 Shock Pulse\nR Reset";
+#elif ENABLE_INPUT_SYSTEM
+                return newInputEdge != null ? "1 Repair Pulse\n2 Shock Pulse\nR Reset" :
+                    "Keyboard demo needs an installed supported Input System package. The ability runtime remains available.";
+#else
+                return "No active supported keyboard backend. The ability runtime remains available.";
+#endif
+            }
+        }
+
         private void Update()
         {
             AbilityDemoStats actorStats = ActorStats;
             AbilityDemoStats targetStats = TargetStats;
-            if (Input.GetKeyDown(KeyCode.Alpha1))
+            if (WasPressed(KeyCode.Alpha1))
             {
                 runner?.TryActivateBySlot(0);
             }
-            if (Input.GetKeyDown(KeyCode.Alpha2))
+            if (WasPressed(KeyCode.Alpha2))
             {
                 runner?.TryActivateBySlot(1);
             }
-            if (Input.GetKeyDown(KeyCode.R))
+            if (WasPressed(KeyCode.R))
             {
                 actorStats?.ResetVitals();
                 targetStats?.ResetVitals();
@@ -82,7 +118,7 @@ namespace HPR
                 string abilities = string.Join("\n", entries.Select((entry, index) => $"{index + 1}. {entry.DisplayName} | Cost {entry.Cost:0} | {(entry.CooldownRemaining > 0f ? $"CD {entry.CooldownRemaining:0.0}s" : "READY")}"));
                 readout.text = $"Actor HP {actorStats.Health:0}/{actorStats.MaxHealth:0} | Stamina {actorStats.Stamina:0}/{actorStats.MaxStamina:0}\n" +
                                $"Dummy HP {targetStats.Health:0}/{targetStats.MaxHealth:0}\n\n" +
-                               abilities + "\n\n1 Repair Pulse\n2 Shock Pulse\nR Reset";
+                               abilities + "\n\n" + KeyboardHint;
             }
         }
     }

@@ -182,3 +182,14 @@ It does not certify complete sample independence, missing GUIDs or subasset
 identity and never rewrites references. Its scope was motivated by the actual
 Abilities sample import/edit/reopen defect; private native fixture evidence and
 seller approval are separate. No new standalone commercial SKU is authorized.
+
+## Avatar Mask Path Review (private original candidate 0.1.0)
+
+The distinct editor-only tool under avatar_mask_path_review compares saved
+mask transform paths with the actual visible hierarchy of one explicit
+rig root. It distinguishes missing active/inactive rows, duplicate mask
+paths and ambiguous hierarchy paths. Optional saved clip coverage counts
+exact Transform float-curve paths, including unlisted/unresolved paths,
+without inferring runtime masking, hidden optimized bones or humanoid
+semantics. No automatic changes. Exact native validation and commercial
+authority are separate; no standalone SKU approval.

@@ -80,6 +80,18 @@ provider. A `null` provider does not silently clear the protective lock.
 - Builder: `HPR.AbilitiesDemoSceneBuilder.BuildDemoScene`
 - Batch validator: `HPR.AbilitiesPackageValidator.ValidateInBatch`
 
+### Demo keyboard compatibility
+
+The demo uses legacy keyboard edges when the old Input Manager is active
+(including Both). A separate demo-only assembly provides the three keyboard
+controls in New-only projects with the optional official Input System
+package installed. The gameplay runtime and required package dependencies
+are unchanged. No project input setting is switched automatically, and
+legacy-only projects do not need the optional package. When no supported
+keyboard backend is available the readout explains that limitation. This is
+a desktop keyboard demo, not a general input abstraction or device-support
+guarantee. The native compatibility evidence is separate from retail approval.
+
 ## Validation
 - Unity batch mode:
   - `Unity -batchmode -projectPath <your-project> -executeMethod HPR.AbilitiesPackageValidator.ValidateInBatch -quit`
