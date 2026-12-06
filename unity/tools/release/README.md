@@ -204,3 +204,14 @@ Automatic navigation and CanvasGroup context are not inferred. No runtime
 navigation, project settings or saved links are modified; no uGUI package
 is installed by the tool. Separate exact native/visual/commercial evidence
 is required before release.
+
+## LOD Group Assignment Review (private original candidate 0.1.0)
+
+The independent Editor-only module under lod_group_assignment_review
+compares current native LODGroup renderer slots and exact object identities
+in one explicitly selected scene or prefab hierarchy. It separates shared
+registration, intentional possible reuse, unassigned near-group renderers,
+external references and current threshold/quality settings. No meshes,
+visibility, settings or LOD groups are modified. A complete matching snapshot
+can be exported only to a new ordinary outside-project file. This is not a
+runtime rendering or functional 3D model proof or approved separate SKU.
