@@ -193,3 +193,14 @@ exact Transform float-curve paths, including unlisted/unresolved paths,
 without inferring runtime masking, hidden optimized bones or humanoid
 semantics. No automatic changes. Exact native validation and commercial
 authority are separate; no standalone SKU approval.
+
+## UI Navigation Review (private original candidate 0.1.0)
+
+The editor-only tool under ui_navigation_review reads the current saved
+uGUI Selectable directional references in an explicit selected hierarchy.
+It identifies locally unavailable and outside targets, self and unresolved
+links, and optional entry reachability in the explicit structural graph.
+Automatic navigation and CanvasGroup context are not inferred. No runtime
+navigation, project settings or saved links are modified; no uGUI package
+is installed by the tool. Separate exact native/visual/commercial evidence
+is required before release.
