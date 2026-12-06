@@ -171,3 +171,14 @@ a native classic-package export and independent buyer verification runner.
 The vendor README explains supported coverage and limitations. Retail status
 requires actual native, visual, rights and single-seller review, not merely
 source existence. Do not copy private logs or QA code into the buyer package.
+
+## Sample Copy Reference Review (private original candidate 0.1.0)
+
+The distinct editor-only tool under sample_copy_reference_review reviews a
+selected imported sample against one installed package. It finds resolved
+direct edges to package originals with same-filename and same-main-type local
+candidates, distinguishes ambiguity, and excludes normal code references.
+It does not certify complete sample independence, missing GUIDs or subasset
+identity and never rewrites references. Its scope was motivated by the actual
+Abilities sample import/edit/reopen defect; private native fixture evidence and
+seller approval are separate. No new standalone commercial SKU is authorized.
