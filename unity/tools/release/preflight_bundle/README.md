@@ -48,3 +48,14 @@ qa/verify_unified_native_lineage.py compares the one-root stage with original tw
 ## Private one-root buyer-documentation correction — source only
 
 The original one-root source stage now has an independently verified second, documentation-corrected option. Source-only qa/prepare_single_root_buyer_docs.py takes an exact approved original stage and creates a separate private revision under the same single HPRProjectPreflightSuite root. It changes only three buyer README paragraphs to name the actual nested root instead of old four-root paths and adds an original START_HERE.md + new unique Unity GUID. All twenty original Unity GUID/.meta files and all four Editor C# source bytes remain identical to the previous source stage, which is preserved. qa/verify_single_root_buyer_docs.py verifies all changes, the new guide, exact metadata and both immutable historical actual native-exported packages; four file payloads differ from previous native approval (the formerly updated combined Editor source and the three corrected module READMEs). The detailed source-only commands, safety constraints, buyer installation warnings and commercial approval gates are in qa/README-unified-source-release.md. This remains NOT a Unity-exported .unitypackage, NOT native-installed or buyer-accepted, NOT licensed for sale and NOT PUBLISHED.
+
+## Optional Workshop and report export boundary correction
+
+The separately staged private Workshop candidate adds a guided pair of
+saved Animator and material teaching examples to the existing single-root
+suite. It is an opt-in example generator for disposable projects, not a
+second marketplace listing. The Rendering Readiness standalone report
+export now rejects linked directory paths as well as direct in-project
+paths. Preserve the exact earlier v6 archives for the current seller;
+new source and workshop require independent native qualification and
+commercial approval. See preflight_workshop/README.md.

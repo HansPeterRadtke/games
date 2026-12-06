@@ -225,6 +225,13 @@ namespace HPR.RenderReadiness
             return report;
         }
 
+        private static void RequireOrdinaryDirectory(string folder)
+        {
+            for (var directory = new DirectoryInfo(folder); directory != null; directory = directory.Parent)
+                if (!directory.Exists || (directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Choose existing ordinary directories, not a linked directory.");
+        }
+
         public static void ExportFreshJson(string path, HprRenderReadinessReport report)
         {
             if (report == null || report.status == "NOT_SCANNED")
@@ -234,6 +241,10 @@ namespace HPR.RenderReadiness
                 throw new IOException("Choose a new absolute JSON report path.");
             string full = Path.GetFullPath(path);
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            // A lexical outside-project check alone accepts a directory
+            // symlink that redirects the write back into Assets.
+            RequireOrdinaryDirectory(project);
+            RequireOrdinaryDirectory(Path.GetDirectoryName(full));
             if (full.Equals(project, StringComparison.OrdinalIgnoreCase) ||
                 full.StartsWith(project + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Reports cannot be written into this Unity project.");

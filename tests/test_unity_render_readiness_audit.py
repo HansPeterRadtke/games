@@ -76,3 +76,11 @@ def test_real_native_disposable_shader_removal_and_saved_source_hash_verificatio
                  'HprPrivateDisposable.shader','HPR_RENDER_READINESS_FRESH_NATIVE_BUYER_ACCEPTANCE_PASS'):
         assert item in runner
     assert (PACKAGE/'qa/HprPrivateDisposable.shader').is_file()
+
+def test_render_export_rejects_directory_alias_to_project():
+    s=SOURCE.read_text()
+    assert "RequireOrdinaryDirectory(project)" in s
+    assert "RequireOrdinaryDirectory(Path.GetDirectoryName(full))" in s
+    assert "directory.Attributes & FileAttributes.ReparsePoint" in s
+    assert "directory = directory.Parent" in s
+    assert s.index("RequireOrdinaryDirectory(Path.GetDirectoryName(full))") < s.index("new FileStream(full, FileMode.CreateNew")
