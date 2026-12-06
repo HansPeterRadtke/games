@@ -3,6 +3,7 @@
   "displayName": "HPR Abilities",
   "version": "0.1.0",
   "unity": "6000.4",
+  "unityRelease": "0f1",
   "description": "Reusable data-driven active abilities with costs, cooldowns, unlocks, and event-driven runtime hooks.",
   "author": {
     "name": "HansPeterRadtke",

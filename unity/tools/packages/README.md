@@ -19,3 +19,15 @@ private demo project; mutations there are recorded, not exported.
 A source plan or synthetic process test is not a native import result.
 An Editor pass is not buyer archive acceptance, visual review or permission
 to publish. Do not run while the existing license gate is unresolved.
+
+### Private three-package minimum editor declaration
+
+The Abilities, Stats and Event Bus development manifests declare Unity
+6000.4 with release suffix 0f1. This is the exact minimum editor
+declaration to qualify, not proof of every input mode or rendering
+pipeline. Check the separate native local-tarball delivery receipt for
+the exact version, imported sample and NUnit results. Retain all original
+package GUIDs, names, versions and dependency versions. The optional
+new-input demo bridge does not add a mandatory Input System dependency.
+Do not infer Asset Store namespace registration, validator acceptance,
+paid UPM eligibility or publication rights from local installation.

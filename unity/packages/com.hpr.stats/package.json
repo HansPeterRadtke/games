@@ -3,6 +3,7 @@
   "displayName": "HPR Stats",
   "version": "0.1.0",
   "unity": "6000.4",
+  "unityRelease": "0f1",
   "description": "Reusable health, stamina, and damage-event runtime for Unity gameplay actors.",
   "author": {
     "name": "HansPeterRadtke",
