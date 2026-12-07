@@ -215,3 +215,15 @@ external references and current threshold/quality settings. No meshes,
 visibility, settings or LOD groups are modified. A complete matching snapshot
 can be exported only to a new ordinary outside-project file. This is not a
 runtime rendering or functional 3D model proof or approved separate SKU.
+
+## Material Assignment Compare (private original candidate 0.1.0)
+
+The independent Editor-only module under material_assignment_compare
+compares persistent mesh/material identity and submesh metadata between
+two explicitly selected before/after hierarchies. Unique relative names
+and renderer type pair parts; duplicate siblings refuse ambiguity. No
+material instantiation or repair. Equal observations do not prove
+unchanged vertex/UV/rig/animation/material contents, especially shared
+assets edited in place. Candidate structural slot findings are not a
+runtime visibility or performance verdict. Private candidate, not an
+approved standalone SKU.
