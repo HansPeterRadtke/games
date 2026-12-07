@@ -31,3 +31,16 @@ A later genuine Unity Editor upgrade must import the exact new binary into that 
 The previously authorized resource-broker-managed URP worker was still waiting under roughly eighty-percent Nitro CPU scheduling pressure and had started zero Unity import attempts. It was configured with the older frozen archive, not this reviewed new package. The worker was not interrupted or replaced, no other owner's computations were preempted, and no new post-cutoff automation was created.
 
 The exact new package also needs actual URP 17.6 with the new-only Input System, a Built-in old-input customer test, domain reload disabled, accessible/visual Editor checks, safe dependent-game migration/uninstall and an independent experienced-developer benchmark against existing paid ability toolkits. The seller has no measured unique value or approved publisher submission. Current commercial status remains NO-GO.
+
+## Maintained historical sample dependency check
+
+The previously separate November 2 static sample-dependency draft is now
+maintained in `unity/tools/release/gameplay_suite/qa/unity_sample_dependency_audit.py`.
+It uses the canonical bounded archive reader and the caller's exact archive
+SHA-256 for one validated snapshot, rather than reopening an inspected archive.
+The lexical sample GUID candidates may point only to included module Runtime
+scripts or copyable sample assets. Editor scripts are not accepted as runtime
+dependencies. Legacy archive path prefixes use the same normalized reader.
+The original frozen archive and prior receipt remain unchanged. This check is
+private QA, not an Editor import, a complete YAML/local-ID resolver, a new
+product, or evidence of safe cloning or commercial approval.
