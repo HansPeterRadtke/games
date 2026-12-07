@@ -121,12 +121,20 @@ namespace HPR.UiNavigationReview
             catch(Exception e){r.incomplete=true;r.reason=e.Message;}
             return r;
         }
-        public static void ExportNew(NavReport report,string destination,string projectRoot)
+        // A notification can miss direct script changes to a Selectable.
+        // Compare the entire represented report immediately before opening
+        // a new output file. This is report equivalence, not an assertion
+        // that all unobserved project state or runtime behavior is unchanged.
+        public static void ExportNew(NavReport report,GameObject currentRoot,Component currentEntry,string destination)
         {
-            if(report==null||string.IsNullOrEmpty(destination)||!Path.IsPathRooted(destination)||
-                string.IsNullOrEmpty(projectRoot)||!Path.IsPathRooted(projectRoot))
-                throw new ArgumentException("Choose a new absolute report path outside the project.");
-            string root=Path.GetFullPath(projectRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
+            if(report==null||report.incomplete||currentRoot==null||
+                report.entryRequested!=(currentEntry!=null)||string.IsNullOrEmpty(destination)||!Path.IsPathRooted(destination))
+                throw new ArgumentException("Choose a complete current review and a new absolute report path outside the project.");
+            var fresh=Scan(currentRoot,currentEntry);
+            string json=JsonUtility.ToJson(report,true);
+            if(fresh.incomplete||JsonUtility.ToJson(fresh,true)!=json)
+                throw new InvalidOperationException("The selected menu's review has changed. Run a fresh review before export.");
+            string root=Directory.GetParent(Application.dataPath).FullName.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             string target=Path.GetFullPath(destination);
             if(target.Equals(root,StringComparison.OrdinalIgnoreCase)||target.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Report must be outside the Unity project.");
@@ -134,10 +142,9 @@ namespace HPR.UiNavigationReview
                 for(DirectoryInfo d=new DirectoryInfo(start);d!=null;d=d.Parent)
                     if(!d.Exists||(d.Attributes&FileAttributes.ReparsePoint)!=0)
                         throw new IOException("Use existing ordinary directories, not a link.");
-            string json=JsonUtility.ToJson(report,true);
-            if(json.Length>32*1024*1024)throw new IOException("Report exceeds output limit.");
-            using(var s=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-            using(var w=new StreamWriter(s,new UTF8Encoding(false)))w.Write(json);
+            if(Encoding.UTF8.GetByteCount(json)>32*1024*1024)throw new IOException("Report exceeds output limit.");
+            using(var f=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var w=new StreamWriter(f,new UTF8Encoding(false)))w.Write(json);
         }
     }
 }

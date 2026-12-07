@@ -62,11 +62,12 @@ namespace HPR.UiNavigationReview
             EditorGUILayout.HelpBox(r.reason,r.incomplete?MessageType.Error:MessageType.Info);
             if(r.hasCanvasGroups)EditorGUILayout.HelpBox("CanvasGroup context exists. These links are not assumed interactable.",MessageType.Warning);
             if(stale)EditorGUILayout.HelpBox("Project or hierarchy changed; run a fresh review before export.",MessageType.Warning);
-            EditorGUI.BeginDisabledGroup(stale);
+            EditorGUI.BeginDisabledGroup(stale||busy||r.incomplete);
             if(GUILayout.Button("Export to a new JSON file"))
             {
                 string p=EditorUtility.SaveFilePanel("Save review outside project","","ui-navigation-review.json","json");
-                if(!string.IsNullOrEmpty(p))try{HprNavReview.ExportNew(r,p,Directory.GetParent(Application.dataPath).FullName);notice="New report saved.";}
+                if(!string.IsNullOrEmpty(p))try{HprNavReview.ExportNew(r,menuRoot,entry,p);notice="New report saved.";}
+                    catch(InvalidOperationException ex){stale=true;notice="Report not written: "+ex.Message;}
                     catch(Exception ex){notice="Report not written: "+ex.Message;}
             }
             EditorGUI.EndDisabledGroup();

@@ -28,3 +28,13 @@ def test_graph_states_and_bounded_review():
     assert "no runtime reachability verdict" in s
     u=(V/"Editor/HprNavWindow.cs").read_text()
     assert "Show unassigned fields" in u and ".Skip(page*100).Take(100)" in u
+
+def test_export_requires_complete_matching_current_observation():
+    s=(V/"Editor/HprNavReview.cs").read_text()
+    assert "report.incomplete" in s and "report.entryRequested!=(currentEntry!=null)" in s
+    assert "Scan(currentRoot,currentEntry)" in s and "JsonUtility.ToJson(fresh,true)!=json" in s
+    assert s.index("JsonUtility.ToJson(fresh,true)!=json") < s.index("FileMode.CreateNew")
+    assert "Encoding.UTF8.GetByteCount(json)" in s
+    w=(V/"Editor/HprNavWindow.cs").read_text()
+    assert "HprNavReview.ExportNew(r,menuRoot,entry,p)" in w
+    assert "BeginDisabledGroup(stale||busy||r.incomplete)" in w

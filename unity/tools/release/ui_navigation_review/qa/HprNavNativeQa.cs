@@ -50,7 +50,7 @@ public static class HprNavNativeQa
         var a=root.transform.GetChild(0).GetComponent<Button>();var b=root.transform.GetChild(1).GetComponent<Button>();
         Check(a!=b&&a.name==b.name&&a.navigation.selectOnUp==b,"actual same-name targets");
         var r=HprNavReview.Scan(root,a);
-        HprNavReview.ExportNew(r,Path.Combine(Output,"native-report.json"),Project);
+        HprNavReview.ExportNew(r,root,a,Path.Combine(Output,"native-report.json"));
         Check(!r.incomplete&&r.entryValid,"complete actual readout "+r.reason);
         Check(r.transforms==11&&r.nodes==10&&r.explicitNodes==8&&r.explicitEdges==32,"actual hierarchy and fields");
         Check(r.emptyEdges==21&&r.eligibleEdges==5&&r.selfEdges==1&&r.outsideEdges==1&&r.suspectReferences==0,"actual explicit target classifications");
@@ -66,12 +66,31 @@ public static class HprNavNativeQa
         Check(HprNavReview.Scan(root,a,()=>true).incomplete,"cancellation");
         Check(!HprNavReview.Scan(root).incomplete,"optional entry");
         bool refused=false;
-        try{HprNavReview.ExportNew(r,Path.Combine(Output,"native-report.json"),Project);}catch(IOException){refused=true;}
+        try{HprNavReview.ExportNew(r,root,a,Path.Combine(Output,"native-report.json"));}catch(IOException){refused=true;}
         Check(refused,"existing report untouched");
         refused=false;
-        try{HprNavReview.ExportNew(r,Path.Combine(Project,"refused.json"),Project);}catch(IOException){refused=true;}
+        try{HprNavReview.ExportNew(r,root,a,Path.Combine(Project,"refused.json"));}catch(IOException){refused=true;}
         Check(refused&&!File.Exists(Path.Combine(Project,"refused.json")),"in-project report refused");
         Check(!scene.isDirty,"read-only scene");
+        // The original exported snapshot remained usable after a direct
+        // property edit. Verify new export-time refusal without relying
+        // on window notifications, then verify the changed and restored reports.
+        b.interactable=false;
+        Check(!b.interactable,"actual native direct setter changed value");
+        var changed=HprNavReview.Scan(root,a);
+        Check(!changed.incomplete&&changed.findings.Single(x=>x.sourceId=="0/0:0"&&x.direction=="Up").status=="LOCAL_NON_INTERACTABLE_TARGET","fresh observation changed");
+        refused=false;
+        try{HprNavReview.ExportNew(r,root,a,Path.Combine(Output,"stale-refused.json"));}catch(InvalidOperationException){refused=true;}
+        Check(refused&&!File.Exists(Path.Combine(Output,"stale-refused.json")),"old snapshot export refused");
+        HprNavReview.ExportNew(changed,root,a,Path.Combine(Output,"changed-report.json"));
+        refused=false;
+        try{HprNavReview.ExportNew(changed,root,null,Path.Combine(Output,"wrong-entry.json"));}catch(ArgumentException){refused=true;}
+        Check(refused&&!File.Exists(Path.Combine(Output,"wrong-entry.json")),"entry scope mismatch refused");
+        b.interactable=true;
+        HprNavReview.ExportNew(r,root,a,Path.Combine(Output,"restored-report.json"));
+        Check(File.ReadAllText(Path.Combine(Output,"native-report.json"))==File.ReadAllText(Path.Combine(Output,"restored-report.json")),"matching restored observation");
+        Debug.Log("HPR_NAV_FRESH_EXPORT_PASS");
+
         Record("result.txt","HPR_UI_NAV_NATIVE_PASS "+Application.unityVersion);
         Debug.Log("HPR_UI_NAV_NATIVE_PASS "+Application.unityVersion);
     }
