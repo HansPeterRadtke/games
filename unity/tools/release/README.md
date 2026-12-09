@@ -227,3 +227,13 @@ unchanged vertex/UV/rig/animation/material contents, especially shared
 assets edited in place. Candidate structural slot findings are not a
 runtime visibility or performance verdict. Private candidate, not an
 approved standalone SKU.
+
+### Sprite Theme Contract — private evaluation source
+
+The separate original `sprite_theme_contract/` Editor-only tool compares
+two imported sprite source sets by exact name and persistent identity,
+rather than comparing atlas texture memory or packing settings. It identifies
+missing, additional and ambiguous names, case-only suggestions and observed
+layout metadata changes. It never packs or edits assets. Its public API
+scope, variant/unknown limitations, private native fixture and package
+verification are in that component. No retail listing or rights approval.
