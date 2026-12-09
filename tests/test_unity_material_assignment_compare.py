@@ -18,3 +18,13 @@ def test_bounded_native_observation_and_no_mutation():
         assert x in s
     for x in ("ApplyModifiedProperties(","SetDirty(","SaveAssets(","DestroyImmediate(","SceneManager.OpenScene","GetIndices(","r.materials","r.material;"):
         assert x not in s
+
+def test_export_requires_exact_saved_root_attribution():
+    s=(V/"Editor/HprMaterialCompare.cs").read_text()
+    for x in ("schemaVersion=2","GlobalObjectId.GetGlobalObjectIdSlow(root)",
+              "GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id)!=root",
+              "AssetDatabase.AssetPathToGUID(h.path)","root.scene.isDirty",
+              "!report.exportable","!fresh.exportable",
+              "c.baseline.rootIdentity,c.candidate.rootIdentity"):
+        assert x in s
+    assert "!r.exportable" in (V/"Editor/HprMaterialCompareWindow.cs").read_text()

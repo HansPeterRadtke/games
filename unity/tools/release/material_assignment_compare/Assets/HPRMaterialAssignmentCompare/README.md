@@ -1,10 +1,18 @@
-# Material Assignment Compare — private candidate 0.1.0
+# Material Assignment Compare — private candidate 0.1.1
 
 Open **Tools > HPR > Material Assignment Compare**. Select two separate
 before/after scene hierarchies or prefab assets. Use independently preserved
 source assets rather than two copies pointing at one already edited mesh.
 Run Compare assignments; inspect differences and candidate observations.
 Export a complete matching snapshot to a new ordinary outside-project file.
+Schema 2 includes each selected root's native project-scoped object ID,
+separate from relative renderer keys. Identically named objects with
+identical assignments in one scene cannot substitute for the selected
+root at export. An unsaved/dirty scene or root whose native identity
+cannot be resolved can be reviewed, but not exported; manually save the
+scene, then compare again. The tool never saves it for you. This is
+current object attribution, not proof of historical content or a
+cross-project identity.
 
 Pair by unique relative object names and renderer type, ignoring root name
 and sibling order. Duplicate sibling names and multiple same-type renderers

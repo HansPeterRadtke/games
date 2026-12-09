@@ -29,7 +29,7 @@ namespace HPR.MaterialAssignmentCompare
     }
     [Serializable] public sealed class HierarchyObservation
     {
-        public string label,path;
+        public string label,path,rootIdentity="",identityStatus="unverified";
         public int transforms,excludedRendererTypes;
         public List<RendererObservation> renderers=new List<RendererObservation>();
     }
@@ -40,8 +40,8 @@ namespace HPR.MaterialAssignmentCompare
     }
     [Serializable] public sealed class Comparison
     {
-        public int schemaVersion=1,matched,unchanged,changed,added,removed,materialChanges,meshChanges;
-        public bool incomplete=true;
+        public int schemaVersion=2,matched,unchanged,changed,added,removed,materialChanges,meshChanges;
+        public bool incomplete=true,exportable;
         public string unityVersion,reason;
         public HierarchyObservation baseline=new HierarchyObservation(),candidate=new HierarchyObservation();
         public List<Difference> changes=new List<Difference>(),candidateObservations=new List<Difference>();
@@ -94,10 +94,30 @@ namespace HPR.MaterialAssignmentCompare
             if(rows.Count>=MaxRows)throw new InvalidOperationException("Comparison row limit.");
             rows.Add(new Difference{code=code,renderer=label,detail=detail,before=a,after=b,slot=slot});
         }
+        // The relative renderer keys describe correspondence, not the identity
+        // of the selected root. Persist the native root identity separately.
+        static void ObserveRootIdentity(GameObject root,HierarchyObservation h)
+        {
+            bool asset=EditorUtility.IsPersistent(root);
+            if(!asset&&(!root.scene.IsValid()||!root.scene.isLoaded||root.scene.isDirty||
+                !h.path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)))
+            {h.identityStatus="scene-not-saved-or-dirty";return;}
+            if(string.IsNullOrEmpty(h.path)){h.identityStatus="missing-asset-path";return;}
+            var id=GlobalObjectId.GetGlobalObjectIdSlow(root);
+            string guid=id.assetGUID.ToString();
+            if(id.targetObjectId==0||guid=="00000000000000000000000000000000"||
+                !string.Equals(guid,AssetDatabase.AssetPathToGUID(h.path),StringComparison.OrdinalIgnoreCase)||
+                (asset?(id.identifierType!=1&&id.identifierType!=3):id.identifierType!=2)||
+                GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id)!=root)
+            {h.identityStatus="unresolved-native-root";return;}
+            h.rootIdentity=Checked(id.ToString());
+            h.identityStatus=asset?"persistent-asset":"saved-scene-object";
+        }
         static void ReadHierarchy(GameObject root,HierarchyObservation h,Func<bool> cancel)
         {
             h.label=Checked(root.name);h.path=Checked(AssetDatabase.GetAssetPath(root));
             if(string.IsNullOrEmpty(h.path))h.path=Checked(root.scene.path);
+            ObserveRootIdentity(root,h);
             void Check(){if(cancel!=null&&cancel())throw new OperationCanceledException();}
             var queue=new Stack<Pending>();int components=0,slots=0,parents=0;bool parentActive=true;
             for(var p=root.transform.parent;p!=null;p=p.parent)
@@ -218,7 +238,11 @@ namespace HPR.MaterialAssignmentCompare
                     for(int i=0;i<v.materials.Count;i++)
                         if(v.materials[i].state!="asset")Add(c.candidateObservations,"MATERIAL_REFERENCE_NOT_RESOLVED",v.label,"Slot reference state: "+v.materials[i].state,slot:i);
                 }
-                c.incomplete=false;c.reason=Scope+" Other renderer types excluded: "+c.baseline.excludedRendererTypes+" before / "+c.candidate.excludedRendererTypes+" after.";
+                c.incomplete=false;
+                c.exportable=!string.IsNullOrEmpty(c.baseline.rootIdentity)&&!string.IsNullOrEmpty(c.candidate.rootIdentity)&&
+                    !string.Equals(c.baseline.rootIdentity,c.candidate.rootIdentity,StringComparison.Ordinal);
+                c.reason=Scope+" Other renderer types excluded: "+c.baseline.excludedRendererTypes+" before / "+c.candidate.excludedRendererTypes+" after.";
+                if(!c.exportable)c.reason+=" Preview only: both selected roots need distinct, resolvable saved object identities. Save the scene and compare again.";
             }
             catch(OperationCanceledException){c.reason="Canceled; incomplete comparison.";}
             catch(Exception e){c.reason=e.Message;}
@@ -226,9 +250,9 @@ namespace HPR.MaterialAssignmentCompare
         }
         public static void ExportNew(Comparison report,GameObject baseline,GameObject candidate,string destination)
         {
-            if(report==null||report.incomplete||string.IsNullOrEmpty(destination)||!Path.IsPathRooted(destination))throw new ArgumentException("Complete matching current report and new absolute destination required.");
+            if(report==null||report.schemaVersion!=2||report.incomplete||!report.exportable||string.IsNullOrEmpty(destination)||!Path.IsPathRooted(destination))throw new ArgumentException("Complete current comparison with verified saved root identities and new absolute destination required.");
             var fresh=Compare(baseline,candidate);string json=JsonUtility.ToJson(report,true);
-            if(fresh.incomplete||JsonUtility.ToJson(fresh,true)!=json)throw new InvalidOperationException("Current observations changed. Run a fresh comparison.");
+            if(fresh.incomplete||!fresh.exportable||JsonUtility.ToJson(fresh,true)!=json)throw new InvalidOperationException("Selected root identity or current observations changed. Run a fresh comparison.");
             string project=Directory.GetParent(Application.dataPath).FullName.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             string full=Path.GetFullPath(destination);
             if(full.Equals(project,StringComparison.OrdinalIgnoreCase)||full.StartsWith(project+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new IOException("Report must be outside the Unity project.");

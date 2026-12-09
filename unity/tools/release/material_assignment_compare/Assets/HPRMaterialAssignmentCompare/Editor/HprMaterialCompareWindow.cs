@@ -37,7 +37,9 @@ namespace HPR.MaterialAssignmentCompare
             EditorGUILayout.LabelField(r.matched+" matched | "+r.unchanged+" same observed | "+r.changed+" changed | "+r.added+" added | "+r.removed+" removed",EditorStyles.boldLabel);
             EditorGUILayout.LabelField(r.meshChanges+" mesh reference differences | "+r.materialChanges+" slot differences | "+r.candidateObservations.Count+" candidate observations",EditorStyles.wordWrappedLabel);
             if(stale)EditorGUILayout.HelpBox("Project/hierarchy changed. Run a fresh comparison.",MessageType.Warning);
-            EditorGUI.BeginDisabledGroup(stale||r.incomplete||busy);
+            if(!r.incomplete&&!r.exportable)
+                EditorGUILayout.HelpBox("Preview only. Save both selected roots in ordinary scenes or prefab assets, then compare again to export.",MessageType.Warning);
+            EditorGUI.BeginDisabledGroup(stale||r.incomplete||!r.exportable||busy);
             if(GUILayout.Button("Export fresh matching report outside project"))
             {
                 string p=EditorUtility.SaveFilePanel("New comparison","","material-assignment-compare.json","json");
