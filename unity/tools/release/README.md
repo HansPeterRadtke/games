@@ -236,4 +236,8 @@ rather than comparing atlas texture memory or packing settings. It identifies
 missing, additional and ambiguous names, case-only suggestions and observed
 layout metadata changes. It never packs or edits assets. Its public API
 scope, variant/unknown limitations, private native fixture and package
-verification are in that component. No retail listing or rights approval.
+verification are in that component. Version 0.1.1 adds thirteen original
+example icons in two theme folders and an eight-finding tutorial. A separate
+private QA verifier covers the explicitly observed 2022-to-6.6 single-sprite
+importer schema migration without weakening exact archive identity.
+No retail listing or rights approval.

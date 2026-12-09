@@ -1,0 +1,4 @@
+# Preserve exact native-exported Unity single-sprite metadata, including empty
+# YAML scalars. Only the sample metadata and its reproduction template differ.
+Assets/HPRSpriteThemeContract/Samples/**/*.png.meta -text whitespace=-blank-at-eol
+qa/sample-single-sprite-importer.template -text whitespace=-blank-at-eol

@@ -1,4 +1,4 @@
-# Sprite Theme Contract — private evaluation 0.1.0
+# Sprite Theme Contract — private evaluation 0.1.1
 
 Open **Tools > HPR > Sprite Theme Contract**. Select two saved, separate theme
 folders under Assets, or two saved master Sprite Atlases, then select Review.
@@ -25,3 +25,15 @@ atlases and runtime separately. Variant atlas and arbitrary custom importer
 behavior are outside the verified scope. Limits: 4096 source paths/packables,
 8192 observed sprites per source and 16384 findings. Private native QA
 fixtures are not buyer payloads. No commercial distribution authorized.
+
+
+## Learn with the included original sample
+
+See [Samples/START_HERE.md](Samples/START_HERE.md) for a complete read-only
+walkthrough using thirteen original transparent PNG icons in two contrasting
+theme folders. Expect eight findings. The sample intentionally has duplicate
+and missing names, layout metadata differences and a case-only mismatch.
+It is an instructional sample, not a production UI kit. No automatic import
+changes, runtime component, package dependency or packed atlas is included.
+The sample is under the product root and can be removed after learning the
+workflow. The private license and AI assistance disclosure also cover it.
