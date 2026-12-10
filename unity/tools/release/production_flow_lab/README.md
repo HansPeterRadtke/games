@@ -1,4 +1,6 @@
-# HPR Production Flow Lab — private source-tested v0.1.0
+# HPR Production Flow Lab — private evaluation
+
+## Historical v0.1.0 source-tested candidate
 
 Distinct functional scenario-comparison tool: a deterministic, bounded
 serial production line simulator with parallel machines, finite waiting
@@ -45,3 +47,14 @@ responsive 230–310 editor-unit label column and restores Unity’s shared labe
 width after drawing, including interrupted GUI events. Exact original scenario
 and comparison behavior is unchanged. The source and native package identities
 are deliberately kept separate from v0.1.1.
+
+### Private v0.1.3 time-resolved comparison
+
+The existing simulator now exposes exact interval integrals derived during
+the same discrete-event evaluation. An independent snapshot window displays
+paired processing, blocked and idle fractions for a chosen station and time
+interval, with exact queue item-ticks and source/sink counts in copied JSON.
+The same existing full-report and scenario formats remain unchanged.
+Independent per-tick reference checks compare every interval field. See the
+receipt-specific native import and real graphical evidence separately. This
+is the same product identity, not a second paid SKU or actual factory claim.

@@ -265,3 +265,10 @@ native configuration-only teaching prefabs, no effect art or runtime scripts.
 Native author/import, serialized-fixture oracle, isolated lifecycle witness
 and graphical QA are kept separately from the buyer payload. No commercial
 approval or paid SKU follows.
+
+Production Flow Lab v0.1.3 is a same-product private enhancement: exact
+interval integration of processing, blocked and idle machine-time, queue
+item-ticks and source/sink counts, with a paired native Editor timeline
+and reproducible scenario export. Existing aggregate/scenario formats
+remain intact; independent tick-oracle and native evidence are separate.
+No real factory, physical simulation, purchase-cost or retail claim.

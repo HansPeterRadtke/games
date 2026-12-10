@@ -19,11 +19,25 @@ import verify_candidate as V
 
 
 def source_files(kind):
-    if kind in ("production-flow", "production-flow-v011", "production-flow-v012", "input-contracts-v5", "input-contracts-v6"):
+    if kind in ("production-flow-v013", "input-contracts-v5", "input-contracts-v6"):
         product = "input_action_contract_audit" if kind in ("input-contracts-v5","input-contracts-v6") else "production_flow_lab"
         root = REPO / "unity/tools/release" / product / "Assets"
         return {"Assets/" + p.relative_to(root).as_posix(): p.read_bytes()
                 for p in root.rglob("*") if p.is_file()}
+    if kind in ("production-flow", "production-flow-v011", "production-flow-v012"):
+        # Historical structural test fixture, not actual historical source or
+        # native acceptance. Do not silently use today's expanded vendor tree.
+        root = V.SCOPES[kind][0]
+        dirs = [root, root + "/Editor"]
+        files = {root + "/Editor/HprProductionFlowCore.cs": b"// synthetic historical core\n",
+                 root + "/Editor/HprProductionFlowWindow.cs": b"// synthetic historical window\n"}
+        for doc in ("README.md", "LICENSE.md", "ThirdPartyNotices.md"):
+            files[root + "/" + doc] = ("synthetic historical fixture " + kind + "\n").encode()
+        for target in list(files) + dirs:
+            files[target + ".meta"] = (b"fileFormatVersion: 2\nguid: " +
+                hashlib.sha256((kind + ":" + target).encode()).hexdigest()[:32].encode() + b"\n")
+        assert len(files) == 12
+        return files
     # A generated private test fixture with the exact five-root structure
     # and counts. It is not the real candidate or native acceptance proof.
     root = V.SCOPES[kind][0]
@@ -70,7 +84,7 @@ def manifest_record(kind, private, files, archive):
                       status="PRIVATE_SOURCE_ONLY_NOT_NATIVE_ACCEPTANCE_NOT_PUBLISHED",
                       native_revision_acceptance=False, asset_guids=6, files=rows)
     else:
-        common.update(product="HPR Production Flow Lab", version={"production-flow":"0.1.0","production-flow-v011":"0.1.1","production-flow-v012":"0.1.2"}[kind],
+        common.update(product="HPR Production Flow Lab", version={"production-flow":"0.1.0","production-flow-v011":"0.1.1","production-flow-v012":"0.1.2","production-flow-v013":"0.1.3"}[kind],
                       source_status="PRIVATE_SOURCE_TESTED_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED",
                       native_editor_acceptance=False, source_files=rows)
     return common
@@ -280,10 +294,11 @@ def test_refuse_unpinned_v5_revision(candidate):
 
 
 def test_flow_revision_kind_cannot_be_substituted(candidate):
-    if candidate[0] not in ("production-flow", "production-flow-v011", "production-flow-v012"):
+    flow_kinds = ("production-flow", "production-flow-v011", "production-flow-v012", "production-flow-v013")
+    if candidate[0] not in flow_kinds:
         pytest.skip("Production Flow revisions only")
     k, p, w, b, m, pin, n, *_ = candidate
-    for other in ("production-flow", "production-flow-v011", "production-flow-v012"):
+    for other in flow_kinds:
         if other != k:
             with pytest.raises(ValueError, match="Unexpected production-flow revision"):
                 V.source(other, m, pin, p)

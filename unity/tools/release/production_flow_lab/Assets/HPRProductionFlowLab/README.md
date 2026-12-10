@@ -1,4 +1,4 @@
-# HPR Production Flow Lab — private evaluation v0.1.2
+# HPR Production Flow Lab — private evaluation v0.1.3
 
 Compare two serial production-line scenarios before building a visual scene.
 Open **Tools > HPR > Production Flow Lab** and load the example. Adjust the
@@ -81,7 +81,34 @@ comparison results, including when docked. The minimum floating window size
 is 560 by 360 editor units. Scroll vertically for long studies. Scenario text
 format and simulation semantics are unchanged.
 
-Current revision is **private evaluation v0.1.2**. The
+## Explore exact time intervals
+
+Choose **Explore base / variant timeline** to open a separate snapshot of the
+current scenario, with identical source demand and horizon for both alternatives.
+Select a station, then choose a time interval. The paired colored strips show
+the exact fraction of each station's available machine-time spent processing,
+holding completed work because downstream capacity is unavailable (blocked),
+or idle. Each interval's width is proportional to its actual duration.
+The text gives the exact accumulated machine-ticks, mean waiting, line work in
+process, source offers/rejections and sink completions. These are integrals of
+the same event model, not approximations obtained by sampling at intervals.
+
+By default the model divides the horizon into up to twenty-four nonempty
+integer intervals (the API accepts one to sixty). Boundaries are the integer
+floors of evenly spaced horizon fractions. Occupancy and source offers use
+[start,end); sink completions use (start,end], including a completion exactly
+at the horizon. This deliberate convention avoids losing or double counting
+events. Idle is not a diagnosis of starvation, and a blocked period alone
+does not identify the true throughput constraint.
+
+The timeline is a snapshot, not a live view of later edits. Reopen it from
+the main window after changing the scenario. **Copy complete timeline JSON**
+copies all intervals, both full reports and the reproducible scenario text
+only when requested. An Editor reload may discard the window; retain the
+copied scenario if needed. No automatic files, scene objects, external
+services, physical machine behavior or financial prediction.
+
+Current revision is **private evaluation v0.1.3**. The
 deterministic core and isolated synthetic window-interaction checks passed;
 the exact source compiled against the installed Unity 2022.3.22f1 and
 6000.6.8f1 managed Editor API assemblies without warnings. Exact native acceptance and screenshots are retained separately with each

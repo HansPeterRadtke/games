@@ -93,3 +93,14 @@ namespace UnityEditor
         }
     }
 }
+
+// Only the new window launch boundary is substituted in this old synthetic
+// main-window regression. Actual timeline rendering is tested separately in Unity.
+namespace HPR.ProductionFlowLab
+{
+    public static class HprProductionFlowTimelineWindow
+    {
+        public static FlowTimelineComparison Last;
+        public static void Open(FlowTimelineComparison snapshot){Last=snapshot;}
+    }
+}

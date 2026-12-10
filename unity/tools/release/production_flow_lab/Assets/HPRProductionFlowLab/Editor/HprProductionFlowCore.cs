@@ -60,6 +60,39 @@ namespace HPR.ProductionFlowLab
         public FlowReport baseline, variant;
     }
 
+    // Exact interval integrals, not point-sampled utilization estimates.
+    [Serializable]
+    public sealed class FlowIntervalStation
+    {
+        public string id;
+        public int machines, waitingSlots;
+        public long busyMachineTicks, blockedMachineTicks, idleMachineTicks, queueItemTicks;
+    }
+
+    [Serializable]
+    public sealed class FlowInterval
+    {
+        public int startTick, endTick, offered, accepted, rejected, completed;
+        public long wipItemTicks;
+        public FlowIntervalStation[] stations;
+    }
+
+    [Serializable]
+    public sealed class FlowTimeline
+    {
+        public FlowReport summary;
+        public FlowInterval[] intervals;
+    }
+
+    [Serializable]
+    public sealed class FlowTimelineComparison
+    {
+        public string schema = "hpr-production-flow-timeline-v1";
+        public string scenario, changedStationId;
+        public int requestedIntervals;
+        public FlowTimeline baseline, variant;
+    }
+
     [Serializable]
     public sealed class MachineUpgrade
     {
@@ -334,7 +367,7 @@ namespace HPR.ProductionFlowLab
                     if (s.item != null && !s.blocked && s.finish < current) current = s.finish;
                 return current;
             }
-            public int Accumulate(long dt)
+            public int Accumulate(long dt, TraceCollector trace, int stationIndex, long start)
             {
                 int busy = 0, blocked = 0;
                 foreach (Slot s in slots)
@@ -343,6 +376,8 @@ namespace HPR.ProductionFlowLab
                 result.blockedMachineTicks += dt * blocked;
                 result.idleMachineTicks += dt * (slots.Length - busy - blocked);
                 result.queueItemTicks += dt * waiting.Count;
+                if (trace != null)
+                    trace.Occupancy(stationIndex, start, dt, busy, blocked, slots.Length-busy-blocked, waiting.Count);
                 return busy + blocked + waiting.Count;
             }
             public int FinalizeCounts()
@@ -381,7 +416,117 @@ namespace HPR.ProductionFlowLab
             }
         }
 
-        public static FlowReport Simulate(LineSpec input)
+        public const int MaxTimelineIntervals = 60;
+
+        // Bounded exact integration over event-state intervals. Each occupancy
+        // duration belongs to [start,end); source offers use the same interval.
+        // Sink completions belong to (start,end], so the terminal horizon is included.
+        sealed class TraceCollector
+        {
+            readonly int horizon;
+            readonly FlowInterval[] intervals;
+            public TraceCollector(LineSpec line, int count)
+            {
+                if(count<1||count>MaxTimelineIntervals)
+                    throw new ArgumentOutOfRangeException(nameof(count),"Use 1 to 60 intervals.");
+                horizon=line.horizonTicks;
+                count=Math.Min(count,horizon);
+                intervals=new FlowInterval[count];
+                for(int i=0;i<count;i++)
+                    intervals[i]=new FlowInterval {
+                        startTick=(int)((long)i*horizon/count),
+                        endTick=(int)((long)(i+1)*horizon/count),
+                        stations=Array.ConvertAll(line.stations,s=>new FlowIntervalStation {
+                            id=s.id,machines=s.machines,waitingSlots=s.waitingSlots
+                        })
+                    };
+            }
+            int Index(long tick)
+            {
+                if(tick<0||tick>=horizon)throw new InvalidOperationException("Trace tick outside horizon.");
+                return (int)(((tick+1)*intervals.Length-1)/horizon);
+            }
+            public void Occupancy(int station,long start,long duration,int busy,int blocked,int idle,int waiting)
+            {
+                long end=start+duration;
+                while(start<end)
+                {
+                    var b=intervals[Index(start)];
+                    long dt=Math.Min(end,b.endTick)-start;
+                    if(dt<=0)throw new InvalidOperationException("Invalid timeline partition.");
+                    var s=b.stations[station];
+                    s.busyMachineTicks+=dt*busy;s.blockedMachineTicks+=dt*blocked;
+                    s.idleMachineTicks+=dt*idle;s.queueItemTicks+=dt*waiting;
+                    b.wipItemTicks+=dt*(busy+blocked+waiting);
+                    start+=dt;
+                }
+            }
+            public void Offer(long now,bool accepted)
+            {
+                var b=intervals[Index(now)];b.offered++;
+                if(accepted)b.accepted++;else b.rejected++;
+            }
+            public void Completion(long now){intervals[Index(now-1)].completed++;}
+            public FlowTimeline Finish(FlowReport report)
+            {
+                long wip=0;int offered=0,accepted=0,rejected=0,completed=0;
+                foreach(var b in intervals)
+                {
+                    long binWip=0,dt=b.endTick-b.startTick;
+                    foreach(var s in b.stations)
+                    {
+                        if(s.busyMachineTicks+s.blockedMachineTicks+s.idleMachineTicks!=dt*s.machines||
+                           s.queueItemTicks>dt*s.waitingSlots)
+                            throw new InvalidOperationException("Timeline station capacity mismatch.");
+                        binWip+=s.busyMachineTicks+s.blockedMachineTicks+s.queueItemTicks;
+                    }
+                    if(binWip!=b.wipItemTicks||b.offered!=b.accepted+b.rejected)
+                        throw new InvalidOperationException("Timeline interval conservation mismatch.");
+                    wip+=b.wipItemTicks;offered+=b.offered;accepted+=b.accepted;rejected+=b.rejected;completed+=b.completed;
+                }
+                if(wip!=report.wipItemTicks||offered!=report.offered||accepted!=report.accepted||
+                   rejected!=report.rejected||completed!=report.completed)
+                    throw new InvalidOperationException("Timeline and full report disagree.");
+                for(int i=0;i<report.stations.Length;i++)
+                {
+                    long busy=0,blocked=0,idle=0,queue=0;
+                    foreach(var b in intervals)
+                    {
+                        var s=b.stations[i];busy+=s.busyMachineTicks;blocked+=s.blockedMachineTicks;
+                        idle+=s.idleMachineTicks;queue+=s.queueItemTicks;
+                    }
+                    var r=report.stations[i];
+                    if(busy!=r.busyMachineTicks||blocked!=r.blockedMachineTicks||
+                       idle!=r.idleMachineTicks||queue!=r.queueItemTicks)
+                        throw new InvalidOperationException("Timeline station totals disagree.");
+                }
+                return new FlowTimeline{summary=report,intervals=intervals};
+            }
+        }
+
+        public static FlowTimeline Trace(LineSpec input,int requestedIntervals=24)
+        {
+            Validate(input);
+            var original=input.Copy();
+            var collector=new TraceCollector(original,requestedIntervals);
+            return collector.Finish(SimulateInternal(original,collector));
+        }
+
+        public static FlowTimelineComparison CompareTimeline(LineSpec input,int stationIndex,
+            int processingTicks,int machines,int waitingSlots,int requestedIntervals=24)
+        {
+            string scenario=FlowScenarioCodec.Encode(input,stationIndex,processingTicks,machines,waitingSlots);
+            var original=FlowScenarioCodec.Decode(scenario);
+            var changed=original.line.Copy();
+            var s=changed.stations[original.stationIndex];s.processingTicks=original.processingTicks;
+            s.machines=original.machines;s.waitingSlots=original.waitingSlots;
+            return new FlowTimelineComparison{scenario=scenario,changedStationId=s.id,requestedIntervals=requestedIntervals,
+                baseline=Trace(original.line,requestedIntervals),variant=Trace(changed,requestedIntervals)};
+        }
+
+        public static FlowReport Simulate(LineSpec input)=>SimulateInternal(input,null);
+
+        static FlowReport SimulateInternal(LineSpec input,TraceCollector trace)
         {
             Validate(input);
             LineSpec line = input.Copy();
@@ -402,7 +547,7 @@ namespace HPR.ProductionFlowLab
                 if (next < now) throw new InvalidOperationException("Non-monotonic event time.");
                 long dt = next - now;
                 int wip = 0;
-                foreach (Station s in states) wip += s.Accumulate(dt);
+                for(int i=0;i<states.Length;i++) wip+=states[i].Accumulate(dt,trace,i,now);
                 report.wipItemTicks += dt * wip;
                 now = next;
                 foreach (Station s in states) s.CompleteDue(now);
@@ -419,6 +564,7 @@ namespace HPR.ProductionFlowLab
                         {
                             report.completed++;
                             report.completedLeadTicks += now - job.arrival;
+                            if(trace!=null)trace.Completion(now);
                         }
                         else if (!states[i + 1].Offer(job, now)) break;
                         here.Release(slot);
@@ -429,8 +575,9 @@ namespace HPR.ProductionFlowLab
                 if (arrival < line.arrivalLimit && offeredAt == now && now < line.horizonTicks)
                 {
                     report.offered++;
-                    if (states[0].Offer(new Item(arrival, (int)now), now)) report.accepted++;
-                    else report.rejected++;
+                    bool admitted=states[0].Offer(new Item(arrival, (int)now), now);
+                    if(admitted)report.accepted++;else report.rejected++;
+                    if(trace!=null)trace.Offer(now,admitted);
                     arrival++;
                 }
                 wip = 0;

@@ -50,3 +50,26 @@ window sizes, verify the label width at actual field calls, and check global
 style restoration after normal and interrupted draws. The old real window is
 an executable negative control. Real graphical captures still determine
 whether the text is legible; a synthetic width test alone cannot do so.
+
+## Time-resolved comparison, v0.1.3
+
+The original core regression now checks exact interval integrals on 350
+randomized models against its independent one-tick job-list reference,
+plus unequal boundaries, empty input, terminal completions and maximum
+bounds. The existing synthetic main-window test checks the actual
+launch handler, its immutable scenario snapshot, and invalid input.
+It substitutes only the secondary window launch boundary. Actual
+timeline drawing, selection and clipboard action require native GUI QA.
+
+HprFlowTimelineNativeQa.Verify executes the previous native scenarios and
+the new interval comparison/JSON/roundtrip/endpoint checks. Set
+HPR_FLOW_TIMELINE_PROJECT to the exact isolated project and
+HPR_FLOW_TIMELINE_OUT to a fresh private output directory. Export writes
+a new native archive at HPR_FLOW_TIMELINE_ARCHIVE. Use
+verify_flow_timeline_archive.py for exact archive and installed vendor
+source/meta bytes; verify_flow_timeline_native.py separately reconstructs
+five known cases with an independent Python tick oracle. All QA is excluded
+from the buyer Assets root. HprFlowTimelineGuiQa uses actual GUI buttons in
+an isolated private X session to open the timeline, select a station and
+interval, copy exact JSON and exercise the narrow layout. No physical
+simulation or production system measurement follows.

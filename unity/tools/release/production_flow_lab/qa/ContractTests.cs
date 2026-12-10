@@ -79,7 +79,8 @@ static class ContractTests
         }
     }
 
-    static FlowReport TickReference(LineSpec spec)
+    static FlowReport TickReference(LineSpec spec,
+        Action<int,ReferenceStation[],FlowReport> beforeTick=null,Action<int,FlowReport> afterEvents=null)
     {
         var stations=spec.stations.Select(x=>new ReferenceStation(x)).ToArray();
         var result=new FlowReport { horizonTicks=spec.horizonTicks,
@@ -89,6 +90,7 @@ static class ContractTests
         {
             if (t>0)
             {
+                beforeTick?.Invoke(t-1,stations,result);
                 result.wipItemTicks+=stations.Sum(x=>x.Count);
                 foreach(var s in stations) s.AdvanceOneTick(t);
             }
@@ -112,6 +114,7 @@ static class ContractTests
                 else result.rejected++;
             }
             result.peakWip=Math.Max(result.peakWip,stations.Sum(x=>x.Count));
+            afterEvents?.Invoke(t,result);
         }
         result.remaining=stations.Sum(x=>x.Count);
         foreach(var s in stations)
@@ -208,8 +211,87 @@ static class ContractTests
         }
     }
 
+    static void CheckTrace(LineSpec input,int requested)
+    {
+        string original=Serialize(input);
+        var actual=FlowSimulator.Trace(input,requested);
+        int n=Math.Min(requested,input.horizonTicks),h=input.horizonTicks;
+        var expected=Enumerable.Range(0,n).Select(i=>new FlowInterval {
+            startTick=(int)((long)i*h/n),endTick=(int)((long)(i+1)*h/n),
+            stations=input.stations.Select(s=>new FlowIntervalStation {
+                id=s.id,machines=s.machines,waitingSlots=s.waitingSlots
+            }).ToArray()
+        }).ToArray();
+        int Bin(int t)=>Array.FindIndex(expected,b=>b.startTick<=t&&t<b.endTick);
+        int lastOffered=0,lastAccepted=0,lastRejected=0,lastCompleted=0;
+        var report=TickReference(input,(t,states,r)=>{
+            var b=expected[Bin(t)];
+            for(int i=0;i<states.Length;i++)
+            {
+                var state=states[i];var s=b.stations[i];int busy=state.active.Count(j=>j.doneAt<0);
+                s.busyMachineTicks+=busy;s.blockedMachineTicks+=state.active.Count-busy;
+                s.idleMachineTicks+=state.spec.machines-state.active.Count;
+                s.queueItemTicks+=state.waiting.Count;b.wipItemTicks+=state.Count;
+            }
+        },(t,r)=>{
+            if(t<h)
+            {
+                var b=expected[Bin(t)];b.offered+=r.offered-lastOffered;
+                b.accepted+=r.accepted-lastAccepted;b.rejected+=r.rejected-lastRejected;
+            }
+            else Check(r.offered==lastOffered&&r.accepted==lastAccepted&&r.rejected==lastRejected,"no terminal source offer");
+            if(t>0)expected[Bin(t-1)].completed+=r.completed-lastCompleted;
+            else Check(r.completed==0,"no completion at time zero");
+            lastOffered=r.offered;lastAccepted=r.accepted;lastRejected=r.rejected;lastCompleted=r.completed;
+        });
+        Check(Serialize(actual.summary)==Serialize(report),"trace exact full independent reference");
+        Check(Serialize(actual.intervals)==Serialize(expected),"all time bin fields differ from independent tick reference");
+        Check(Serialize(actual)==Serialize(FlowSimulator.Trace(input,requested)),"trace deterministic");
+        Check(Serialize(input)==original,"trace does not mutate input");
+    }
+    static void TimelineContracts()
+    {
+        var boundary=Line(10,2,4,Station("A",2),Station("B",5));
+        CheckTrace(boundary,1);CheckTrace(boundary,3);CheckTrace(boundary,60);
+        var edge=Line(3,3,2,Station("A",3));
+        var trace=FlowSimulator.Trace(edge,3);
+        CheckTrace(edge,3);
+        Check(trace.intervals[0].offered==1&&trace.intervals[1].offered==0&&
+              trace.intervals[2].completed==1&&trace.intervals[2].offered==0,"horizon completion allocated once to last interval");
+        CheckTrace(Line(1,1,1,Station("A",1)),60);
+        CheckTrace(Line(8,1,0,Station("A",3,2)),3);
+        foreach(int invalid in new[]{-1,0,61,int.MaxValue})
+        {
+            try{FlowSimulator.Trace(edge,invalid);throw new Exception("Invalid interval count accepted");}
+            catch(ArgumentOutOfRangeException){Check(true,"invalid interval count refused");}
+        }
+        var rng=new Random(82741);
+        for(int i=0;i<350;i++)
+        {
+            var model=Line(rng.Next(1,130),rng.Next(1,10),rng.Next(0,70),
+                Enumerable.Range(0,rng.Next(1,9)).Select(n=>Station("S"+n,rng.Next(1,15),rng.Next(1,5),rng.Next(0,7))).ToArray());
+            CheckTrace(model,rng.Next(1,61));
+        }
+        var source=FlowSimulator.Example();string original=Serialize(source);
+        var pair=FlowSimulator.CompareTimeline(source,1,7,2,2);
+        var ordinary=FlowSimulator.Compare(source,1,7,2,2);
+        Check(pair.changedStationId=="Inspect"&&pair.requestedIntervals==24&&
+              Serialize(pair.baseline.summary)==Serialize(ordinary.baseline)&&Serialize(pair.variant.summary)==Serialize(ordinary.variant),"timeline aggregates equal original comparison");
+        Check(pair.scenario==FlowScenarioCodec.Encode(source,1,7,2,2)&&Serialize(source)==original,"timeline snapshot includes exact scenario, no mutation");
+        var restored=FlowScenarioCodec.Decode(pair.scenario);
+        Check(Serialize(pair)==Serialize(FlowSimulator.CompareTimeline(restored.line,restored.stationIndex,restored.processingTicks,restored.machines,restored.waitingSlots)),"timeline exact reproducibility");
+        source.stations[1].machines=4;
+        Check(pair.baseline.summary.stations[1].machines==1&&pair.variant.summary.stations[1].machines==2,"later source edits do not change snapshot");
+        var large=Line(FlowSimulator.MaxTicks,1,FlowSimulator.MaxArrivals,
+            Enumerable.Range(0,FlowSimulator.MaxStations).Select(n=>Station("L"+n,1,FlowSimulator.MaxMachines,0)).ToArray());
+        var maximum=FlowSimulator.Trace(large,60);
+        Check(maximum.summary.completed==FlowSimulator.MaxArrivals&&maximum.intervals.Length==60&&maximum.intervals.Last().endTick==FlowSimulator.MaxTicks,"large bounded timeline");
+        Console.WriteLine("PRIVATE_FLOW_TIMELINE_ORACLE_PASS 350 randomized per-tick cases plus boundary and maximum cases");
+    }
+
     public static void Main()
     {
+        TimelineContracts();
         ScenarioContracts();
         var one=FlowSimulator.Simulate(Line(7,1,7,Station("Only",3)));
         Check(one.offered==7&&one.accepted==3&&one.rejected==4&&one.completed==2&&one.remaining==1,"single finite server");

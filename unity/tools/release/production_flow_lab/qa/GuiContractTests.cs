@@ -132,6 +132,20 @@ static class GuiContractTests
         Draw(w,"Rank single-machine upgrades");
         Check(EditorGUILayout.HelpBoxes.Any(x=>x.Contains("No single extra machine increases")),"no false improvement message");
         ScenarioWorkflow();
+        Draw(w,"Load example");
+        string snapshot=Snapshot(w);
+        Draw(w,"Explore base / variant timeline");
+        var timeline=HprProductionFlowTimelineWindow.Last;
+        Draw(w);
+        Check(timeline!=null&&timeline.scenario==snapshot&&timeline.baseline.intervals.Length==24,"actual main-window launch passes exact snapshot");
+        Check(Snapshot(w)==snapshot&&EditorGUILayout.HelpBoxes.Any(x=>x.Contains("independent snapshot")),"launch does not modify inputs and explains scope");
+        EditorGUILayout.IntEdits["Variant machines"]=4;Draw(w);
+        Check(timeline.variant.summary.stations[1].machines==2&&Snapshot(w)!=snapshot,"old timeline is independent of later edits");
+        Draw(w,"Explore base / variant timeline");
+        Check(HprProductionFlowTimelineWindow.Last.variant.summary.stations[1].machines==4,"reopen uses current inputs");
+        var last=HprProductionFlowTimelineWindow.Last;
+        EditorGUILayout.IntEdits["Horizon (ticks)"]=0;Draw(w);Draw(w,"Explore base / variant timeline");
+        Check(ReferenceEquals(last,HprProductionFlowTimelineWindow.Last)&&EditorGUILayout.HelpBoxes.Any(x=>x.Contains("Timeline not opened")),"invalid input preserves prior snapshot");
         Console.WriteLine("PRIVATE_PRODUCTION_FLOW_GUI_CONTRACT_PASS assertions="+checks);
     }
 }

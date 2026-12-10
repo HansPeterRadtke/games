@@ -130,3 +130,17 @@ System, then the combined base, saved action routes and direct consuming
 prefab field fixtures with the locally installed official Input System.
 The optional scan remains separate from the three-audit combined report.
 Batch acceptance is not GUI acceptance or a full base-suite rerun.
+
+### Production Flow Lab v0.1.3
+
+The strict identity checker supports `production-flow-v013` with 14 vendor
+files and eight GUID groups. The older v0.1.0–v0.1.2 scopes retain their
+12-file, seven-GUID contracts. Historical structural unit-test fixtures are
+explicitly synthetic, not current-source substitutions or historical native
+evidence. Retained real source archives and independently imported native
+packages must still be checked against their exact pinned manifests.
+
+Use the product-specific timeline native and GUI acceptance under
+`production_flow_lab/qa` for the interval behavior and graphical workflow.
+The generic identity check alone establishes neither timeline behavior nor
+graphical acceptance. No source-only or synthetic test grants a retail release.

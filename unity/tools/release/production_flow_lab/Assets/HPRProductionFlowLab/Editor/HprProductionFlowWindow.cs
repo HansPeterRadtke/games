@@ -148,6 +148,7 @@ namespace HPR.ProductionFlowLab
             if (!string.IsNullOrEmpty(scenarioMessage)) EditorGUILayout.HelpBox(scenarioMessage,MessageType.Info);
             if (GUILayout.Button("Compare base and variant")) Compare();
             if (GUILayout.Button("Rank single-machine upgrades")) RankUpgrades();
+            if (GUILayout.Button("Explore base / variant timeline")) OpenTimeline();
             if (!string.IsNullOrEmpty(error)) EditorGUILayout.HelpBox(error, MessageType.Error);
             if (comparison != null)
             {
@@ -162,6 +163,17 @@ namespace HPR.ProductionFlowLab
             }
             if (upgrades != null) ShowUpgrades(upgrades);
             EditorGUILayout.EndScrollView();
+        }
+
+        void OpenTimeline()
+        {
+            try
+            {
+                var snapshot=FlowSimulator.CompareTimeline(line,changeStation,variantCycle,variantMachines,variantBuffer);
+                HprProductionFlowTimelineWindow.Open(snapshot);
+                error=null;scenarioMessage="Timeline opened for the current inputs. It is an independent snapshot.";
+            }
+            catch(Exception ex){error="Timeline not opened: "+ex.Message;}
         }
 
         void RankUpgrades()
