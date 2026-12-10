@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+ <ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable><DefineConstants>UNITY_EDITOR</DefineConstants></PropertyGroup>
+ <ItemGroup>
+  <Compile Include="../Assets/HPRAnchorResizeStudio/Editor/*.cs"/>
+  <Compile Include="HprAnchorNativeQa.cs"/>
+  <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityModules)/UnityEditor.CoreModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModules)/UnityEngine.CoreModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(UnityModules)/UnityEngine.IMGUIModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.UIModule"><HintPath>$(UnityModules)/UnityEngine.UIModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.AnimationModule"><HintPath>$(UnityModules)/UnityEngine.AnimationModule.dll</HintPath></Reference>
+  <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(UnityModules)/UnityEngine.JSONSerializeModule.dll</HintPath></Reference>
+ </ItemGroup>
+</Project>

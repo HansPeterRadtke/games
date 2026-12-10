@@ -272,3 +272,12 @@ item-ticks and source/sink counts, with a paired native Editor timeline
 and reproducible scenario export. Existing aggregate/scenario formats
 remain intact; independent tick-oracle and native evidence are separate.
 No real factory, physical simulation, purchase-cost or retail claim.
+
+`anchor_resize_studio/` is a distinct original private Editor authoring
+candidate for a manually positioned leaf RectTransform. It compares old
+and proposed anchor representations at a reference and two hypothetical
+parent-local sizes, and permits an explicit guarded, Undoable edit only
+on the unchanged captured scene object. It does not simulate real device
+screens, layout drivers, text overflow, safe areas or rendering. Exact
+native, mathematical and graphical acceptance evidence remain separate;
+no commercial buyer grant or external listing is authorized.
