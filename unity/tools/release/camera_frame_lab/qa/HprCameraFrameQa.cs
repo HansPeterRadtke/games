@@ -118,6 +118,51 @@ public static class HprCameraFrameQa
             }
         }
     }
+    const string PracticeRoot="Assets/HPRCameraFrameLab/Examples";
+    const string PracticeScene=PracticeRoot+"/FramingPractice.unity";
+    static Camera PracticeCamera()=>GameObject.Find("Frame practice camera").GetComponent<Camera>();
+    static MeshRenderer[] PracticeTargets()=>new[]{GameObject.Find("Practice subject A").GetComponent<MeshRenderer>(),GameObject.Find("Practice subject B").GetComponent<MeshRenderer>()};
+    public static void BuildSample()
+    {
+        Scope();Check(!File.Exists(PracticeScene),"Create-only native practice scene.");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>(PracticeRoot+"/PracticeUnlit.shader");
+        Check(shader!=null,"Original included teaching shader imported");
+        var c=Cam();c.name="Frame practice camera";c.transform.position=Vector3.zero;c.transform.rotation=Quaternion.identity;
+        c.clearFlags=CameraClearFlags.SolidColor;c.backgroundColor=new Color(.065f,.10f,.15f,1);
+        c.fieldOfView=40;c.aspect=16f/9;c.nearClipPlane=.3f;c.farClipPlane=100;c.allowHDR=false;c.allowMSAA=false;
+        var a=Cube("Practice subject A",c,new Vector3(-2.2f,0,9),new Vector3(3,2,2),Quaternion.identity);
+        var b=Cube("Practice subject B",c,new Vector3(2.2f,.3f,9.5f),new Vector3(3,2,1.5f),Quaternion.Euler(9,17,22));
+        var rs=new[]{a,b};
+        var names=new[]{"PracticeTeal","PracticeAmber"};var colors=new[]{new Color(.12f,.72f,.66f,1),new Color(.95f,.48f,.12f,1)};
+        for(int i=0;i<rs.Length;i++)
+        {
+            string path=PracticeRoot+"/"+names[i]+".mat";Check(!File.Exists(path),"Create-only material");
+            var mat=new Material(shader);mat.SetColor("_Color",colors[i]);
+            AssetDatabase.CreateAsset(mat,path);rs[i].sharedMaterial=mat;
+            var col=rs[i].GetComponent<Collider>();if(col!=null)UnityEngine.Object.DestroyImmediate(col);
+        }
+        Geometry(c,rs,.05,4d/3);
+        Check(EditorSceneManager.SaveScene(SceneManager.GetActiveScene(),PracticeScene),"Saved reusable sample");
+        AssetDatabase.SaveAssets();
+        Write("sample-build.txt","HPR_CAMERA_FRAME_SAMPLE_BUILD_PASS "+Application.unityVersion);
+    }
+    public static void VerifySample()
+    {
+        Scope();EditorSceneManager.OpenScene(PracticeScene,OpenSceneMode.Single);
+        var c=PracticeCamera();var rs=PracticeTargets();c.aspect=16f/9;
+        var scene=SceneManager.GetActiveScene();
+        Check(scene.rootCount==3&&rs.All(x=>x.sharedMaterial!=null&&x.sharedMaterial.shader.name=="HPR/CameraFrameLab/PracticeUnlit"),"exact native sample objects and teaching material references");
+        Check(rs.All(x=>x.GetComponent<MeshFilter>().sharedMesh!=null),"actual built-in cube mesh references resolved");
+        var s=CameraFrameScene.Capture(c,rs);var r=s.Preview(.05,4d/3);
+        Check(r.currentLens==40&&r.cases[1].currentFits&&!r.cases[2].currentFits&&r.canFit,"actual saved guided example");
+        Geometry(c,rs,.05,4d/3);
+        var applied=CameraFrameScene.Apply(s,.05,4d/3);
+        Check(applied.Preview(.05,4d/3).cases.All(k=>k.currentFits),"sample actual apply fits modeled cases");
+        Undo.PerformUndo();Check(CameraFrameScene.IsCurrent(s,out _),"sample actual Undo");
+        Write("sample-verification.txt","HPR_CAMERA_FRAME_SAMPLE_PASS "+Application.unityVersion+" checks="+checks);
+        Debug.Log("HPR_CAMERA_FRAME_SAMPLE_PASS");
+    }
     public static void Verify()
     {
         Scope();VerifyMath();EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);

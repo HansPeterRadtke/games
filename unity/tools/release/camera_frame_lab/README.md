@@ -1,36 +1,51 @@
-# Camera Frame Lab — private candidate 0.1.1
+# Camera Frame Lab — private candidate 0.1.2
 
 The distributable candidate is only the exact Assets directory here.
-It contains 14 source/meta files and eight GUID groups, no runtime
-components or external assets. The included vendor README explains
-installation, controls, exclusions and license. Never include qa/ in an
-export. Native Unity 2022.3.22f1 author export and separate Unity
-2022.3.22f1 and 6000.6.8f1 buyer imports have been verified, including
-4658 native checks in each editor and saved-scene reopen, then actual
-6000.6.8f1 window capture, lens-only apply/Undo, stale guard and narrow
-window scroll. The exact native archive SHA256 is
-d717f97999e1f9ac129e7251c7e8f9fbd0eb5351860a698e6768387f5afd83fe.
-The QA-only export method is obsolete in 6.6; the delivered source
-does not use it. Export was performed in 2022.3.22f1.
+It contains 23 files and 13 GUID groups, with all eight previous GUID
+groups preserved. Includes an actual saved practice scene, two original
+colored materials and a simple unlit teaching shader using only the
+installed engine include. Do not include qa/ in an export. No new
+commercial grant or standalone paid SKU is implied.
 
-QA files are private isolated-project fixtures, not a buyer installation.
-The native, GUI and pipeline runners and their observed outputs are in
-the protected producer receipt CALTASK_755b53957a7378dddce1. Use
-verify_camera_archive.py with an absolute scoped native archive and
-optionally an absolute isolated buyer project beneath the protected
-producer root. This checks exact byte and GUID identity only; it is
-not itself a Unity compatibility test.
+Exact native archive SHA256:
+3a9df11da15ae375f6254a666641b376921a07320800ab3b28102aac1b0017ed.
+Unity 2022.3.22f1 author export and separate 2022.3.22f1 and 6000.6.8f1
+buyer imports passed 4658 native checks each, saved scene reopen, and
+18 checks each on the actual included scene. URP 17.6.0 under Unity
+6000.6.8f1 passed 40 configured-camera checks and 33 Fast Play checks
+(two real domain-reload-off cycles, one with scene reload disabled).
+The optional public URP property bridge has no compile-time URP
+dependency. Active URP Base camera with empty stack only; no Overlay,
+stacking, screen override, temporal jitter, other attached scripts,
+physical or custom projection, stereo or device certification. Capture
+and lens-only apply preserve additional camera data and pipeline
+serialization. Public cameraStack may initialize an internal renderer
+cache; it does not edit serialized settings in the tested workflow.
 
-Fixed-pose geometric comparison is not runtime layout, visibility,
-rendering or actual device certification. Do not claim support for
-custom or physical cameras or additional camera components, including
-pipeline-specific components. The product is private evaluation only;
-actual commercial rights, marketplace acceptance and demand are
-unverified. Do not submit or sell.
+Actual configured URP graphical capture, copy, confirmation, lens-only
+apply, keyboard Undo, stale guard, narrow recapture and scroll passed.
+The teaching scene's colored subjects clip at the original 40-degree
+lens in portrait; actual 640x360 and 360x640 editor render requests
+show both fully within the intended margin after widening to 84.8285
+degrees. Eight exact UI screenshot crops and four original render
+witnesses retained. This is a geometric editor aid and sample, not
+general rendering, actual device or runtime framing acceptance.
 
-Unity 6000.6.8f1 also passed the actual active URP 17.6.0 private
-buyer, native geometry, saved reopen and two domain-reload-disabled
-Play/Edit cycles, including one with scene reload disabled. This
-qualification deliberately uses a plain root Camera and verifies
-refusal of UniversalAdditionalCameraData. It is not support for
-typical configured URP cameras, nor a rendering or HDRP claim.
+The installed local Asset Store Tools 12.0.0, pinned source revision
+944773fcec4d9e1551bc8058523e5ccb649ab87e, ran its complete local
+validator in Unity 2022.3.22f1 with proposed Tools/Camera category,
+34/34 passes and no issues, exit 0. Vendor and dependency bytes
+unchanged. Official listing advertises 12.0.6; this is not latest-tool
+or marketplace acceptance. No provider submission occurred.
+
+Private reproducibility and exact runs under protected producer
+receipt CALTASK_5c72abdb78d09729a518. Native fixtures are outside
+vendor Assets: HprCameraFrameQa (author, real independent buyer,
+saved sample), HprCameraFrameUrpQa (active configured URP and Fast
+Play), HprCameraFrameGuiQa (actual configured URP GUI and render
+witness). The GUI fixture needs the separately saved private
+configured scene, active URP and private display. The source verifier
+checks exact archive/GUID bytes, not functional Unity acceptance.
+The author export call is QA-only and obsolete in 6.6; exported in
+2022.3.22f1. Commercial rights, actual marketplace approval and paid
+demand remain unverified. Keep the prior 0.1.1 release immutable.

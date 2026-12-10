@@ -19,8 +19,9 @@ namespace HPR.CameraFrameLab
         [MenuItem("Tools/HPR/Camera Frame Lab")]
         public static void Open()
         {var w=GetWindow<HprCameraFrameWindow>();w.titleContent=new GUIContent("Camera Frame Lab");w.minSize=new Vector2(510,450);w.Show();}
-        void OnEnable(){Refresh();Selection.selectionChanged+=Repaint;Undo.undoRedoPerformed+=Repaint;}
-        void OnDisable(){Selection.selectionChanged-=Repaint;Undo.undoRedoPerformed-=Repaint;}
+        void OnEnable(){Refresh();Selection.selectionChanged+=Repaint;Undo.undoRedoPerformed+=OnUndo;}
+        void OnDisable(){Selection.selectionChanged-=Repaint;Undo.undoRedoPerformed-=OnUndo;}
+        void OnUndo(){notice=null;Repaint();}
         void Refresh()
         {
             try{report=captured==null?FrameMath.Solve(FrameMath.TeachingPoints(),teachingOrtho,teachingOrtho?3:40,.3,100,margin,16d/9,customAspect):captured.Preview(margin,customAspect);error=null;}
@@ -114,7 +115,7 @@ namespace HPR.CameraFrameLab
                 if(GUILayout.Button("Copy geometric comparison JSON"))EditorGUIUtility.systemCopyBuffer=JsonUtility.ToJson(report,true);
                 foreach(var c in report.cases)Case(c);
             }
-            EditorGUILayout.HelpBox("Excluded: physical/custom/stereo cameras, partial viewport, camera scripts, prefab contexts, skinned meshes and runtime framing. Mesh bounds do not guarantee visible pixels, clipping by other geometry, shader deformation, device or gameplay coverage.",MessageType.None);
+            EditorGUILayout.HelpBox("Supported: plain root cameras and active URP Base cameras with empty stack, no screen override or temporal jitter. Excluded: physical/custom/stereo cameras, partial viewport, other camera scripts/components, prefab contexts, skinned meshes and runtime framing. Mesh bounds do not guarantee visible pixels, clipping by other geometry, shader deformation, device or gameplay coverage.",MessageType.None);
             EditorGUILayout.EndScrollView();
         }
     }

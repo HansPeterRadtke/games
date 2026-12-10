@@ -7,6 +7,8 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using HPR.CameraFrameLab;
 public static class HprCameraFrameGuiQa
 {
@@ -14,6 +16,7 @@ public static class HprCameraFrameGuiQa
     static Camera camera;
     static MeshRenderer[] meshes;
     static CameraFrameSnapshot original;
+    static string urpState;
     static string output;
     static double deadline, next;
     static int stage;
@@ -23,16 +26,43 @@ public static class HprCameraFrameGuiQa
     static void Write(string name,string body)
     {using(var w=new StreamWriter(new FileStream(Path.Combine(output,name),FileMode.CreateNew,FileAccess.Write)))w.WriteLine(body);}
     static void Delay(int s){stage=s;next=EditorApplication.timeSinceStartup+1.25;window.Repaint();}
-    static bool IsOriginal()=>CameraFrameScene.IsCurrent(original,out _);
+    static string Config()=>EditorJsonUtility.ToJson(camera.GetComponent<UniversalAdditionalCameraData>());
+    static bool IsOriginal()=>CameraFrameScene.IsCurrent(original,out _)&&Config()==urpState;
+    static void RenderWitness(string name,int width,int height)
+    {
+        var before=CameraFrameScene.Capture(camera,meshes);
+        var originalAspect=camera.aspect;
+        var active=RenderTexture.active;
+        var target=new RenderTexture(width,height,24,RenderTextureFormat.ARGB32);
+        var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
+        try{
+            target.Create();
+            camera.aspect=(float)width/height;
+            var request=new UniversalRenderPipeline.SingleCameraRequest{destination=target};
+            Check(RenderPipeline.SupportsRenderRequest(camera,request),"public URP camera render request supported");
+            RenderPipeline.SubmitRenderRequest(camera,request);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,width,height),0,0);pixels.Apply(false);
+            using(var f=new FileStream(Path.Combine(output,name+".png"),FileMode.CreateNew,FileAccess.Write))
+            {var bytes=pixels.EncodeToPNG();f.Write(bytes,0,bytes.Length);}
+        }finally{
+            RenderTexture.active=active;camera.aspect=originalAspect;
+            target.Release();UnityEngine.Object.DestroyImmediate(target);UnityEngine.Object.DestroyImmediate(pixels);
+        }
+        Check(CameraFrameScene.IsCurrent(before,out _)&&Config()==urpState,"render witness did not alter camera or pipeline state");
+    }
     public static void Open()
     {
         output=Environment.GetEnvironmentVariable("HPR_FRAME_GUI_OUT")??"";
         Check(!Application.isBatchMode&&Directory.Exists(output)&&Directory.GetParent(Application.dataPath).FullName==
               Environment.GetEnvironmentVariable("HPR_FRAME_GUI_PROJECT"),"Exact isolated graphical project.");
-        EditorSceneManager.OpenScene("Assets/PrivateFrameExample.unity",OpenSceneMode.Single);
-        camera=GameObject.Find("Frame test camera").GetComponent<Camera>();camera.aspect=16f/9;
-        meshes=new[]{GameObject.Find("Wide subject A").GetComponent<MeshRenderer>(),GameObject.Find("Wide subject B").GetComponent<MeshRenderer>()};
-        original=CameraFrameScene.Capture(camera,meshes);
+        EditorSceneManager.OpenScene("Assets/PrivateConfiguredPractice.unity",OpenSceneMode.Single);
+        camera=GameObject.Find("Frame practice camera").GetComponent<Camera>();camera.aspect=16f/9;
+        meshes=new[]{GameObject.Find("Practice subject A").GetComponent<MeshRenderer>(),GameObject.Find("Practice subject B").GetComponent<MeshRenderer>()};
+        Check(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset,"actual URP active");
+        var extra=camera.GetComponent<UniversalAdditionalCameraData>();
+        Check(extra!=null&&extra.renderType==CameraRenderType.Base&&extra.cameraStack.Count==0,"actual configured Base camera");
+        urpState=Config();original=CameraFrameScene.Capture(camera,meshes);
         Selection.objects=meshes.Select(x=>(UnityEngine.Object)x.gameObject).ToArray();
         HprCameraFrameWindow.Open();window=EditorWindow.GetWindow<HprCameraFrameWindow>();
         typeof(HprCameraFrameWindow).GetField("camera",Private).SetValue(window,camera);
@@ -59,7 +89,9 @@ public static class HprCameraFrameGuiQa
             {
                 Check(Selection.gameObjects.Length==2&&CameraFrameScene.SameTargets(original,
                     Selection.gameObjects.Select(x=>x.GetComponent<MeshRenderer>())),"exact multi-selection after editor initialization");
-                Write("ready.txt","Exact two scene mesh GameObjects selected after startup; actual window opened.");
+                RenderWitness("sample-current-landscape",640,360);
+                RenderWitness("sample-current-portrait",360,640);
+                Write("ready.txt","Exact configured URP camera and two selected sample mesh GameObjects; actual window opened.");
                 stage=1;return;
             }
             if(stage==1&&Get<CameraFrameSnapshot>("captured")==null)
@@ -91,7 +123,9 @@ public static class HprCameraFrameGuiQa
             {
                 var n=CameraFrameScene.Capture(camera,meshes);
                 Check(n.Preview(.05,4d/3).cases.All(c=>c.currentFits),"applied lens fits all actual captured cases");
-                Check(camera.transform.position==Vector3.zero&&camera.transform.rotation==Quaternion.identity,"pose unchanged");
+                Check(camera.transform.position==Vector3.zero&&camera.transform.rotation==Quaternion.identity&&Config()==urpState,"pose and URP data unchanged");
+                RenderWitness("sample-applied-landscape",640,360);
+                RenderWitness("sample-applied-portrait",360,640);
                 Write("applied.json",JsonUtility.ToJson(n.Preview(.05,4d/3),true));Delay(6);return;
             }
             if(stage==6){Write("applied-ready.txt","Actual confirmation and native lens edit verified.");stage=7;return;}

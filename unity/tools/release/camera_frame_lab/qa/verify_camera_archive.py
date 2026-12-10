@@ -11,8 +11,8 @@ def verify(archive,buyer=None):
     root="Assets/HPRCameraFrameLab"
     files={"Assets/"+p.relative_to(assets_root).as_posix():V.read(p,ROOT)
            for p in sorted(assets_root.rglob("*")) if p.is_file()}
-    if len(files)!=14:raise ValueError("Unexpected source count")
-    assets=V.native_assets(files,root,8)
+    if len(files)!=23:raise ValueError("Unexpected source count")
+    assets=V.native_assets(files,root,13)
     raw=V.read(archive,private,V.MAX_COMPRESSED)
     V.check_native(raw,assets)
     if buyer is not None:V.check_buyer(buyer,root,files,assets,work=private)

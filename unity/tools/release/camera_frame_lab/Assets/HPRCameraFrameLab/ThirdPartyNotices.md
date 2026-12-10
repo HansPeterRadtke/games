@@ -19,3 +19,13 @@ marketplace acceptance remain unverified; this is not a buyer license.
 Version 0.1.1 replaces obsolete object identity API use with ordinary
 reference membership and an order-independent geometry union, after an
 actual Unity 6.6 import compilation failure of the first private archive.
+
+Version 0.1.2: ChatGPT-assisted original modifications to the Scene and
+Window scripts add an optional public URP camera property bridge and
+additional stale checks. The guided exercise, simple unlit sample
+shader, two original colored material settings and sample scene are
+also ChatGPT-assisted originals generated and saved in Unity. The scene
+uses Unity's built-in primitive cube mesh; no third-party mesh or
+external code is bundled. Unity's engine APIs and standard shader
+include remain installed engine dependencies. New private native tests
+verify the sample and actual configured camera; no new commercial grant.
