@@ -281,3 +281,14 @@ on the unchanged captured scene object. It does not simulate real device
 screens, layout drivers, text overflow, safe areas or rendering. Exact
 native, mathematical and graphical acceptance evidence remain separate;
 no commercial buyer grant or external listing is authorized.
+
+### Camera Frame Lab (private 0.1.1)
+
+See [camera_frame_lab/README.md](camera_frame_lab/README.md).
+Original editor-only fixed-pose framing comparison for ordinary cameras
+and selected static mesh bounds. Exact archive, cross-editor native
+tests and actual Unity GUI evidence are retained privately. The tool
+changes only a wider lens, with explicit confirmation and Undo, never
+camera pose or scene save. No runtime, visibility, device or general
+pipeline-camera certification. Private evaluation only, not a new
+published product.
