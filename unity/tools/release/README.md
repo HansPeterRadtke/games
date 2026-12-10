@@ -241,3 +241,15 @@ example icons in two theme folders and an eight-finding tutorial. A separate
 private QA verifier covers the explicitly observed 2022-to-6.6 single-sprite
 importer schema migration without weakening exact archive identity.
 No retail listing or rights approval.
+
+### Audio Platform Contract — private evaluation source
+
+The separate original audio_platform_contract tool compares configured
+native AudioImporter settings for two selected targets (Standalone, Android,
+iOS, WebGL) without switching build targets or mutating assets. Explicit
+override provenance and translated inherited settings are distinct. An
+optional team policy highlights missing candidate overrides; differences are
+not automatic optimization failures. Original three-WAV teaching sample,
+native author/buyer verification, changed-input stale export checks and
+private Editor lifecycle/GUI QA are included in the component source.
+No runtime playback or memory guarantee, commercial approval or paid SKU.

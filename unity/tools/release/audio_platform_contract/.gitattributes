@@ -1,0 +1,3 @@
+# Preserve exact native-exported AudioImporter metadata and original WAV bytes.
+Assets/HPRAudioPlatformContract/Samples/*.wav.meta -text whitespace=-blank-at-eol
+*.wav binary
