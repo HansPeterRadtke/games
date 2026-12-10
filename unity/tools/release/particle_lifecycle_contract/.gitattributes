@@ -1,0 +1,3 @@
+# Preserve exact native prefab and meta bytes; Unity emits empty YAML values.
+Assets/HPRParticleLifecycleContract/Samples/*.prefab -text whitespace=-blank-at-eol
+Assets/HPRParticleLifecycleContract/Samples/*.prefab.meta -text whitespace=-blank-at-eol

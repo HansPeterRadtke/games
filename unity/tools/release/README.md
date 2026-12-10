@@ -253,3 +253,15 @@ not automatic optimization failures. Original three-WAV teaching sample,
 native author/buyer verification, changed-input stale export checks and
 private Editor lifecycle/GUI QA are included in the component source.
 No runtime playback or memory guarantee, commercial approval or paid SKU.
+
+### Particle Lifecycle Contract — private evaluation source
+
+The separate original particle_lifecycle_contract tool inspects saved regular
+particle prefabs. It distinguishes active/inactive hierarchy settings, explicit
+natural-finish/reuse/root-callback configuration policies, and configured
+sub-emitter event references. It does not simulate buyer objects or predict
+pool return, runtime callbacks or target rendering. Includes two original
+native configuration-only teaching prefabs, no effect art or runtime scripts.
+Native author/import, serialized-fixture oracle, isolated lifecycle witness
+and graphical QA are kept separately from the buyer payload. No commercial
+approval or paid SKU follows.
