@@ -282,13 +282,33 @@ screens, layout drivers, text overflow, safe areas or rendering. Exact
 native, mathematical and graphical acceptance evidence remain separate;
 no commercial buyer grant or external listing is authorized.
 
-### Camera Frame Lab (private 0.1.1)
+### Camera Frame Lab (private 0.1.2)
 
 See [camera_frame_lab/README.md](camera_frame_lab/README.md).
 Original editor-only fixed-pose framing comparison for ordinary cameras
-and selected static mesh bounds. Exact archive, cross-editor native
-tests and actual Unity GUI evidence are retained privately. The tool
-changes only a wider lens, with explicit confirmation and Undo, never
-camera pose or scene save. No runtime, visibility, device or general
-pipeline-camera certification. Private evaluation only, not a new
-published product.
+and selected static mesh bounds. Version 0.1.2 includes a saved practice
+scene and qualified ordinary configured Base URP camera support under
+active URP 17.6, with explicit stale-state checks and lens-only Apply/Undo.
+Exact Unity 2022.3.22f1 and 6000.6.8f1 native buyer, actual GUI, render
+and local validator evidence is retained privately. The sole seller
+independently verified this same-product technical correction on December 10;
+this is not marketplace acceptance. No runtime, device, generalized
+visibility, HDRP or advanced URP-camera claim. The earlier 0.1.1 archive
+remains preserved. Private evaluation only; no new paid SKU, publication
+or commercial grant. The direct free competitor and Workshop's conditional
+retail priority remain relevant.
+
+### Terrain Border Inspector (private 0.1.0)
+
+See [terrain_border_inspector/README.md](terrain_border_inspector/README.md).
+Original read-only editor diagnostic for two saved root terrains. Measures
+horizontal separation separately from projected common-span CPU height
+differences at the union of both height grids, and reports actual neighbor
+links, shared terrain data and facing-edge holes. Three native practice tiles
+show a mixed-resolution peak and a matched edge with differing Y offsets.
+Exact Unity 2022.3.22f1 and 6000.6.8f1 buyer imports, reopened scenes,
+actual graphical interaction and local Asset Store Tools 12.0.0 validation
+are retained in the private producer evidence. Does not repair seams,
+synchronize GPU painting or certify rendered LOD, runtime, device or
+pipeline behavior. Independent seller review, commercial rights and
+willingness to pay remain unresolved. No external listing.
