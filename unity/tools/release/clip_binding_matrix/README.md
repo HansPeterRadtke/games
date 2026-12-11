@@ -135,3 +135,14 @@ is not a dummy validator workaround. The earlier exact 0.1.2 archive and
 its native and GUI evidence are retained separately. No commercial grant,
 standalone paid-demand evidence, independent seller approval or public
 marketplace submission. The private license is unchanged.
+
+
+## December 11 — subsequent private seller verification
+
+The single seller independently verified the exact 0.1.3 archive and
+source ZIP, both native practice results, original saved prefab/clip
+identities and retained graphical evidence. The earlier exact 0.1.2
+comparison/clipboard evidence remains separate. Current 6.6 fixtures use
+Built-in rendering; active SRP and disabled-domain-reload Play/return are
+not verified for this revision. No commercial grant, standalone paid demand,
+marketplace approval or new SKU.

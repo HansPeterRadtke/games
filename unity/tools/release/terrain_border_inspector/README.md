@@ -19,3 +19,13 @@ Graphical and official validator acceptance are separate from native batch check
 Unity community reports document seams despite identical source heightmaps or apparently connected tiles (threads 1638412, 1628060, 1545065 at discussions.unity.com). Terrain Stitcher (Asset Store 42671) offers much more extensive actual editing and stitching at USD 10, with 91 displayed ratings and 834 favorites at the observed market snapshot on 2026-12-10; these are not verified sales. The native Unity tools also connect neighbors. Terrain Split and Merge Utility (209845) is an overlapping but distinct USD 24 product. This narrower diagnostic might be useful as an evaluation tool, but willingness to pay is unverified. No retail SKU decision, commercial license, publication authorization or buyer acceptance is implied. Rights and AI-assisted origin are documented in the consumer root; preserve the private evaluation license. The separate shared seller handles approval and any authorized publication.
 
 QA: TerrainBorderNativeQa.cs is the original isolated author/buyer fixture; TerrainBorderGuiQa.cs is the actual-window interaction fixture. verify_terrain_archive.py independently verifies exact archive and buyer identities against this source. Receipt-local logs, native projects, screenshots, scripts and archives remain in the protected producer receipt store rather than Git.
+
+
+## December 11 — subsequent private seller verification
+
+The sole seller independently verified the exact 0.1.1 archive, source ZIP,
+retained native projects and saved report/graph identities. The technical
+private candidate is qualified for seller review; the restrictive licence,
+commercial hold and lack of verified paid demand remain unchanged. Actual
+6.6 fixtures use Built-in rendering; active SRP and disabled-domain-reload
+Play/return are not verified for this revision. No marketplace approval.

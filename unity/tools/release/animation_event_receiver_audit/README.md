@@ -79,3 +79,15 @@ archive has no included teaching scene; the native QA fixtures are private
 and excluded. Do not insert a dummy scene merely to silence the warning.
 Any buyer-facing example must be meaningful and separately qualified.
 No current marketplace acceptance or new commercial authorization follows.
+
+
+## December 11 — subsequent private seller verification
+
+The sole seller independently verified the exact private dispatch-review-r1
+archive, saved fixture graph and old/new report correspondence. Local
+validator still has the missing-demo warning. The two retained Animation
+Release Gate archives share the six GUIDs and eight unchanged files, but
+contain the older main script and guide. Do not infer co-install safety, an
+updated integrated archive or new runtime/Play Mode acceptance. Preserve the
+no-standalone commercial decision, private rights and Workshop priority.
+No commercial authorization or marketplace approval.

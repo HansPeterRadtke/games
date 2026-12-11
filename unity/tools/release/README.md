@@ -46,15 +46,22 @@ baseline clipboard and changed-cell GUI acceptance. The 0.1.3 revision adds
 an actual native practice scene and guided comparison, with unchanged
 implementation and existing GUIDs. Both supported editors passed exact
 buyer imports and practice tests, the real sample GUI passed, and local
-Asset Store Tools returned 34/34. See its README, `qa/qualified_012/` and
-`qa/practice_013/`.
+Asset Store Tools returned 34/34. The single seller independently checked
+the exact 0.1.3 private archive and retained buyer/visual evidence; this is
+technical private qualification, not a commercial grant or retail approval.
+See its README, `qa/qualified_012/` and `qa/practice_013/`.
 The revised `animation_event_receiver_audit/` separately identifies saved
 disabled/inactive Animator configurations. Exact older omission reproduced,
 actual upgrade and fresh buyer imports in both supported Unity versions
 passed, including prior receiver checks, and actual Unity 6.6 saved-folder
 scan and review/failure filters passed. Prior archive and current native
-acceptance limits remain separate; see its README and `qa/qualified_dispatch_r1/`. No commercial grant,
-new paid SKU, independent seller approval or marketplace publication.
+acceptance limits remain separate. The sole seller independently verified
+the exact private dispatch revision; local validation is 33/34 (missing
+demo scene). The older Animation Release Gate archives share its six GUIDs
+but contain the older script and guide: no automatic integrated update or
+co-install claim. Retain the no-standalone recommendation. See its README
+and `qa/qualified_dispatch_r1/`. No commercial grant, new paid SKU, retail
+approval or marketplace publication.
 
 ## Typical package flow (private candidate preparation only)
 
@@ -319,8 +326,9 @@ Exact Unity 2022.3.22f1 and 6000.6.8f1 buyer imports, reopened scenes,
 actual graphical interaction and local Asset Store Tools 12.0.0 validation
 are retained in the private producer evidence. Does not repair seams,
 synchronize GPU painting or certify rendered LOD, runtime, device or
-pipeline behavior. Independent seller review, commercial rights and
-willingness to pay remain unresolved. No external listing.
+pipeline behavior. The sole seller independently checked exact private
+0.1.1 source/archive, native saved-source and graphical evidence. Commercial
+rights, willingness to pay and retail approval remain unresolved. No external listing.
 Version 0.1.1 corrects the no-common-span flag and stale report after an
 invalid explicit selection. Both supported native buyer imports and the
 actual GUI recovery workflow passed; the local validator returned 34/34.
