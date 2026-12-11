@@ -350,3 +350,16 @@ Version 0.1.1 corrects the no-common-span flag and stale report after an
 invalid explicit selection. Both supported native buyer imports and the
 actual GUI recovery workflow passed; the local validator returned 34/34.
 The original 0.1.0 remains retained privately; no rights change.
+
+### Resource Key Review (private original candidate)
+
+See [resource_key_review/README.md](resource_key_review/README.md).
+Read-only Resources file-level key and identity review with session
+baseline comparison; identifies shared keys and changed supported
+lookup identities after asset moves/replacements. Independent actual
+Unity 2022.3.22f1 and 6000.6.8f1 imports and fresh-reopen native checks
+passed. No subasset, Packages, dynamic callsite, built Player,
+Addressables, general load semantics, or commercial-rights claim.
+Potential companion to Player Reference Probe or package preflight;
+not an approved separate paid SKU. Native GUI/lifecycle and local
+validator evidence are qualified separately from native batch evidence.
