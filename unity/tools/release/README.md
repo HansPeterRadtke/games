@@ -67,7 +67,14 @@ seller independently qualified that exact earlier combined revision privately.
 The later same-product practice revision adds a real valid sample scene and
 copy-only guided fault exercise; exact upgrade, fresh native buyers, reopened
 scene and actual Unity 6.6 scan passed, with local validation 34/34. No
-intentional failure is shipped in the example assets. See
+intentional failure is shipped in the example assets. The later exact single-root
+revision preserves the original 28 GUIDs, fixes the reproduced URP magenta
+materials, and passes fresh native buyers, migration/reopen, both actual
+saved-camera renders and two URP domain-reload-disabled Play/return cycles.
+One original shader added; local validator 34/34. The original source
+modules remain separate; assemble the buyer root using
+`animation_release_gate/qa/qualified_single_root/assemble_bundle.py`.
+See
 `animation_release_gate/README.md`, `qa/qualified_dispatch_r1/` and
 `qa/qualified_practice_r1/` there. Retain the no-standalone recommendation. See its README
 and `qa/qualified_dispatch_r1/`. No commercial grant, new paid SKU, retail

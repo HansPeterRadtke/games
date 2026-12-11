@@ -1,0 +1,364 @@
+{
+  "root": "Assets/HPRAnimationReleaseGate",
+  "source_files": 51,
+  "guid_groups": 29,
+  "files": [
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate.meta",
+      "path": "Assets/HPRAnimationReleaseGate.meta",
+      "source_sha256": "5309aa68843dee223042a0c7cd3aeb960607790bd17a563f052ac542c8e7c579",
+      "sha256": "5309aa68843dee223042a0c7cd3aeb960607790bd17a563f052ac542c8e7c579",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Editor.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Editor.meta",
+      "source_sha256": "c2cbef0ffb4e02916a4ca02dd119575a6b64eb2ad05189514c764968bdf6965d",
+      "sha256": "c2cbef0ffb4e02916a4ca02dd119575a6b64eb2ad05189514c764968bdf6965d",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs",
+      "path": "Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs",
+      "source_sha256": "3a3f3afdd4b59ec4ca014acd65b76bee9e0173587b267e6713ebda19438b08a5",
+      "sha256": "3a3f3afdd4b59ec4ca014acd65b76bee9e0173587b267e6713ebda19438b08a5",
+      "bytes": 10262
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs.meta",
+      "source_sha256": "6cf6b43461b214cc366dd76434c067a05d7239142efc774efda06ed0a5a6db91",
+      "sha256": "6cf6b43461b214cc366dd76434c067a05d7239142efc774efda06ed0a5a6db91",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples.meta",
+      "source_sha256": "66c89aa0ab066c80d5c7e4a145f99ce185d7837c4e15942d752d3fbe0dbe66b7",
+      "sha256": "66c89aa0ab066c80d5c7e4a145f99ce185d7837c4e15942d752d3fbe0dbe66b7",
+      "bytes": 172
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/AnimationGatePractice.unity",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/AnimationGatePractice.unity",
+      "source_sha256": "5cc933fcc350083331b76628b2a9ab899b1c6ae225c835c672abcbe1cabc3b69",
+      "sha256": "5cc933fcc350083331b76628b2a9ab899b1c6ae225c835c672abcbe1cabc3b69",
+      "bytes": 17499
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/AnimationGatePractice.unity.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/AnimationGatePractice.unity.meta",
+      "source_sha256": "a85eb727f8190f29028c107c1aefbf3afbea04e14f60b71f8cb4454404ad6250",
+      "sha256": "a85eb727f8190f29028c107c1aefbf3afbea04e14f60b71f8cb4454404ad6250",
+      "bytes": 155
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Blue.mat",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Blue.mat",
+      "source_sha256": "92238d7005afb8f302423a431dd76462de51276498589968d66d9dadd5c64378",
+      "sha256": "92238d7005afb8f302423a431dd76462de51276498589968d66d9dadd5c64378",
+      "bytes": 2191
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Blue.mat.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Blue.mat.meta",
+      "source_sha256": "cfe5f06567b2fec15fc83f17cc93cd8ff3662f6092d1eec1053e03190ce765d5",
+      "sha256": "cfe5f06567b2fec15fc83f17cc93cd8ff3662f6092d1eec1053e03190ce765d5",
+      "bytes": 188
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/BlueController.prefab",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/BlueController.prefab",
+      "source_sha256": "e365eb6ace70b83f5d1f209adba27d9790759c96e0f7ea1e4937b47a9834adb0",
+      "sha256": "e365eb6ace70b83f5d1f209adba27d9790759c96e0f7ea1e4937b47a9834adb0",
+      "bytes": 17567
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/BlueController.prefab.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/BlueController.prefab.meta",
+      "source_sha256": "e590bf050c65938a6ad862634e3af1fc8025b395e3a3340c42f6ff4ae000ece9",
+      "sha256": "e590bf050c65938a6ad862634e3af1fc8025b395e3a3340c42f6ff4ae000ece9",
+      "bytes": 154
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Green.mat",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Green.mat",
+      "source_sha256": "b363c6e342095cb791cacfc9e87a307ec5703a5a55a8a7e397dbe3cab772e327",
+      "sha256": "b363c6e342095cb791cacfc9e87a307ec5703a5a55a8a7e397dbe3cab772e327",
+      "bytes": 2191
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Green.mat.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Green.mat.meta",
+      "source_sha256": "040f7777f53c0090059359f5fb6774014824bd93e18ffcf0faa8edcac3c48a28",
+      "sha256": "040f7777f53c0090059359f5fb6774014824bd93e18ffcf0faa8edcac3c48a28",
+      "bytes": 188
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/GreenNested.prefab",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/GreenNested.prefab",
+      "source_sha256": "744e9a2c8daa39f343a87d776897726c475a10f13bc692ec98af69558d7823a7",
+      "sha256": "744e9a2c8daa39f343a87d776897726c475a10f13bc692ec98af69558d7823a7",
+      "bytes": 19408
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/GreenNested.prefab.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/GreenNested.prefab.meta",
+      "source_sha256": "31dd668ad582b48285346aaed3db5815415e7aedf22de3dd4ac7a19fb7ca7ba8",
+      "sha256": "31dd668ad582b48285346aaed3db5815415e7aedf22de3dd4ac7a19fb7ca7ba8",
+      "bytes": 154
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/HprGatePracticeReceiver.cs",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/HprGatePracticeReceiver.cs",
+      "source_sha256": "a83570464d08c6423c43edd49edd899828e12728ad178bae071bc764c79f4be1",
+      "sha256": "a83570464d08c6423c43edd49edd899828e12728ad178bae071bc764c79f4be1",
+      "bytes": 327
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/HprGatePracticeReceiver.cs.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/HprGatePracticeReceiver.cs.meta",
+      "source_sha256": "fb36e9662b1bada5184537451a265a8e06ae342c67251b974791e44512835542",
+      "sha256": "fb36e9662b1bada5184537451a265a8e06ae342c67251b974791e44512835542",
+      "bytes": 243
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Orange.mat",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Orange.mat",
+      "source_sha256": "8052da66c2f452d31b3b28f720da4939a8256eb6070e4ad25d57d09a7db9491a",
+      "sha256": "8052da66c2f452d31b3b28f720da4939a8256eb6070e4ad25d57d09a7db9491a",
+      "bytes": 2193
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Orange.mat.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Orange.mat.meta",
+      "source_sha256": "73cc1f3372db1c4b0f5cc6be2d134c925050d7ae0796a84640e6dcfbf8f9e5ab",
+      "sha256": "73cc1f3372db1c4b0f5cc6be2d134c925050d7ae0796a84640e6dcfbf8f9e5ab",
+      "bytes": 188
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/OrangeReceiver.prefab",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/OrangeReceiver.prefab",
+      "source_sha256": "101b381d9b8d114d417eda8b3561f4e613fc40b8b6e430dc2ef6cf834b729105",
+      "sha256": "101b381d9b8d114d417eda8b3561f4e613fc40b8b6e430dc2ef6cf834b729105",
+      "bytes": 17552
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/OrangeReceiver.prefab.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/OrangeReceiver.prefab.meta",
+      "source_sha256": "91bc8c90575dfd0129fa0c01e220c91cbba4cbc1b48c83970eb439a42ef38bf0",
+      "sha256": "91bc8c90575dfd0129fa0c01e220c91cbba4cbc1b48c83970eb439a42ef38bf0",
+      "bytes": 154
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/PracticeColor.shader",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/PracticeColor.shader",
+      "source_sha256": "bd9d89ecf7fa1c55cc0be0cf62cc559e9a7e8e0fa614e51d1dc55a3ff1f418d5",
+      "sha256": "bd9d89ecf7fa1c55cc0be0cf62cc559e9a7e8e0fa614e51d1dc55a3ff1f418d5",
+      "bytes": 1359
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/PracticeColor.shader.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/PracticeColor.shader.meta",
+      "source_sha256": "6306504b2d843736ebd273533a547357508f7549e8935861383a1970dced8dcf",
+      "sha256": "6306504b2d843736ebd273533a547357508f7549e8935861383a1970dced8dcf",
+      "bytes": 204
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/PracticePulse.anim",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/PracticePulse.anim",
+      "source_sha256": "3468b7e9645cf8727a44101f93bbf05c9cdb3a74f5889e4c9fa0c387d8c49253",
+      "sha256": "3468b7e9645cf8727a44101f93bbf05c9cdb3a74f5889e4c9fa0c387d8c49253",
+      "bytes": 2381
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/PracticePulse.anim.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/PracticePulse.anim.meta",
+      "source_sha256": "477fc049f975f926f374a4cb688009fa140f6d53406b459a2dd7822a7d11f85a",
+      "sha256": "477fc049f975f926f374a4cb688009fa140f6d53406b459a2dd7822a7d11f85a",
+      "bytes": 188
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/ReadyController.controller",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/ReadyController.controller",
+      "source_sha256": "95ae60f4756e3430f7a58e7df9fdddf006ed83ba6b75105b0fbd4b3495851657",
+      "sha256": "95ae60f4756e3430f7a58e7df9fdddf006ed83ba6b75105b0fbd4b3495851657",
+      "bytes": 4232
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/ReadyController.controller.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/ReadyController.controller.meta",
+      "source_sha256": "83421e85d6bb10f30cd3a23a126dacf06a63a5965bc76e3f769a69c2151db82f",
+      "sha256": "83421e85d6bb10f30cd3a23a126dacf06a63a5965bc76e3f769a69c2151db82f",
+      "bytes": 188
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Steel.mat",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Steel.mat",
+      "source_sha256": "49f65f37e04bc92df0d99d6dbcc960491cd77b20a2e71b32d0e333fad2abb75e",
+      "sha256": "49f65f37e04bc92df0d99d6dbcc960491cd77b20a2e71b32d0e333fad2abb75e",
+      "bytes": 2193
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Examples/Steel.mat.meta",
+      "path": "Assets/HPRAnimationReleaseGate/Examples/Steel.mat.meta",
+      "source_sha256": "87489950d551c8ab3c274b8d58cd3f9f4efdb501aadaf2e389664c2ac23814d0",
+      "sha256": "87489950d551c8ab3c274b8d58cd3f9f4efdb501aadaf2e389664c2ac23814d0",
+      "bytes": 188
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit.meta",
+      "source_sha256": "00e80a9613175378bfc3acb0501c85ec01c63ff9baed889166dbbd1cad6fc43a",
+      "sha256": "00e80a9613175378bfc3acb0501c85ec01c63ff9baed889166dbbd1cad6fc43a",
+      "bytes": 60
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/Editor.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/Editor.meta",
+      "source_sha256": "7c50f37bc0b4cf413164bdcb2c9b807d2d626860395e208ad3d44cfc8ad86c7e",
+      "sha256": "7c50f37bc0b4cf413164bdcb2c9b807d2d626860395e208ad3d44cfc8ad86c7e",
+      "bytes": 60
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/Editor/HprAnimationEventAudit.cs",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/Editor/HprAnimationEventAudit.cs",
+      "source_sha256": "e6df191939cab444e3c22c5815d0179f51d7a5edb5e646214cbdcb3376d4ea32",
+      "sha256": "e6df191939cab444e3c22c5815d0179f51d7a5edb5e646214cbdcb3376d4ea32",
+      "bytes": 24869
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/Editor/HprAnimationEventAudit.cs.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/Editor/HprAnimationEventAudit.cs.meta",
+      "source_sha256": "b33a74b70cea5d29c01376a2d9950e20bdc32284514bb9c493d7f00015dda9df",
+      "sha256": "b33a74b70cea5d29c01376a2d9950e20bdc32284514bb9c493d7f00015dda9df",
+      "bytes": 60
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/LICENSE.md",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/LICENSE.md",
+      "source_sha256": "36d3e71870dbcefe6b63d02c821f4b6f675ab27cf5cf14ce8f365566c6d0998f",
+      "sha256": "36d3e71870dbcefe6b63d02c821f4b6f675ab27cf5cf14ce8f365566c6d0998f",
+      "bytes": 420
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/LICENSE.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/LICENSE.md.meta",
+      "source_sha256": "69d77a5135580415dbaf9e08fd856bf35da15271d0c752ca7c41fb45a129d9d8",
+      "sha256": "69d77a5135580415dbaf9e08fd856bf35da15271d0c752ca7c41fb45a129d9d8",
+      "bytes": 60
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/README.md",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/README.md",
+      "source_sha256": "fa80fcb45957206be20a38e696caf8834fd8d9d61d8e7783d26431ef67e13aef",
+      "sha256": "fa80fcb45957206be20a38e696caf8834fd8d9d61d8e7783d26431ef67e13aef",
+      "bytes": 6468
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/README.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/README.md.meta",
+      "source_sha256": "d2fefa53488524f9be97fc9c6a7bd042f951ce7444ef8cd2a1f930613b1b23b3",
+      "sha256": "d2fefa53488524f9be97fc9c6a7bd042f951ce7444ef8cd2a1f930613b1b23b3",
+      "bytes": 60
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/ThirdPartyNotices.md",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/ThirdPartyNotices.md",
+      "source_sha256": "cc0a20f7b6dfa63ca4e07a3067bf472b2a688700cc04e804b0b94055db80e3a8",
+      "sha256": "cc0a20f7b6dfa63ca4e07a3067bf472b2a688700cc04e804b0b94055db80e3a8",
+      "bytes": 573
+    },
+    {
+      "source": "animation_event_receiver_audit/Assets/HPRAnimationEventAudit/ThirdPartyNotices.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimationEventAudit/ThirdPartyNotices.md.meta",
+      "source_sha256": "0fee97b5a368ac734f20a5cf0b7f3b7916f42f59c094b13740c37d12f19074eb",
+      "sha256": "0fee97b5a368ac734f20a5cf0b7f3b7916f42f59c094b13740c37d12f19074eb",
+      "bytes": 60
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract.meta",
+      "source_sha256": "7deb46a15961943b91868f2a2f92039279cba4dae8811ec10b49a051c139fd6a",
+      "sha256": "7deb46a15961943b91868f2a2f92039279cba4dae8811ec10b49a051c139fd6a",
+      "bytes": 169
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract/Editor.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract/Editor.meta",
+      "source_sha256": "0ff8c6174a49c3b390c07d49442cce8cfce6aa9fcc6587864991dda8aea56bcc",
+      "sha256": "0ff8c6174a49c3b390c07d49442cce8cfce6aa9fcc6587864991dda8aea56bcc",
+      "bytes": 169
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs",
+      "source_sha256": "15893ea65c0bade039e31a95e32281fc48538162eba697e1412231f511041b40",
+      "sha256": "15893ea65c0bade039e31a95e32281fc48538162eba697e1412231f511041b40",
+      "bytes": 22730
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract/Editor/HprAnimatorContractAudit.cs.meta",
+      "source_sha256": "fb5df364b3f3c07cd5248470e5525f33a3e0ce02e217b788bdd97a655daed88b",
+      "sha256": "fb5df364b3f3c07cd5248470e5525f33a3e0ce02e217b788bdd97a655daed88b",
+      "bytes": 60
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract/README.md",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract/README.md",
+      "source_sha256": "c1a51c7d5ef721621ed9562b9b9f69bc1a7cf054bc89595c97dc725a60010705",
+      "sha256": "5115d01f2fc528f59f659cb72e009e5a65ee109400a43d516385a7be3c7acfd7",
+      "bytes": 6682
+    },
+    {
+      "source": "animator_contract_audit/Assets/HPRAnimatorContract/README.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/HPRAnimatorContract/README.md.meta",
+      "source_sha256": "2dab7fa09f810d99eea2dba5ce467da4eed3eade5520a9bfeff827247253a83e",
+      "sha256": "2dab7fa09f810d99eea2dba5ce467da4eed3eade5520a9bfeff827247253a83e",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/LICENSE.md",
+      "path": "Assets/HPRAnimationReleaseGate/LICENSE.md",
+      "source_sha256": "58bdb5c2fc99b24714987b0297d58cf890cb25eb555ebb752f98818c05fb73df",
+      "sha256": "58bdb5c2fc99b24714987b0297d58cf890cb25eb555ebb752f98818c05fb73df",
+      "bytes": 329
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/LICENSE.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/LICENSE.md.meta",
+      "source_sha256": "61ca74afdd34075862ef4919239548e88749b021907126f7c3df99eeea55ab65",
+      "sha256": "61ca74afdd34075862ef4919239548e88749b021907126f7c3df99eeea55ab65",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/README.md",
+      "path": "Assets/HPRAnimationReleaseGate/README.md",
+      "source_sha256": "e059dfe93bb16d2e244cbeb3f70c622c9533edf0d7385c7e6089bb6536c6ddde",
+      "sha256": "e059dfe93bb16d2e244cbeb3f70c622c9533edf0d7385c7e6089bb6536c6ddde",
+      "bytes": 7931
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/README.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/README.md.meta",
+      "source_sha256": "e9c0356eca2db5a2b7f4c06d4e8ee08e89c7dbab6131a77c8f06fbfcac966368",
+      "sha256": "e9c0356eca2db5a2b7f4c06d4e8ee08e89c7dbab6131a77c8f06fbfcac966368",
+      "bytes": 60
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md",
+      "path": "Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md",
+      "source_sha256": "81f830708fabd29fe27ba1534e4d17d18e212af72caa1fb8c7dc78b973c2dc8b",
+      "sha256": "81f830708fabd29fe27ba1534e4d17d18e212af72caa1fb8c7dc78b973c2dc8b",
+      "bytes": 1019
+    },
+    {
+      "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md.meta",
+      "path": "Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md.meta",
+      "source_sha256": "36ae72aca39db4135a4d69de1e0e9e5bedc3b2b89e2ec736dc66a957125d95ec",
+      "sha256": "36ae72aca39db4135a4d69de1e0e9e5bedc3b2b89e2ec736dc66a957125d95ec",
+      "bytes": 60
+    }
+  ]
+}

@@ -11,5 +11,5 @@ Native QA, GUI automation and private synthetic fixtures are NOT buyer files.
 The included practice example in this revision was authored with ChatGPT
 assistance: original sample receiver script, guide and native Unity authoring
 fixture for the controller, clip, prefabs, materials and scene. The native
-example uses only Unity primitives and the built-in Standard shader. No
+example uses only Unity primitives and an original ChatGPT-assisted schematic color shader with Built-in and Universal Render Pipeline passes. No
 third-party content or additional commercial rights are introduced.

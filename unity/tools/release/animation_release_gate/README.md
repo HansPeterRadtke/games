@@ -4,7 +4,8 @@ New combined buyer-facing EditorWindow, not a copied or republished vendor tool.
 It connects two independently first-party developed modules and exposes a single
 read-only source-indexed animation preflight workflow. The Animator Contract
 module now also reports impossible AND-conditions on the same typed parameter.
-The actual fixed-scope export must include ONLY three first-party HPR roots.
+The original fixed-scope export used three first-party HPR roots. The current
+private bundle is assembled under one root by the pinned qualified recipe.
 All QA and test fixtures remain outside buyer folders. Until real independent
 native Editor import and mouse/UI tests pass, this is a source candidate, not a
 retail product. Current publisher/commercial terms and paid demand require
@@ -94,3 +95,53 @@ Built-in teaching content only, not a standalone 3D model or runtime
 playback certification. Current active SRP, Fast Play and end-user
 platform acceptance remain unverified. No new SKU, commercial grant,
 independent current seller approval or public marketplace effect.
+
+
+## December 11 — exact single-root and dual-pipeline revision
+
+The previous practice-r1 is independently seller-verified private evidence;
+its old archive is retained. The current single-root revision nests the
+original Animator Contract and Event Receiver modules under the combined
+folder without duplicating their canonical source trees. The pinned
+`qa/qualified_single_root/assemble_bundle.py` and `layout.json` reconstruct
+all 51 exact native buyer source files. All 28 old GUIDs are unchanged;
+one original teaching shader and its metadata add the 29th. The core
+scanners, editor window, controller, clip, prefabs, scene, receiver and
+licences are unchanged. Only the original four sample material payloads,
+combined documentation/notice and assembled Animator guide wording change.
+The native archive (37,574 bytes) SHA-256 is
+`ed30e94660a26d63985d2e6d2dc0b0fd0a905525ba30298f59f6ae1c668b0c50`.
+The exact private source ZIP SHA-256 is
+`dc6e976c96785b29def12b9f7db5ad2e86397a5b76021276cc123ce378090f59`.
+
+Actual upgrade from the previous archive in Unity 2022 used native
+Editor folder moves in an isolated buyer; all 28 saved GUID/path identities
+were verified after relocation, no old duplicate root remained. The upgrade
+import logged two temporary CS2001 stale paths for the old scripts. Subsequent
+practice and reopened Editor checks passed; this is not a seamless hot
+upgrade claim. Follow the buyer guide, use a backup and reopen/verify
+compilation if old-path diagnostics occur. A direct unprepared import over
+modified existing assets or a relocated duplicate is not qualified.
+Fresh Unity 2022.3.22f1 and Unity 6000.6.8f1 active URP buyers and the
+upgrade buyer each passed 44 practice and 25 reopened-source checks.
+All original sample and intentionally separate copied-fault identities
+remain intact.
+
+The earlier exact sample rendered 226,320 magenta pixels under active URP.
+The new schematic shader's actual saved-camera renders in Unity 2022 Built-in
+and Unity 6.6 URP 17.6 contain zero magenta pixels and over 10,000 expected
+colored pixels in each teaching station. Both images were visually inspected.
+The actual active URP window scan and two true Edit-Play-Edit cycles with
+domain reload disabled passed in the same managed domain, five native saved
+scans, original play settings restored and vendor/source/manifest bytes
+preserved. Unity rewrote two private GraphicsSettings/QualitySettings
+files during graphical initialization; their differing hashes are retained.
+No claim of all project-settings bytes unchanged. The earlier baseline
+graphical run ended before the mouse action; preserve the failed attempt.
+
+The local installed Asset Store Tools 12.0.0 Tools/Animation validator
+checked the single vendor root: 34/34, zero issues, no compilation errors,
+exit 0. This is not marketplace approval. No HDRP, runtime callback
+delivery, hardware/player/platform or unrestricted upgrade claim. Preserve
+private rights, original standalone identities, sole seller review,
+Workshop conditional priority and HOLD_EXTERNAL_NO_NEW_SKU.

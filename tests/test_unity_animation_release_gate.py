@@ -17,7 +17,7 @@ def test_original_combined_product_has_stable_metadata_and_only_own_buyer_source
         m=re.search(r'^guid: ([0-9a-f]{32})$',meta.read_text(),re.M)
         assert m and m.group(1) not in guids
         guids.add(m.group(1))
-    assert len(guids)==18
+    assert len(guids)==19
     assert not any(p.name.startswith('HprPrivate') for p in paths)
     assert all((BUYER/name).is_file() for name in ('README.md','LICENSE.md','ThirdPartyNotices.md'))
 
@@ -97,7 +97,7 @@ def test_saved_dispatch_revision_displays_exact_configuration_and_latent_receive
     guide=(BUYER/'README.md').read_text()
     assert 'dispatch revision 1' in guide
     assert 'Missing required receivers remain visible' in guide
-    assert 'not a new product identity' in guide
+    assert 'same existing product identity, not a second paid product' in guide
     q=BASE/'qa/qualified_dispatch_r1/HprCombinedDispatchQa.cs'
     text=q.read_text()
     for term in ('HPR_COMBINED_OLD_DISPATCH_OMISSION_REPRODUCED',
@@ -114,7 +114,8 @@ def test_guided_practice_has_original_saved_references_and_no_intentional_broken
     ex=BUYER/'Examples'
     names={'Blue.mat','Green.mat','Orange.mat','Steel.mat','BlueController.prefab',
            'OrangeReceiver.prefab','GreenNested.prefab','ReadyController.controller',
-           'PracticePulse.anim','AnimationGatePractice.unity','HprGatePracticeReceiver.cs'}
+           'PracticePulse.anim','AnimationGatePractice.unity','HprGatePracticeReceiver.cs',
+           'PracticeColor.shader'}
     assert {p.name for p in ex.iterdir()}==names|{n+'.meta' for n in names}
     def guid(name):
         return re.search(r'(?m)^guid: ([0-9a-f]{32})$',(ex/(name+'.meta')).read_text()).group(1)
@@ -142,3 +143,46 @@ def test_guided_practice_has_original_saved_references_and_no_intentional_broken
                   'diagnostics preserve sample, copied assets and scene',
                   'fresh editor reopen read-only','HPR_GATE_PRACTICE_GUI_PASS'):
         assert token in qa
+
+def test_single_root_assembly_reconstructs_pinned_native_payload(tmp_path):
+    import importlib.util
+    import hashlib
+    import json
+    import pytest
+    qa = BASE / "qa/qualified_single_root"
+    spec = importlib.util.spec_from_file_location("gate_assembly", qa / "assemble_bundle.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    layout = json.loads((qa / "layout.json").read_text())
+    output = tmp_path / "buyer"
+    observed = mod.assemble(BASE.parent, output)
+    assert observed == {x["path"]: x["sha256"] for x in layout["files"]}
+    assert len(observed) == 51 and len([n for n in observed if n.endswith(".meta")]) == 29
+    assert {p.name for p in (output / "Assets").iterdir()} == {
+        "HPRAnimationReleaseGate", "HPRAnimationReleaseGate.meta"}
+    for row in layout["files"]:
+        assert hashlib.sha256((output / row["path"]).read_bytes()).hexdigest() == row["sha256"]
+    with pytest.raises(FileExistsError):
+        mod.assemble(BASE.parent, output)
+    layout["files"][0]["source_sha256"] = "0"*64
+    with pytest.raises(ValueError):
+        mod.assemble(BASE.parent, tmp_path / "wrong", layout)
+    assert not (tmp_path / "wrong").exists()
+
+def test_original_schematic_shader_and_native_lifecycle_fixture():
+    ex = BUYER / "Examples"
+    shader = (ex / "PracticeColor.shader").read_text()
+    assert '"RenderPipeline"="UniversalPipeline"' in shader
+    assert '"LightMode"="SRPDefaultUnlit"' in shader
+    assert "UnityObjectToClipPos" in shader and shader.count("SubShader") == 2
+    guid = re.search(r"(?m)^guid: ([0-9a-f]{32})$", (ex / "PracticeColor.shader.meta").read_text()).group(1)
+    for name in ("Blue", "Green", "Orange", "Steel"):
+        assert "m_Shader: {fileID: 4800000, guid: " + guid in (ex / (name + ".mat")).read_text()
+    qa = BASE / "qa/qualified_single_root"
+    text = (qa / "HprGateUrpLifecycleQa.cs").read_text()
+    for token in ("UniversalRenderPipelineAsset", "DisableDomainReload", "ReferenceEquals(originalDomain,Domain)",
+                  "entered==2&&returned==2&&scanCount==5", "baseline.SequenceEqual(Hashes())",
+                  "HPR_GATE_URP_FAST_PLAY_PASS"):
+        assert token in text
+    assert "AssetDatabase.MoveAsset(a,b)" in (qa / "HprGateSingleRootExportQa.cs").read_text()
+    assert len((qa / "migration-guid-paths.tsv").read_text().splitlines()) == 28
