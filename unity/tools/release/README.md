@@ -62,8 +62,14 @@ and retain the earlier script and guide. A separate exact private combined
 dispatch revision now integrates the verified correction and explains saved
 Animator hierarchy findings in its window; actual upgrade, fresh native buyer
 imports in both supported versions and the actual Unity 6.6 GUI passed. No
-automatic update of older archives or relocated co-install claim. See
-`animation_release_gate/README.md` and `qa/qualified_dispatch_r1/` there. Retain the no-standalone recommendation. See its README
+automatic update of older archives or relocated co-install claim. The sole
+seller independently qualified that exact earlier combined revision privately.
+The later same-product practice revision adds a real valid sample scene and
+copy-only guided fault exercise; exact upgrade, fresh native buyers, reopened
+scene and actual Unity 6.6 scan passed, with local validation 34/34. No
+intentional failure is shipped in the example assets. See
+`animation_release_gate/README.md`, `qa/qualified_dispatch_r1/` and
+`qa/qualified_practice_r1/` there. Retain the no-standalone recommendation. See its README
 and `qa/qualified_dispatch_r1/`. No commercial grant, new paid SKU, retail
 approval or marketplace publication.
 

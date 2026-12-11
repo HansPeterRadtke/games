@@ -17,7 +17,7 @@ def test_original_combined_product_has_stable_metadata_and_only_own_buyer_source
         m=re.search(r'^guid: ([0-9a-f]{32})$',meta.read_text(),re.M)
         assert m and m.group(1) not in guids
         guids.add(m.group(1))
-    assert len(guids)==6
+    assert len(guids)==18
     assert not any(p.name.startswith('HprPrivate') for p in paths)
     assert all((BUYER/name).is_file() for name in ('README.md','LICENSE.md','ThirdPartyNotices.md'))
 
@@ -108,3 +108,37 @@ def test_saved_dispatch_revision_displays_exact_configuration_and_latent_receive
                  'HPR_COMBINED_DISPATCH_GUI_PASS'):
         assert term in text
     assert not (BUYER/'Editor/HprCombinedDispatchQa.cs').exists()
+
+
+def test_guided_practice_has_original_saved_references_and_no_intentional_broken_examples():
+    ex=BUYER/'Examples'
+    names={'Blue.mat','Green.mat','Orange.mat','Steel.mat','BlueController.prefab',
+           'OrangeReceiver.prefab','GreenNested.prefab','ReadyController.controller',
+           'PracticePulse.anim','AnimationGatePractice.unity','HprGatePracticeReceiver.cs'}
+    assert {p.name for p in ex.iterdir()}==names|{n+'.meta' for n in names}
+    def guid(name):
+        return re.search(r'(?m)^guid: ([0-9a-f]{32})$',(ex/(name+'.meta')).read_text()).group(1)
+    scene=(ex/'AnimationGatePractice.unity').read_text()
+    for name in ('BlueController','OrangeReceiver','GreenNested'):
+        prefab=ex/(name+'.prefab')
+        assert 'm_SourcePrefab: {fileID: 100100000, guid: '+guid(prefab.name) in scene
+        text=prefab.read_text()
+        assert guid('ReadyController.controller') in text
+        assert guid('HprGatePracticeReceiver.cs') in text
+        assert 'm_Name: Indicator' in text
+    ctrl=(ex/'ReadyController.controller').read_text()
+    assert ctrl.count('m_ConditionEvent: Ready')==2
+    assert ctrl.count('m_ConditionMode: 1')==1 and ctrl.count('m_ConditionMode: 2')==1
+    assert guid('PracticePulse.anim') in ctrl
+    clip=(ex/'PracticePulse.anim').read_text()
+    assert 'functionName: OnPracticePulse' in clip
+    assert 'public void OnPracticePulse()' in (ex/'HprGatePracticeReceiver.cs').read_text()
+    guide=(BUYER/'README.md').read_text()
+    for token in ('deliberately **valid**','CLEAR_WITH_LIMITS','copied controller',
+                  'NO_RECEIVER_METHOD','ANIMATOR_DISABLED_SAVED','ANIMATOR_INACTIVE_SAVED'):
+        assert token in guide
+    qa=(BASE/'qa/qualified_practice_r1/HprGatePracticeQa.cs').read_text()
+    for token in ('only the three deliberate copies changed','originals stay valid',
+                  'diagnostics preserve sample, copied assets and scene',
+                  'fresh editor reopen read-only','HPR_GATE_PRACTICE_GUI_PASS'):
+        assert token in qa
