@@ -102,6 +102,23 @@ class AnimationEventAuditSourceContract(unittest.TestCase):
         self.assertNotIn("SAME_TIME_DUPLICATE_EVENT",qa)
         self.assertIn("current.failures == 3 && current.reviews == 5",qa)
 
+    def test_qualified_saved_dispatch_private_fixtures(self):
+        q = TOOL / 'qa/qualified_dispatch_r1'
+        d = (q/'HprDispatchProbe.cs').read_text()
+        for token in ('HPR_OLD_DISPATCH_OMISSION_REPRODUCED',
+                      'r.failures==2&&r.reviews==3', 'ANIMATOR_DISABLED_SAVED',
+                      'Inactive container/Animated child', 'latent receiver checks not suppressed',
+                      'NoEvents.prefab', 'FireEventsProbe.prefab'):
+            self.assertIn(token,d)
+        g=(q/'HprDispatchGuiQa.cs').read_text()
+        for token in ('HPR_EVENT_DISPATCH_GUI_PASS', 'exact private graphical scope',
+                      'reviews-only filter', 'read-only actual GUI preserved assets'):
+            self.assertIn(token,g)
+        self.assertFalse(any(ASSETS.rglob('HprDispatch*.cs')))
+        manual=(TOOL/'README.md').read_text()
+        self.assertIn('1bbb067da928bf0a3ad001d4c9644ed10b79a0dab6ef564ef9760ab0b1b092ca',manual)
+        self.assertIn('not a persistence or actual callback',manual)
+
     def test_true_domain_reload_disabled_editor_playmode_qa_is_not_shipped(self):
         source = (TOOL / 'qa/HprFastPlaymodeAcceptance.cs').read_text()
         for marker in ('#if UNITY_EDITOR && UNITY_6000_6_OR_NEWER',

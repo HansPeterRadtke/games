@@ -49,8 +49,11 @@ buyer imports and practice tests, the real sample GUI passed, and local
 Asset Store Tools returned 34/34. See its README, `qa/qualified_012/` and
 `qa/practice_013/`.
 The revised `animation_event_receiver_audit/` separately identifies saved
-disabled/inactive Animator configurations; its prior accepted archive and
-current revision acceptance limits remain separate. No commercial grant,
+disabled/inactive Animator configurations. Exact older omission reproduced,
+actual upgrade and fresh buyer imports in both supported Unity versions
+passed, including prior receiver checks, and actual Unity 6.6 saved-folder
+scan and review/failure filters passed. Prior archive and current native
+acceptance limits remain separate; see its README and `qa/qualified_dispatch_r1/`. No commercial grant,
 new paid SKU, independent seller approval or marketplace publication.
 
 ## Typical package flow (private candidate preparation only)
