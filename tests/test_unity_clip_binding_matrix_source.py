@@ -15,7 +15,7 @@ class ClipMatrixSourceContracts(unittest.TestCase):
         actual = {p.name for p in VENDOR.iterdir()}
         self.assertEqual(actual, {"Editor", "Editor.meta", "README.md",
             "README.md.meta", "LICENSE.md", "LICENSE.md.meta",
-            "ThirdPartyNotices.md", "ThirdPartyNotices.md.meta"})
+            "ThirdPartyNotices.md", "ThirdPartyNotices.md.meta", "Examples", "Examples.meta"})
         self.assertEqual({p.name for p in (VENDOR / "Editor").iterdir()},
             {"ClipBindingMatrix.cs", "ClipBindingMatrix.cs.meta",
              "VisiblePathIndex.cs", "VisiblePathIndex.cs.meta",
@@ -29,7 +29,36 @@ class ClipMatrixSourceContracts(unittest.TestCase):
             self.assertIsNotNone(match, str(meta))
             self.assertNotIn(match.group(1), guids)
             guids.add(match.group(1))
-        self.assertEqual(len(guids), 8)
+        self.assertEqual(len(guids), 18)
+
+    def test_actual_native_practice_source_and_scope(self):
+        examples = VENDOR / "Examples"
+        names = {"Blue.mat", "Green.mat", "Orange.mat", "Steel.mat",
+                 "CompatibleBlue.prefab", "CompatibleGreen.prefab", "RenamedOrange.prefab",
+                 "TipTravel.anim", "ClipBindingPractice.unity"}
+        self.assertEqual({p.name for p in examples.iterdir()}, names | {n + ".meta" for n in names})
+        scene = (examples / "ClipBindingPractice.unity").read_text()
+        for name in ("CompatibleBlue", "CompatibleGreen", "RenamedOrange"):
+            prefab = examples / (name + ".prefab")
+            guid = re.search(r"(?m)^guid: ([0-9a-f]{32})$", Path(str(prefab) + ".meta").read_text()).group(1)
+            self.assertIn("m_SourcePrefab: {fileID: 100100000, guid: " + guid, scene)
+            text = prefab.read_text()
+            self.assertIn("m_Name: Tip", text)
+            self.assertIn("m_Name: RenamedArm" if name == "RenamedOrange" else "m_Name: Arm", text)
+            self.assertNotIn("MonoBehaviour:", text)
+        for name in ("PracticeCamera", "PracticeKeyLight", "PracticeDisplayPlatform"):
+            self.assertIn("m_Name: " + name, scene)
+        clip = (examples / "TipTravel.anim").read_text()
+        self.assertIn("path: Arm/Tip", clip)
+        self.assertIn("value: {x: 0.88, y: 0, z: 0}", clip)
+        self.assertIn("value: {x: 0.6, y: 0, z: 0}", clip)
+        guide = (VENDOR / "README.md").read_text()
+        for token in ("0.1.3", "Practice example and documentation", "three resolution-loss cells", "Private evaluation only"):
+            self.assertIn(token, guide)
+        qa = (MATRIX / "qa/practice_013/HprClipPracticeQa.cs").read_text()
+        for token in ("three saved position axes", "only deliberate copied prefab changed",
+                      "three lost and three unchanged cells", "exact read-only preserved sample and other copy"):
+            self.assertIn(token, qa)
 
     def test_visible_scope_and_native_lookup_are_explicit(self):
         s = (VENDOR / "Editor/ClipBindingMatrix.cs").read_text()

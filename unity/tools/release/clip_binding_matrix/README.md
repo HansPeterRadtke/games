@@ -1,4 +1,4 @@
-# HPR Clip Binding Matrix 0.1.2 — privately native-qualified candidate
+# HPR Clip Binding Matrix 0.1.3 — privately native-qualified candidate
 
 This read-only Unity Editor diagnostic compares the exact same saved clip
 against two to six selected saved prefab Animator roots. It reports visible
@@ -102,3 +102,36 @@ No runtime playback, hidden-rig resolution, engine-wide compatibility,
 commercial rights, paid demand, seller or marketplace approval established.
 The private license remains restrictive. The single seller reviews the
 exact archive and evidence; no separate paid SKU or marketplace upload.
+
+
+## December 11 — 0.1.3 actual buyer practice example
+
+The exact retained 0.1.2 archive and historical validator warning remain
+preserved. The 0.1.3 private revision changes only the consumer README and
+adds an original native practice example: three saved prefab assets, four
+original colored materials, a saved grouped-position animation clip and a
+native scene with a purposeful camera and light. The 33 consumer files and
+18 GUID groups include the unchanged original implementation, metadata and
+restrictive private licence; all eight previous GUID identities remain.
+Exact native 24,992-byte archive SHA-256
+`4a08f37dd56766ef96ee5c5b046e740b91c8bca214b2140c3456a95b771d7635`.
+Separate buyer imports in Unity 2022.3.22f1 and 6000.6.8f1 passed the saved
+scene and exact binding checks. Two matching roots give six resolved cells;
+adding the intentionally renamed third root gives six resolved and three
+missing cells. The guided before/after exercise copies the two matching
+prefabs into a private folder, renames only the green copy and verifies
+three lost cells and three unchanged cells after root-order reversal.
+Original sample and vendor bytes remain unchanged. Actual Unity 6.6 sample
+window interaction passed, and the original saved-camera scene render and
+actual diagnostic screen were visually inspected. The schematic scene is
+for learning, not a finished standalone 3D product or playback demo;
+Built-in materials only, no untested pipeline claim.
+
+The installed local Asset Store Tools 12.0.0 Tools/Animation validator
+passed all 34 checks with no issues or compilation errors (exit 0).
+The guide now accurately explains the practice scene, grouped axes, exact
+saved prefab selection and separate copy/refactor workflow. The new scene
+is not a dummy validator workaround. The earlier exact 0.1.2 archive and
+its native and GUI evidence are retained separately. No commercial grant,
+standalone paid-demand evidence, independent seller approval or public
+marketplace submission. The private license is unchanged.

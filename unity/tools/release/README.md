@@ -40,12 +40,14 @@ Do not list it for sale until its GUI, license and buyer demand are verified.
 The private `clip_binding_matrix/` candidate compares the exact same saved
 animation clip against multiple explicitly selected prefab Animator roots.
 It checks visible path, component and Editor property resolution without
-editing assets. The exact unchanged private 0.1.2 archive now passed native
-buyer imports and matrix/baseline checks in Unity 2022.3.22f1 and 6000.6.8f1,
-plus actual Unity 6.6 baseline clipboard and changed-cell GUI acceptance.
-Unity's grouped transform axes corrected the original QA expectation, not
-the vendor implementation. Local Asset Store Tools returned 32/34 with
-demo-scene and documentation warnings; see its README and `qa/qualified_012/`.
+editing assets. The retained private 0.1.2 archive passed native buyer imports and matrix/
+baseline checks in Unity 2022.3.22f1 and 6000.6.8f1, plus actual Unity 6.6
+baseline clipboard and changed-cell GUI acceptance. The 0.1.3 revision adds
+an actual native practice scene and guided comparison, with unchanged
+implementation and existing GUIDs. Both supported editors passed exact
+buyer imports and practice tests, the real sample GUI passed, and local
+Asset Store Tools returned 34/34. See its README, `qa/qualified_012/` and
+`qa/practice_013/`.
 The revised `animation_event_receiver_audit/` separately identifies saved
 disabled/inactive Animator configurations; its prior accepted archive and
 current revision acceptance limits remain separate. No commercial grant,

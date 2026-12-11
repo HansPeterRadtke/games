@@ -1,4 +1,4 @@
-# HPR Clip Binding Matrix 0.1.2 — private evaluation only
+# HPR Clip Binding Matrix 0.1.3 — private evaluation only
 
 Open Tools > HPR > Clip Binding Matrix. Choose one saved animation clip and
 two to six distinct saved prefab assets under Assets, each with an Animator
@@ -43,7 +43,51 @@ review-only. This compares observed status, not file hashes, animation key
 values, intended object identity, Animator Controller usage or playback.
 A changed Editor version, clip subasset ID or prefab set requires recapture.
 
-This revision's native import, real mouse interaction and baseline clipboard
-workflow remain unqualified until licensed Editor tests are available.
+The preceding 0.1.2 private release was verified in Unity 2022.3.22f1 and
+6000.6.8f1, including the native matrix and saved baseline tests and
+the actual Unity 6.6 baseline clipboard workflow. This revision adds a
+practice example and updated documentation; see its separate qualification
+evidence for the exact archive.
 
 Imported baselines with a numeric/object-reference mode conflict are refused.
+
+
+## Practice example and documentation
+
+Open `Examples/ClipBindingPractice.unity` to view three original schematic
+joint assemblies. The blue and green assemblies have compatible `Arm/Tip`
+paths; the orange assembly intentionally has `RenamedArm/Tip` instead.
+The scene is a visual reference, not a running animation or a production
+robot model. Its materials are intended for the Built-in Render Pipeline.
+The diagnostic does not depend on these materials or the scene rendering.
+
+1. Open Tools > HPR > Clip Binding Matrix. From the Project window choose
+   `Examples/TipTravel.anim` as Shared clip. Choose the saved prefab assets
+   `CompatibleBlue.prefab` and `CompatibleGreen.prefab`, not their scene
+   instances. Inspect. The saved position binding is exposed as three
+   numeric X/Y/Z curves by Unity. Expect three rows, six resolved cells and
+   no missing or review cells. Uncheck the issues-only filter to see them.
+2. Add `RenamedOrange.prefab` as the third saved prefab and inspect again.
+   Expect six resolved and three PATH_MISSING cells. The missing cells refer
+   to the same three grouped position properties on the orange prefab.
+   A matching appearance does not establish compatible animation paths.
+3. For a before/after exercise, duplicate the blue and green prefab assets
+   into a separate folder under Assets outside this package. Use only those
+   two copies in the tool; inspect and capture a baseline. Copy its text if
+   desired. Open the green copy in Prefab Mode, rename `Arm` to `RefactoredArm`,
+   save it, exit Prefab Mode, and inspect the same two saved prefab identities
+   again. Expand Before / after binding observations and show changed cells.
+   Expect three resolution-loss cells on the green copy and three unchanged
+   resolved cells on the blue copy. Reordering the same two copies does not
+   invalidate the baseline. Do not select the original sample assets for this
+   deliberate modification. A new copy has a different identity: capture a
+   new baseline if you replace a selected prefab or switch Editor versions.
+4. Clear and restore the baseline using its copied text if desired. Delete
+   your disposable copies only when you no longer need them. The diagnostic
+   does not write assets, repair bindings, or run the clip.
+
+A Unity clip can contain grouped curves: an authored position curve can
+expose all three axis bindings after saving. The matrix counts native
+binding observations, not the number of manual keyframe authoring actions.
+No automatic retargeting, runtime animation playback, or material-pipeline
+compatibility is claimed. Private evaluation only; no commercial grant.
