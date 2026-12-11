@@ -87,3 +87,24 @@ def test_buyer_discloses_scope_and_commercial_rights():
                    'incomplete', 'create', 'asset store', 'not published',
                    'nested prefab', 'provider'):
         assert marker in s
+
+
+def test_saved_dispatch_revision_displays_exact_configuration_and_latent_receivers():
+    s=SRC.read_text()
+    assert 'FormatEventFinding(finding)' in s
+    assert '"saved configuration" : finding.functionName' in s
+    assert 'finding.animatorPath' in s and 'finding.explanation' in s
+    guide=(BUYER/'README.md').read_text()
+    assert 'dispatch revision 1' in guide
+    assert 'Missing required receivers remain visible' in guide
+    assert 'not a new product identity' in guide
+    q=BASE/'qa/qualified_dispatch_r1/HprCombinedDispatchQa.cs'
+    text=q.read_text()
+    for term in ('HPR_COMBINED_OLD_DISPATCH_OMISSION_REPRODUCED',
+                 'HPR_COMBINED_DISPATCH_R1_PASS', 'ANIMATOR_DISABLED_SAVED',
+                 'ANIMATOR_INACTIVE_SAVED', 'both latent missing receivers retained',
+                 'exact full animator scan', 'incomplete priority', 'create-only report',
+                 'all saved nonvendor source preserved', 'actual scan read-only',
+                 'HPR_COMBINED_DISPATCH_GUI_PASS'):
+        assert term in text
+    assert not (BUYER/'Editor/HprCombinedDispatchQa.cs').exists()

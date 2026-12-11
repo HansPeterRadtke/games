@@ -18,3 +18,38 @@ original saved controllers, clips, prefabs and package manifest afterward.
 It must be run in a fresh controlled buyer project with a new
 `HPR_ANIMATION_GATE_FAST_PLAY_RECEIPT` outside the project and must never
 be shipped. A passing source test alone is **not** a Play Mode acceptance.
+
+
+## December 11 — combined saved-dispatch revision 1
+
+The independently verified standalone Event dispatch correction is now included
+in an exact three-module combined revision, not a new product identity. The
+combined window identifies each saved Animator hierarchy, explains configuration
+reviews without a callback name, and keeps missing receiver findings visible.
+All original sixteen GUID groups remain unchanged. The older two combined
+archives and their separate evidence remain preserved. The exact native archive
+(22,445 bytes) SHA-256 is
+`2d0687a07f36a07ca8c75180f96f11a10e137b55a964b743ac814aa2757490c9`.
+Exact private source ZIP SHA-256
+`f08c56fbf14a1024119bc348aa9051b9c6144ee8b22f5eca473167fdb32e4840`.
+
+The actual old-bundle Unity 2022 upgrade retained all saved fixture bytes.
+The original combined report covered fourteen controllers, twenty events,
+fifteen Animator findings (six impossible conditions), five required callback
+failures and five Event reviews; the corrected report retains every failure and
+adds precisely two disabled-component reviews and one inactive-ancestor review.
+Separate fresh native Unity 2022.3.22f1 and 6000.6.8f1 buyers passed the original
+and new saved-fixture checks, folder scope, incomplete priority and create-only
+JSON. Actual Unity 6.6 GUI scan passed and the saved configuration details were
+visually inspected. Exact vendor bytes and saved nonvendor source preserved.
+The current native fixtures use Built-in rendering; prior fast Play Mode and
+other pipeline evidence do not establish this archive's acceptance. No runtime
+delivery, cross-platform or co-install safety claim; the shared GUIDs require
+coherent replacement rather than duplicate relocated copies. The private
+license is unchanged, and no commercial authorization or standalone SKU follows.
+
+Local installed Asset Store Tools 12.0.0, Tools/Animation, checked all three
+vendor roots together: 33 of 34 passed, one missing-demo-scene warning,
+no compilation errors, exit 1. This is not a clean retail or marketplace
+verdict. Any future teaching example must be meaningful and separately
+qualified, not a dummy scene.

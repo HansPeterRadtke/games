@@ -58,8 +58,12 @@ scan and review/failure filters passed. Prior archive and current native
 acceptance limits remain separate. The sole seller independently verified
 the exact private dispatch revision; local validation is 33/34 (missing
 demo scene). The older Animation Release Gate archives share its six GUIDs
-but contain the older script and guide: no automatic integrated update or
-co-install claim. Retain the no-standalone recommendation. See its README
+and retain the earlier script and guide. A separate exact private combined
+dispatch revision now integrates the verified correction and explains saved
+Animator hierarchy findings in its window; actual upgrade, fresh native buyer
+imports in both supported versions and the actual Unity 6.6 GUI passed. No
+automatic update of older archives or relocated co-install claim. See
+`animation_release_gate/README.md` and `qa/qualified_dispatch_r1/` there. Retain the no-standalone recommendation. See its README
 and `qa/qualified_dispatch_r1/`. No commercial grant, new paid SKU, retail
 approval or marketplace publication.
 

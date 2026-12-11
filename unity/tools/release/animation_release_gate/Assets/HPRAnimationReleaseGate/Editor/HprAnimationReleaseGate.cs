@@ -100,11 +100,23 @@ namespace HPR.AnimationReleaseGate
                 writer.Write(bytes, 0, bytes.Length);
         }
 
+        // Saved dispatch reviews have no callback name or event time. Display
+        // their actual saved Animator hierarchy and explanation instead of a
+        // misleading empty callback column.
+        private static string FormatEventFinding(HprEventFinding finding)
+        {
+            string subject = string.IsNullOrEmpty(finding.functionName) ?
+                "saved configuration" : finding.functionName;
+            return finding.severity + " · " + finding.code + " · " +
+                finding.prefabPath + " · " + finding.animatorPath + " · " + subject +
+                " — " + finding.explanation;
+        }
+
         private void OnGUI()
         {
             GUILayout.Space(8);
             GUILayout.Label("HPR ANIMATION RELEASE GATE", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Check Animator parameter contracts, impossible transition conditions, and saved prefab Animation Event callbacks together. No automatic repairs or changes to your Unity assets.", MessageType.Info);
+            EditorGUILayout.HelpBox("Check Animator parameter contracts, impossible transition conditions, and saved prefab Animation Event callbacks and disabled/inactive configuration together. No automatic repairs or changes to your Unity assets.", MessageType.Info);
             EditorGUILayout.LabelField("Animator scope: ALL saved controllers in Assets/", EditorStyles.miniLabel);
             selectedPrefabFolder = (DefaultAsset)EditorGUILayout.ObjectField("Animation Event prefab folder (optional)",
                 selectedPrefabFolder, typeof(DefaultAsset), false);
@@ -162,8 +174,7 @@ namespace HPR.AnimationReleaseGate
                 GUILayout.Space(10);
                 EditorGUILayout.LabelField("SAVED ANIMATION EVENTS", EditorStyles.boldLabel);
                 foreach (var finding in report.events.findings)
-                    EditorGUILayout.LabelField(finding.severity + " · " + finding.code + " · " +
-                        finding.prefabPath + " · " + finding.functionName,
+                    EditorGUILayout.LabelField(FormatEventFinding(finding),
                         EditorStyles.wordWrappedLabel);
             }
             EditorGUILayout.EndScrollView();
