@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -28,7 +29,7 @@ public static class TerrainBorderNativeQa
         Check(Application.isBatchMode&&Directory.Exists(Output)&&
             Directory.GetParent(Application.dataPath).FullName==Project,
             "Only exact isolated private native project.");
-        Check(Project.StartsWith("/data/var/marketplace-account-setup/unity-producer-current/receipt-CALTASK_b6fdfe5ee32b87a9e7db/",StringComparison.Ordinal),"Exact authorized receipt root.");
+        Check(Project.StartsWith("/data/var/marketplace-account-setup/unity-producer-current/receipt-CALTASK_bbe6710bf56099bf780c/",StringComparison.Ordinal),"Exact authorized receipt root.");
     }
     static void Write(string name,string body)
     {
@@ -93,6 +94,13 @@ public static class TerrainBorderNativeQa
         Check(TerrainBorderMath.Geometry(a,new Footprint(9.5,0,10,20),Facing.PositiveX,.01).status=="HORIZONTAL_OVERLAP","Overlap");
         Check(TerrainBorderMath.Geometry(a,new Footprint(10,3,10,15),Facing.PositiveX,.01).status=="PARTIAL_EDGE","Partial");
         Check(TerrainBorderMath.Geometry(a,new Footprint(10,20,10,20),Facing.PositiveX,.01).status=="NO_COMMON_SPAN","Corner is not edge");
+        foreach(double offset in new[]{20d,21d})
+        {
+            var apart=TerrainBorderMath.Geometry(a,new Footprint(10,offset,10,20),Facing.PositiveX,25);
+            Check(apart.status=="NO_COMMON_SPAN"&&!apart.hasCommonSpan&&!apart.fullSpan,"No full span for corner or disjoint tiles despite tolerance");
+        }
+        var tiny=TerrainBorderMath.Geometry(a,new Footprint(10,19,10,20),Facing.PositiveX,25);
+        Check(tiny.hasCommonSpan&&tiny.fullSpan&&tiny.status=="FULL_EDGE_WITHIN_TOLERANCE","Positive overlap with endpoints inside explicit tolerance");
         Check(TerrainBorderMath.Geometry(a,b,Facing.NegativeX,.01).status=="WRONG_SIDE","Incorrect direction");
         Check(TerrainBorderMath.Geometry(a,new Footprint(0,20,10,20),Facing.PositiveZ,.01).status=="FULL_EDGE_WITHIN_TOLERANCE","Positive Z");
         Check(TerrainBorderMath.Geometry(a,new Footprint(0,-20,10,20),Facing.NegativeZ,.01).status=="FULL_EDGE_WITHIN_TOLERANCE","Negative Z");
@@ -187,6 +195,8 @@ public static class TerrainBorderNativeQa
         Check(r.geometry.status=="PARTIAL_EDGE"&&r.heights!=null,"Actual partial span");Close(r.heights.start,25,1e-6,"Partial start");Close(r.heights.end,100,1e-6,"Partial end");
         b.transform.position=new Vector3(100,5,100);Save(scene);
         Check(TerrainBorderScene.Inspect(a,b,Facing.PositiveX,.01,.01).heights==null,"Actual corner has no comparison");
+        var corner=TerrainBorderScene.Inspect(a,b,Facing.PositiveX,100,.01);
+        Check(corner.geometry.status=="NO_COMMON_SPAN"&&!corner.geometry.hasCommonSpan&&!corner.geometry.fullSpan&&corner.heights==null,"Actual corner never full span at maximum tolerance");
         b.transform.position=new Vector3(100,5,0);Save(scene);
         Check(TerrainBorderScene.Inspect(a,b,Facing.NegativeX,.01,.01).heights==null,"Wrong direction has no comparison");
         // Links are observed, never changed by the vendor. Fixture uses explicit public link APIs.
@@ -214,9 +224,63 @@ public static class TerrainBorderNativeQa
         Save(scene);
         Check(!SceneManager.GetActiveScene().isDirty,"Private fixture saved");
     }
+    static readonly BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
+    static T Field<T>(TerrainBorderWindow w,string name)=>(T)typeof(TerrainBorderWindow).GetField(name,Private).GetValue(w);
+    static void Invoke(TerrainBorderWindow w,string name)=>typeof(TerrainBorderWindow).GetMethod(name,Private).Invoke(w,null);
+    static void SelectTwo(Terrain a,Terrain b)
+    {
+        Selection.objects=new UnityEngine.Object[]{a.gameObject,b.gameObject};
+        Check(Selection.gameObjects.Length==2&&Selection.activeGameObject!=null,"Native two-object selection");
+    }
+    static void SelectionWorkflow(bool old)
+    {
+        EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        var a=Find("Practice A");var b=Find("Practice B");
+        var w=ScriptableObject.CreateInstance<TerrainBorderWindow>();
+        try
+        {
+            SelectTwo(a,b);Invoke(w,"FromSelection");
+            Check(Field<Terrain>(w,"a")!=null&&Field<Terrain>(w,"b")!=null,"Valid selection assigned both objects");
+            // Force the known valid facing on a pair with the active A chosen by the editor.
+            var side=Field<Terrain>(w,"a")==a?Facing.PositiveX:Facing.NegativeX;
+            typeof(TerrainBorderWindow).GetField("direction",Private).SetValue(w,side);
+            Invoke(w,"Inspect");Check(Field<TerrainBorderReport>(w,"report")!=null,"Valid selection has a report");
+            Selection.objects=new UnityEngine.Object[]{a.gameObject};Invoke(w,"FromSelection");
+            Check(!string.IsNullOrEmpty(Field<string>(w,"error")),"Invalid single-object selection warning");
+            if(old)
+            {
+                Check(Field<TerrainBorderReport>(w,"report")!=null&&Field<Terrain>(w,"a")!=null&&Field<Terrain>(w,"b")!=null,"Reproduced old stale snapshot and old inputs");
+                return;
+            }
+            Check(Field<TerrainBorderReport>(w,"report")==null&&Field<Terrain>(w,"a")==null&&Field<Terrain>(w,"b")==null,"Invalid selection removes stale snapshot and old inputs");
+            var empty=new GameObject("Private non-terrain");
+            try
+            {
+                Selection.objects=new UnityEngine.Object[]{a.gameObject,empty};Invoke(w,"FromSelection");
+                Check(Field<TerrainBorderReport>(w,"report")==null&&Field<Terrain>(w,"a")==null&&Field<Terrain>(w,"b")==null&&!string.IsNullOrEmpty(Field<string>(w,"error")),"Two objects with one non-terrain cannot reuse old snapshot");
+            }
+            finally{UnityEngine.Object.DestroyImmediate(empty);}
+            EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);a=Find("Practice A");b=Find("Practice B");
+            SelectTwo(a,b);Invoke(w,"FromSelection");
+            Check(Field<TerrainBorderReport>(w,"report")==null&&string.IsNullOrEmpty(Field<string>(w,"error")),"Valid recovery clears warning without auto-inspection");
+            side=Field<Terrain>(w,"a")==a?Facing.PositiveX:Facing.NegativeX;
+            typeof(TerrainBorderWindow).GetField("direction",Private).SetValue(w,side);
+            Invoke(w,"Inspect");Check(Field<TerrainBorderReport>(w,"report")!=null&&Field<TerrainBorderReport>(w,"report").heights!=null,"Valid recovery inspects fresh geometry");
+            Check(!SceneManager.GetActiveScene().isDirty,"Recovery leaves saved scene clean");
+        }
+        finally{Selection.objects=Array.Empty<UnityEngine.Object>();UnityEngine.Object.DestroyImmediate(w);}
+    }
+    public static void ReproduceOld()
+    {
+        Scope();var a=new Footprint(0,0,10,20);var b=new Footprint(10,20,10,20);
+        var g=TerrainBorderMath.Geometry(a,b,Facing.PositiveX,25);
+        Check(g.status=="NO_COMMON_SPAN"&&!g.hasCommonSpan&&g.fullSpan,"Reproduced old contradictory full-span flag");
+        SelectionWorkflow(true);
+        Write("old-defects.txt","HPR_TERRAIN_010_DEFECTS_REPRODUCED "+Application.unityVersion+" checks="+checks);
+    }
     public static void Verify()
     {
-        Scope();Pure();VerifySampleInternal("");PrivateNegativeCases();
+        Scope();Pure();VerifySampleInternal("");SelectionWorkflow(false);PrivateNegativeCases();
         Write("result.txt","HPR_TERRAIN_NATIVE_PASS "+Application.unityVersion+" checks="+checks);
     }
     public static void Reopen()

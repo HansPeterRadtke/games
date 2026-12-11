@@ -71,7 +71,38 @@ public static class TerrainBorderGuiQa
                 Check(Clean()&&EditorGUIUtility.systemCopyBuffer==JsonUtility.ToJson(Get<TerrainBorderReport>("report"),true),"Actual copy exact JSON.");
                 Write("copied.json",EditorGUIUtility.systemCopyBuffer);Delay(7);return;
             }
-            if(stage==7){Write("copy-ready.txt","Actual clipboard copy verified.");stage=8;return;}
+            if(stage==7)
+            {
+                Write("copy-ready.txt","Actual clipboard copy verified.");
+                Selection.objects=new UnityEngine.Object[]{a.gameObject};window.Focus();Delay(20);return;
+            }
+            if(stage==20)
+            {
+                Check(Selection.gameObjects.Length==1&&Get<TerrainBorderReport>("report")!=null,"Old snapshot remains until explicit selection action.");
+                Write("invalid-selection-ready.txt","One actual terrain selected; click Use selection to invalidate.");stage=21;return;
+            }
+            if(stage==21&&Get<TerrainBorderReport>("report")==null)
+            {
+                Check(Get<Terrain>("a")==null&&Get<Terrain>("b")==null&&!string.IsNullOrEmpty(Get<string>("error"))&&Clean(),"Invalid actual selection clears old inputs and report, no scene edits.");
+                Delay(22);return;
+            }
+            if(stage==22){Write("invalid-view-ready.txt","Old report absent, both fields empty, explicit warning.");stage=23;return;}
+            if(stage==23&&File.Exists(Path.Combine(output,"recover")))
+            {Select(a,b);window.Focus();Delay(24);return;}
+            if(stage==24){Write("recovery-selection-ready.txt","Two actual valid objects selected again.");stage=25;return;}
+            if(stage==25&&Get<Terrain>("a")==a&&Get<Terrain>("b")==b)
+            {
+                Check(Get<TerrainBorderReport>("report")==null&&string.IsNullOrEmpty(Get<string>("error"))&&Clean(),"Valid selection clears warning but does not restore stale snapshot.");
+                Write("recovery-ready.txt","Valid selection applied without stale report.");stage=26;return;
+            }
+            if(stage==26&&Get<TerrainBorderReport>("report")!=null)
+            {
+                var r=Get<TerrainBorderReport>("report");
+                Check(r.heights!=null&&Math.Abs(r.heights.maxAbsolute-1.25)<.004&&Clean(),"Fresh inspect after invalid selection.");
+                Check(JsonUtility.ToJson(r,true)!=File.ReadAllText(Path.Combine(output,"copied.json")).TrimEnd(),"New snapshot differs from prior copied report.");
+                Write("recovered.json",JsonUtility.ToJson(r,true));Delay(27);return;
+            }
+            if(stage==27){Write("recovery-inspect-ready.txt","Fresh actual inspect verified after recovery.");stage=8;return;}
             if(stage==8&&Get<Terrain>("a")==b&&Get<Terrain>("b")==a)
             {
                 Check(Get<Facing>("direction")==Facing.NegativeX&&Get<TerrainBorderReport>("report")==null&&Clean(),"Swap reverses facing and invalidates snapshot.");

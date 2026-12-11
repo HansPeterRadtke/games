@@ -94,7 +94,7 @@ namespace HPR.TerrainBorders
             }
             g.commonStart=Math.Max(g.startA,g.startB);g.commonEnd=Math.Min(g.endA,g.endB);
             g.hasCommonSpan=g.commonEnd>g.commonStart;
-            g.fullSpan=Math.Abs(g.startA-g.startB)<=tolerance&&Math.Abs(g.endA-g.endB)<=tolerance;
+            g.fullSpan=g.hasCommonSpan&&Math.Abs(g.startA-g.startB)<=tolerance&&Math.Abs(g.endA-g.endB)<=tolerance;
             g.horizontalWithinTolerance=Math.Abs(g.separation)<=tolerance;
             g.status=!g.correctSide?"WRONG_SIDE":!g.hasCommonSpan?"NO_COMMON_SPAN":
                 g.separation>tolerance?"HORIZONTAL_GAP":g.separation< -tolerance?"HORIZONTAL_OVERLAP":

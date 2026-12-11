@@ -29,8 +29,10 @@ namespace HPR.TerrainBorders
 
         void FromSelection()
         {
+            // An explicit selection attempt replaces the prior inputs and snapshot, even if invalid.
+            Clear();a=null;b=null;
             var objects=Selection.gameObjects;var active=Selection.activeGameObject;
-            if(objects.Length!=2||active==null)
+            if(objects.Length!=2||active==null||Array.IndexOf(objects,active)<0)
             {error="Select exactly two terrain GameObjects; the active one becomes A.";return;}
             var first=active.GetComponent<Terrain>();Terrain second=null;
             foreach(var obj in objects)if(obj!=active)second=obj.GetComponent<Terrain>();

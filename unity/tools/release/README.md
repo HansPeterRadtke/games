@@ -298,7 +298,7 @@ remains preserved. Private evaluation only; no new paid SKU, publication
 or commercial grant. The direct free competitor and Workshop's conditional
 retail priority remain relevant.
 
-### Terrain Border Inspector (private 0.1.0)
+### Terrain Border Inspector (private 0.1.1)
 
 See [terrain_border_inspector/README.md](terrain_border_inspector/README.md).
 Original read-only editor diagnostic for two saved root terrains. Measures
@@ -312,3 +312,7 @@ are retained in the private producer evidence. Does not repair seams,
 synchronize GPU painting or certify rendered LOD, runtime, device or
 pipeline behavior. Independent seller review, commercial rights and
 willingness to pay remain unresolved. No external listing.
+Version 0.1.1 corrects the no-common-span flag and stale report after an
+invalid explicit selection. Both supported native buyer imports and the
+actual GUI recovery workflow passed; the local validator returned 34/34.
+The original 0.1.0 remains retained privately; no rights change.

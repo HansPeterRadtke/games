@@ -48,7 +48,7 @@ def test_actual_vendor_scope_and_private_license(files):
                        for name in ("Math", "Scene", "Window")}
     assert b"Private evaluation only" in files[ROOT + "/LICENSE.md"]
     assert b"OpenAI ChatGPT" in files[ROOT + "/ThirdPartyNotices.md"]
-    assert b"0.1.0" in files[ROOT + "/README.md"]
+    assert b"0.1.1" in files[ROOT + "/README.md"]
     assert not any("/Private" in x or "/qa/" in x for x in files)
 
 def test_actual_saved_scene_references_every_sample_terrain(files):
@@ -102,3 +102,13 @@ def test_duplicate_guid_rejected(files):
     files[names[1]] = files[names[0]]
     with pytest.raises(ValueError, match="GUID"):
         V.native_assets(files, ROOT, 13)
+
+
+def test_no_full_span_and_no_stale_selection_source_contract(files):
+    # Native fixtures separately reproduce the old behavior and exercise actual Unity selection.
+    math = files[ROOT + "/Editor/TerrainBorderMath.cs"]
+    window = files[ROOT + "/Editor/TerrainBorderWindow.cs"]
+    assert b"g.fullSpan=g.hasCommonSpan&&" in math
+    selection = window.split(b"void FromSelection()", 1)[1].split(b"void Inspect()", 1)[0]
+    assert selection.index(b"Clear();a=null;b=null;") < selection.index(b"if(objects.Length!=2")
+    assert b"Array.IndexOf(objects,active)<0" in selection

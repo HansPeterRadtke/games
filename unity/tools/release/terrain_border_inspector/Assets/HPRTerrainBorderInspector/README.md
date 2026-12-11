@@ -1,4 +1,4 @@
-# Terrain Border Inspector — private evaluation 0.1.0
+# Terrain Border Inspector — private evaluation 0.1.1
 
 A read-only Editor tool for diagnosing terrain tile borders before changing them.
 
@@ -9,7 +9,9 @@ A read-only Editor tool for diagnosing terrain tile borders before changing them
    GPU data or save your work.
 2. Open **Tools > HPR > Terrain Border Inspector**. Drag two enabled root
    Terrain components into A and B, or select exactly two Terrain GameObjects
-   and use the selection button (the active object becomes A).
+   and use the selection button (the active object becomes A). An invalid
+   selection clears both previous inputs and their report; select two valid
+   terrains and inspect again.
 3. Pick the facing edges using world axes. If B is east of A, use A +X /
    B -X. If B is north of A, use A +Z / B -Z. Set separate horizontal and
    height tolerances, in Unity world units (default 0.01 each).
