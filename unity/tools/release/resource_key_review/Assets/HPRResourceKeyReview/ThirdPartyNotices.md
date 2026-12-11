@@ -6,3 +6,8 @@ media, external library or package dependency is included. Unity and C#
 are third-party technologies subject to their own terms. Any authorized
 future listing must disclose actual AI assistance. Private QA is not buyer
 content. This notice does not grant commercial distribution rights.
+
+The optional guided practice scene, two original example text assets,
+and original sample component and guide were authored with ChatGPT
+assistance. The sample uses only Unity native camera and immediate-mode
+GUI facilities; no third-party art or media is included.

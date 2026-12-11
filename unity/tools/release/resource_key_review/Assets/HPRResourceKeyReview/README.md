@@ -44,13 +44,42 @@ comparison. The limits are 300,000 imported paths, 12,000 candidates,
 Large projects may need a narrower follow-up design; no partial scan is
 reported clean.
 
-For example, in a disposable project create two folders under Assets,
-each with a Resources/Items directory. Put one text asset named Sword.txt
-in each. Scan: both files share Items/Sword. Capture a baseline with
-one file, then use Unity to move that file outside its Resources directory
-or rename it, and scan again. Delete only your disposable exercise copies.
-Use this diagnostic together with actual Player testing when investigating
-a Resources.Load failure.
+## Included guided practice scene
+
+Open `Examples/Scenes/ResourceKeyPractice.unity` in a disposable Unity
+project and enter Play Mode. The optional example component performs two
+actual typed Resources lookups: both files are named Sword.txt, but their
+keys end in Items/Sword and Other/Sword. The screen displays their distinct
+observed text. Stop Play Mode before using the Editor scanner. The optional
+scene does not change the read-only scanner or require any runtime component
+in your own game.
+
+In an otherwise empty project the two original sample files contribute
+exactly two supported candidates, with no collision. The scanner includes
+them in normal project-wide totals. The original source is clean: no
+deliberate broken lookup or duplicate key is shipped.
+
+To practice a change without altering the shipped example, create disposable
+folders in an isolated project and use Unity to copy the two Sword.txt
+assets into these exact new paths:
+
+- Assets/HPRResourceKeyExercise/A/Resources/HPRResourceKeyExercise/Items/Sword.txt
+- Assets/HPRResourceKeyExercise/A/Resources/HPRResourceKeyExercise/Other/Sword.txt
+
+Capture a baseline. Duplicate the first exercise file into
+Assets/HPRResourceKeyExercise/B/Resources/HPRResourceKeyExercise/Items/Sword.txt,
+and use Unity to move the second exercise file into
+Assets/HPRResourceKeyExercise/A/Resources/HPRResourceKeyExercise/Renamed/Sword.txt.
+Scan again. You should see two collision rows for the exercise Items/Sword
+key, an added candidate, and a GUID-preserving key change from Other/Sword
+to Renamed/Sword. The original two practice keys remain unchanged. The tool
+does not decide which duplicate would load, and the exercise is not a
+production asset layout. Clear your session baseline and remove only the
+disposable exercise folder when finished. Do not copy conflicting resources
+into a real release project.
+
+Use actual Player testing for real build-only failures. The optional practice
+scene is an Editor Play Mode illustration, not a built Player certification.
 
 Private evaluation only. No commercial distribution, redistribution,
 marketplace upload or separate paid listing is authorized.

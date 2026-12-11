@@ -363,3 +363,12 @@ Addressables, general load semantics, or commercial-rights claim.
 Potential companion to Player Reference Probe or package preflight;
 not an approved separate paid SKU. Native GUI/lifecycle and local
 validator evidence are qualified separately from native batch evidence.
+
+
+The same Resource Key Review product now has a genuine clean guided
+practice scene: two same-name text files under distinct loading paths,
+an optional sample component and a copy-only exercise. Native fresh
+2022 and 6.6 imports and previous-package upgrade/reopen passed; no
+deliberate conflicting Resources keys ship. The original scanner and
+six previous GUID groups are unchanged. See the current private practice
+qualification and limitations in `resource_key_review/README.md`.

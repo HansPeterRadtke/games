@@ -52,3 +52,55 @@ the buyer archive. Seller must assess the applicable demonstration
 requirement; do not claim a marketplace waiver. Native buyer readback
 before and after validation matched; installed validator source hashes
 remained unchanged.
+
+
+## December 11 — guided practice revision (same product)
+
+The original 0.1.0-private archive above remains intact and its full
+native, GUI, domain-reload and local-validator evidence is historical.
+The current practice revision adds a genuine saved scene, optional
+sample component and two clean original TextAssets whose common filename
+has different complete relative Resources keys. The read-only scanner
+implementation and all six original GUIDs are unchanged; two guide/notice
+payloads changed, 19 new files added, total 29 files and 21 GUID groups.
+Exact native archive SHA-256
+`8b783d5023ddf6be9c14cc72f12d59c1c1472df96dd6893c71b05289c151e5f4`,
+14,094 bytes; exact private source ZIP SHA-256
+`473b41968c2d10909301e2bec5e1663178d7a34c75e6543e2ca993e078777225`.
+
+Actual 2022.3.22f1 prior-package upgrade and fresh independent
+2022.3.22f1/6000.6.8f1 buyers each passed 31 native practice and nine
+fresh-reopen checks. Original shipped keys load their distinct text;
+the original two supported candidates are clear. Copying them into
+the guide's disposable exercise namespace is clear with four candidates.
+Duplicating one copied key and moving the other creates five supported
+candidates, two collision rows, one added candidate and one GUID-preserving
+key change. The original shipped source is byte-exact and clean.
+The first upgrade readback helper was scoped to the previous receipt,
+so it stopped after importing the old package. The old import was
+verified in the current owned receipt before continuing, without
+repeating the import. No product fault or external effect.
+
+Both actual graphical Game View examples passed: Unity 2022.3.22f1
+Built-in and Unity 6000.6.8f1 active URP. Each scene loaded its two exact
+distinct TextAssets in actual Play Mode, refused the editor scan during
+Play, returned to Edit Mode and restored the original Play settings.
+Actual native Game View screenshots were visually inspected in both
+pipelines: both observed values and the copy-only instructions are
+legible, with no synthetic replacement or image upscaling. The exact
+buyer assets and project package manifest remained unchanged. Built-in
+graphics/quality/editor-settings file hashes also matched; Unity rewrote
+the private URP GraphicsSettings and QualitySettings, with the original
+EditorSettings hash preserved. Unity's own QuickSearch indexing startup
+logged one out-of-range exception in the URP run; no product stack was
+involved, and actual sample, clean scan, source and return checks passed.
+This is not a built Player, arbitrary project-settings or universal
+graphics guarantee.
+
+The installed local Asset Store Tools 12.0.0 validator completed against
+the exact current single-root archive, category Tools/Utilities, with all
+34 checks passed, no warnings or compilation errors, exit zero. The
+previous missing-demo warning is resolved by the genuine clean sample
+scene and exercise. Buyer archive/source and validator implementation
+bytes remained exact. This remains private local technical evidence,
+not a provider review or authorization to distribute commercially.

@@ -10,7 +10,7 @@ SRC = BUYER / "Editor/HprResourceKeyReview.cs"
 def test_buyer_metadata_scope_and_private_rights():
     paths = [BUYER, *BUYER.rglob("*")]
     actual = [p for p in paths if not p.name.endswith(".meta")]
-    assert len(actual) == 6
+    assert len(actual) == 21
     guids = set()
     for p in actual:
         meta = Path(str(p) + ".meta")
@@ -18,7 +18,7 @@ def test_buyer_metadata_scope_and_private_rights():
         guid = re.search(r"(?m)^guid: ([0-9a-f]{32})$", meta.read_text()).group(1)
         assert guid not in guids
         guids.add(guid)
-    assert len([p for p in paths if p.is_file()]) + 1 == 10
+    assert len([p for p in paths if p.is_file()]) + 1 == 29
     assert {p.name for p in BUYER.iterdir() if p.is_file() and p.suffix != ".meta"} == {
         "README.md", "LICENSE.md", "ThirdPartyNotices.md"}
     assert "private evaluation" in (BUYER / "LICENSE.md").read_text().lower()
@@ -67,3 +67,45 @@ def test_actual_native_qa_is_separate():
                  "HPR_RESOURCE_KEY_NATIVE_PASS", "HPR_RESOURCE_KEY_REOPEN_PASS"):
         assert text in s
     assert not (BUYER / "Editor/HprResourceKeyQa.cs").exists()
+
+def test_original_six_guids_preserved_and_clean_practice_keys():
+    original = {
+        Path(str(BUYER) + ".meta"): "47fb91ea63274bef8729f74372b706fb",
+        BUYER / "Editor.meta": "eca7fa321c62499181b59a175115a33a",
+        Path(str(SRC) + ".meta"): "dd2242a6b9be4bdf92af212dd8db6d00",
+        BUYER / "LICENSE.md.meta": "848860ffe7bb4d7b9f4bbe44b156888e",
+        BUYER / "README.md.meta": "4a558a39ca1445e4b29a47dc14767b44",
+        BUYER / "ThirdPartyNotices.md.meta": "195e3fa551c24874b7b6cfb4419868fb",
+    }
+    for p, guid in original.items():
+        assert re.search(r"(?m)^guid: ([0-9a-f]{32})$", p.read_text()).group(1) == guid
+    ex = BUYER / "Examples"
+    files = [p for p in ex.rglob("*") if p.is_file() and not p.name.endswith(".meta")
+             and "Resources" in p.parts]
+    keys = ["/".join(p.parts[p.parts.index("Resources")+1:]) for p in files]
+    assert set(keys) == {"HPRResourceKeyPractice/Items/Sword.txt",
+                         "HPRResourceKeyPractice/Other/Sword.txt"}
+    assert len(files) == 2 and len({k.casefold() for k in keys}) == 2
+    assert {p.read_text().strip() for p in files} == {
+        "ARMORY: iron training sword", "ARCHIVE: ceremonial sword"}
+    assert not (BUYER / "HPRResourceKeyExercise").exists()
+
+def test_genuine_sample_scene_and_optional_runtime_component():
+    ex = BUYER / "Examples"
+    script = ex / "Scripts/HprResourceKeyPractice.cs"
+    guid = re.search(r"(?m)^guid: ([0-9a-f]{32})$",
+                     Path(str(script)+".meta").read_text()).group(1)
+    scene = (ex / "Scenes/ResourceKeyPractice.unity").read_text()
+    assert "m_Script: {fileID: 11500000, guid: "+guid+", type: 3}" in scene
+    assert "m_Name: Practice Camera" in scene and "orthographic: 1" in scene
+    assert "Resource Key Practice" in scene
+    text = script.read_text()
+    assert "Resources.Load<TextAsset>(key)" in text and "void Start()" in text
+    assert "ItemsObserved = Read(ItemsKey)" in text and "OtherObserved = Read(OtherKey)" in text
+    assert "UnityEditor" not in text and "File.Write" not in text and "UnityWebRequest" not in text
+    guide = (BUYER / "README.md").read_text()
+    for token in ("exactly two supported candidates", "HPRResourceKeyExercise/Items/Sword.txt",
+                  "HPRResourceKeyExercise/Renamed/Sword.txt", "not a built Player certification"):
+        assert token in guide
+    assert "HPR_RESOURCE_PRACTICE_NATIVE_PASS" in (BASE / "qa/qualified_practice/HprResourcePracticeQa.cs").read_text()
+    assert not any("Qa" in p.name for p in ex.rglob("*"))
