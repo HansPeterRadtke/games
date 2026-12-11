@@ -83,7 +83,23 @@ class ClipMatrixSourceContracts(unittest.TestCase):
         self.assertTrue((MATRIX / "qa/HprDispatchProbe.cs").is_file())
         self.assertTrue((MATRIX / "qa/PathIndexContracts.csproj").is_file())
         self.assertFalse(any(VENDOR.rglob("*NativeQa*")))
-        self.assertIn("No new native package", (MATRIX / "README.md").read_text())
+        manual = (MATRIX / "README.md").read_text()
+        self.assertIn("Historical source-only evidence", manual)
+        self.assertIn("3b258f79bf338e3a7bf9086d2bc15ed145b5cba1c5719d5b9628792e7c497f08", manual)
+        self.assertIn("No runtime playback", manual)
+        self.assertIn("marketplace approval established", manual)
+        qualified = MATRIX / "qa/qualified_012"
+        native = (qualified / "HprClipMatrixNativeQa.cs").read_text()
+        for token in ('keys.Length==8', 'keys.Distinct().Count()==8',
+                      'r.resolved==16&&r.missing==4&&r.review==28',
+                      'row.cells.Select(c=>c.code).SequenceEqual(expected[key])'):
+            self.assertIn(token, native)
+        snapshot = (qualified / "HprClipSnapshotNativeQa.cs").read_text()
+        self.assertIn('exact single scalar native binding', snapshot)
+        gui = (qualified / "HprClipBaselineGuiQa.cs").read_text()
+        for token in ('invalid paste preserves baseline and assets',
+                      'actual changed root comparison', 'final read-only check'):
+            self.assertIn(token, gui)
 
     def test_saved_dispatch_reviews_do_not_replace_receiver_scan(self):
         s = (EVENT / "Assets/HPRAnimationEventAudit/Editor/HprAnimationEventAudit.cs").read_text()

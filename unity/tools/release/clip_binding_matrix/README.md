@@ -1,4 +1,4 @@
-# HPR Clip Binding Matrix — private source candidate
+# HPR Clip Binding Matrix 0.1.2 — privately native-qualified candidate
 
 This read-only Unity Editor diagnostic compares the exact same saved clip
 against two to six selected saved prefab Animator roots. It reports visible
@@ -11,7 +11,9 @@ The producer-only qa folder must never ship. The private license and
 third-party/AI notice are inside the vendor root. No public submission or
 commercial distribution has been authorized.
 
-The source and native QA compile against the installed Unity 2022.3.22f1
+## Historical source-only evidence and former licensing gap
+
+The source and historical native QA compile against the installed Unity 2022.3.22f1
 and 6000.6.8f1 API assemblies. The pure hierarchy resolver has executable
 managed contract tests; these do not execute Unity APIs. On December 4,
 2026, the admitted native Editor launch stopped before loading the project
@@ -43,13 +45,60 @@ existing issues. Zero observed curves is not a pass. No automatic repair,
 source-byte comparison, animation key/value or playback certification.
 Clipboard import/export is explicitly user initiated and contains project
 asset names and paths. No file write or network request is performed.
-The private native QA adds a saved-prefab refactor and sole-curve removal
-fixture, but it has not executed in licensed Unity; native import, actual
-baseline panel and clipboard interactions and original visual checks remain
-outstanding. Do not treat source compile or pure contracts as native acceptance.
+The original private native QA added a saved-prefab refactor and sole-curve
+removal fixture; those source-only results did not establish native import
+or GUI acceptance. The current qualification below supersedes that historical
+status only for the exact unchanged 0.1.2 matrix archive.
 
 
 December 5 private correction: reject numeric/object-reference flag contradictions in
 imported baselines. Unity defines isPPtrCurve as the object-curve indicator.
 A reproduced previous pure-input acceptance was corrected; this does not change
 legitimate native bindings or establish native buyer acceptance.
+
+
+## December 11 native qualification of exact 0.1.2
+
+The existing legitimate Unity entitlement was independently observed working.
+The original 14 consumer files and all eight GUID groups remain unchanged.
+The exact 12,779-byte native archive was exported in 2022.3.22f1, then
+independently imported in 2022.3.22f1 and 6000.6.8f1; SHA-256
+`3b258f79bf338e3a7bf9086d2bc15ed145b5cba1c5719d5b9628792e7c497f08`.
+The first real matrix assertion failed: Unity exposes x/y/z as a group for
+each saved position curve. A separate native API diagnostic independently
+confirmed eight bindings and every expected cell. The corrected isolated
+fixture checks exact path/type/property/kind identities and all 48 cells:
+16 resolved, four missing, 28 review. Both actual native versions passed
+that matrix and the saved scalar baseline fixture, including root reorder,
+roundtrip, one deliberate prefab rename, and removal of the sole scalar
+curve. The original package and exact vendor bytes match in both buyers.
+
+The actual Unity 6.6 GUI passed inspection, baseline foldout/capture,
+clipboard copy/clear/paste, malformed input refusal preserving the baseline,
+one deliberate saved prefab rename, root-order reversal, comparison and
+changed-cell view. The other prefab and all vendor bytes remained unchanged.
+Actual original screenshots were retained and inspected for the comparison
+and changed-cell views. The corrected QA is in `qa/qualified_012/` and is
+separate from the older combined event/matrix fixture. No new native
+acceptance of the separate animation event revision is implied.
+
+The installed local Asset Store Tools 12.0.0 validator, revision
+`944773fcec4d9e1551bc8058523e5ccb649ab87e`, ran category Tools/Animation:
+32 of 34 checks passed, two warnings, exit 1, no compilation errors.
+The warnings are missing demo scenes and documentation not recognized by the
+heuristic. Its actual implementation looks for the word “documentation” in
+text files (or accepts PDF); that warning is not evidence that the existing
+README has no useful instructions. A meaningful included practice example
+and revised buyer guide are separate retail-readiness improvements, not a
+reason to add a dummy scene or a keyword solely to silence the validator.
+The validator and buyer source bytes were unchanged. No latest-store
+validator or marketplace review has been established.
+
+Private same-product qualification only. The exact archive intentionally
+retains its original consumer README, including the historical statement
+that native acceptance was pending; it must be updated in a separately
+qualified buyer-facing revision before any proposed retail distribution.
+No runtime playback, hidden-rig resolution, engine-wide compatibility,
+commercial rights, paid demand, seller or marketplace approval established.
+The private license remains restrictive. The single seller reviews the
+exact archive and evidence; no separate paid SKU or marketplace upload.
