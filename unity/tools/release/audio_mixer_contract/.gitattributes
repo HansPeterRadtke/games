@@ -1,0 +1,4 @@
+# Keep the Unity-authored serialized bytes, including native empty fields.
+Assets/HPRAudioMixerContract/Examples/Mixers/*.mixer -text whitespace=-blank-at-eol
+Assets/HPRAudioMixerContract/Examples/Scenes/*.unity -text whitespace=-blank-at-eol
+Assets/**/*.meta -text whitespace=-blank-at-eol
