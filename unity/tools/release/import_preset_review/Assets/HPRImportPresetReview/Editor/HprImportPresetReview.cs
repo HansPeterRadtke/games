@@ -22,6 +22,15 @@ namespace HPR.ImportPresetReview
         public List<PresetDifference> differences = new List<PresetDifference>();
     }
 
+    [Serializable] public sealed class PresetCopyReport
+    {
+        public string schema = "hpr.import-preset-review.v1";
+        public string status, reason, folder, unityVersion, activeTarget, filter;
+        public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
+        public int totalDifferences, includedDifferences;
+        public List<PresetDifference> differences = new List<PresetDifference>();
+    }
+
     // Inspect existing imported texture settings, never apply a preset.
     public static class HprPresetReview
     {
@@ -137,6 +146,43 @@ namespace HPR.ImportPresetReview
             }
         }
 
+        public const int MaxCopyRows = 1000, MaxCopyCharacters = 2000000;
+
+        public static bool MatchesFilter(PresetDifference row, string filter)
+        {
+            return string.IsNullOrEmpty(filter) ||
+                (row.asset+" "+row.property+" "+row.label+" "+row.preset).IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
+        }
+
+        // The text is a bounded current observation, never a partial or stale
+        // clipboard payload. The same predicate serves UI and copied rows.
+        public static bool TryBuildCopy(PresetReviewReport snapshot, string filter,
+            out string output, out string reason, Func<int,int,bool> cancel = null)
+        {
+            output = null;
+            reason = "Run a fresh inspection before copying.";
+            if (snapshot == null || snapshot.status == "INCOMPLETE" || !Stable) return false;
+            var fresh = Scan(snapshot.folder, cancel);
+            if (fresh.status == "INCOMPLETE" || JsonUtility.ToJson(fresh) != JsonUtility.ToJson(snapshot))
+            { reason = "Inspection interrupted or result changed; inspect again."; return false; }
+            var rows = fresh.differences.Where(r => MatchesFilter(r, filter)).Take(MaxCopyRows+1).ToList();
+            if (rows.Count > MaxCopyRows)
+            { reason = "More than "+MaxCopyRows+" filtered differences; narrow the filter or folder. Nothing copied."; return false; }
+            var payload = new PresetCopyReport {
+                status=fresh.status, reason=fresh.reason, folder=fresh.folder, unityVersion=fresh.unityVersion,
+                activeTarget=fresh.activeTarget, filter=filter??"", inspectedTextures=fresh.inspectedTextures,
+                matchedTextures=fresh.matchedTextures, unmatchedTextures=fresh.unmatchedTextures,
+                comparedFields=fresh.comparedFields, unexaminedFields=fresh.unexaminedFields,
+                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows
+            };
+            string text = JsonUtility.ToJson(payload, true);
+            if (text.Length > MaxCopyCharacters)
+            { reason = "Report exceeds the clipboard text limit; narrow the filter or folder. Nothing copied."; return false; }
+            output = text;
+            reason = "Copied "+rows.Count+" of "+fresh.differences.Count+" differences as JSON.";
+            return true;
+        }
+
         public static PresetReviewReport Scan(string folder, Func<int,int,bool> cancel = null)
         {
             var report = new PresetReviewReport {
@@ -189,7 +235,7 @@ namespace HPR.ImportPresetReview
     {
         [SerializeField] DefaultAsset folder;
         PresetReviewReport report;
-        string search = "";
+        string search = "", copyStatus = "";
         bool stale = true;
         int page;
         Vector2 scroll;
@@ -202,7 +248,7 @@ namespace HPR.ImportPresetReview
             window.minSize = new Vector2(740, 460);
             return window;
         }
-        void Invalidate() { stale = true; Repaint(); }
+        void Invalidate() { stale = true; copyStatus = ""; Repaint(); }
         void PlayChanged(PlayModeStateChange state) => Invalidate();
         void OnEnable()
         {
@@ -225,7 +271,7 @@ namespace HPR.ImportPresetReview
                 report = HprPresetReview.Scan(path,(i,n) => i % 32 == 0 &&
                     EditorUtility.DisplayCancelableProgressBar("Import Preset Review","Inspecting saved importers", n == 0 ? 0f : (float)i/n));
                 stale = report.status == "INCOMPLETE";
-                page = 0; scroll = Vector2.zero;
+                page = 0; scroll = Vector2.zero; copyStatus = "";
             }
             finally { EditorUtility.ClearProgressBar(); }
         }
@@ -241,6 +287,21 @@ namespace HPR.ImportPresetReview
             { Invalidate(); return; }
             EditorGUIUtility.systemCopyBuffer = row.asset;
         }
+        void CopyFilteredReport()
+        {
+            if (stale || report == null || !HprPresetReview.Stable) return;
+            try
+            {
+                if (HprPresetReview.TryBuildCopy(report, search, out string text, out string reason,
+                    (i,n) => i % 32 == 0 && EditorUtility.DisplayCancelableProgressBar(
+                        "Import Preset Review", "Rechecking saved importers", n == 0 ? 0f : (float)i/n)))
+                    EditorGUIUtility.systemCopyBuffer = text;
+                else if (reason.StartsWith("Inspection interrupted", StringComparison.Ordinal)) Invalidate();
+                copyStatus = reason;
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
         void OnGUI()
         {
             GUILayout.Space(10);
@@ -248,22 +309,26 @@ namespace HPR.ImportPresetReview
             EditorGUILayout.HelpBox("Review saved texture importer scalar settings against the default presets Unity matches today. Differences can be intentional. No preset is applied.",MessageType.Info);
             EditorGUI.BeginChangeCheck();
             folder = (DefaultAsset)EditorGUILayout.ObjectField("Folder (blank = Assets)",folder,typeof(DefaultAsset),false);
-            if (EditorGUI.EndChangeCheck()) { report = null; stale = true; }
+            if (EditorGUI.EndChangeCheck()) { report = null; stale = true; copyStatus = ""; }
             string path = folder == null ? "Assets" : AssetDatabase.GetAssetPath(folder);
             using (new EditorGUI.DisabledScope(!HprPresetReview.Stable || !HprPresetReview.InScope(path)))
                 if (GUILayout.Button("Inspect saved import settings",GUILayout.Height(32))) Scan(path);
             if (report == null) return;
             if (!HprPresetReview.Stable || report.activeTarget != EditorUserBuildSettings.activeBuildTarget.ToString()) stale=true;
             if (stale) EditorGUILayout.HelpBox("Historical or incomplete result. Run a fresh inspection.",MessageType.Warning);
-            else EditorGUILayout.LabelField("Saved snapshot, not a live monitor. Copy rechecks the observed result.",EditorStyles.wordWrappedMiniLabel);
+            else EditorGUILayout.LabelField("Saved snapshot, not a live monitor. Both copy actions recheck the observed result.",EditorStyles.wordWrappedMiniLabel);
             EditorGUILayout.LabelField(report.status+" — "+report.inspectedTextures+" textures; "+report.matchedTextures+" matched defaults; "+report.unmatchedTextures+" no match",EditorStyles.boldLabel);
             EditorGUILayout.LabelField(report.comparedFields+" scalar fields compared; "+report.unexaminedFields+" fields outside comparison; "+report.differences.Count+" differences");
             EditorGUILayout.LabelField(report.reason,EditorStyles.wordWrappedLabel);
             if (report.status=="INCOMPLETE") return;
             EditorGUI.BeginChangeCheck(); search=EditorGUILayout.TextField("Filter asset / property / preset",search);
-            if (EditorGUI.EndChangeCheck()) { page=0; scroll=Vector2.zero; }
-            var rows=report.differences.Where(r => string.IsNullOrEmpty(search) ||
-                (r.asset+" "+r.property+" "+r.label+" "+r.preset).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0).ToArray();
+            if (EditorGUI.EndChangeCheck()) { page=0; scroll=Vector2.zero; copyStatus=""; }
+            var rows=report.differences.Where(r => HprPresetReview.MatchesFilter(r,search)).ToArray();
+            using (new EditorGUI.DisabledScope(stale || rows.Length > HprPresetReview.MaxCopyRows))
+                if (GUILayout.Button("Copy filtered report (JSON)",GUILayout.Height(25))) CopyFilteredReport();
+            if (rows.Length > HprPresetReview.MaxCopyRows)
+                EditorGUILayout.HelpBox("Narrow the filter or folder to copy at most "+HprPresetReview.MaxCopyRows+" differences. No truncated report is copied.",MessageType.Info);
+            if (!string.IsNullOrEmpty(copyStatus)) EditorGUILayout.LabelField(copyStatus,EditorStyles.wordWrappedMiniLabel);
             int pages=Math.Max(1,(rows.Length+PageSize-1)/PageSize); page=Math.Min(page,pages-1);
             using (new EditorGUILayout.HorizontalScope())
             {

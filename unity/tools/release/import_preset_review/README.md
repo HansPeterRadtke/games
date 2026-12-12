@@ -101,3 +101,32 @@ zero. The genuine saved practice scene resolves the earlier missing-demo
 warning. Exact buyer content and installed validator implementation
 bytes remained unchanged. This is local technical evidence, not provider
 approval, rights clearance or authorization to distribute.
+
+## December 12 — bounded copyable report revision 0.1.3
+
+Adds a complete filtered JSON clipboard report across all result pages,
+with the original whole-scan counts, scope and excluded-field count.
+It re-observes the current native scan, refuses stale or interrupted
+snapshots and refuses oversize payloads instead of silently truncating.
+A zero matching filter does not imply a clean project. It writes no files
+or import settings. The original guided scene, 16 GUID groups and other
+buyer files are retained. The source qualification remains private and
+commercial distribution is not authorized.
+
+Native same-root upgrade from exact 0.1.2 in Unity 2022.3.22f1,
+plus fresh independent imports in 2022.3.22f1 and 6000.6.8f1,
+passed 49 checks and 29 reopened-editor checks each. The actual
+Unity 6.6 graphical editor in active URP passed inspected, filtered,
+clipboard, stale, action-time recheck, fresh and zero-filter interactions.
+All 25 vendor files and the four recorded editor/graphics/quality/preset
+settings retained identical bytes during graphical qualification.
+The zero-filter report retained two whole-scan differences; stale and
+interrupted copy attempts leave the clipboard untouched.
+AST 12.0.0 Tools/Utilities: 34/34 passed, zero issues, no compilation
+errors, exit 0. Full Unity regressions: 1,121 passed, 28 skipped.
+The exact native package is 16,459 bytes, SHA-256
+`0d6a06036f84ade77a75e312e5f1ff1b47d6dfcd1166913161c3540d098f1488`.
+Exact source ZIP SHA-256
+`039c5911b09c522c9130e3797974dd85992df3c6ced9639dff8debfa09606c97`.
+Earlier 0.1.2 native Play Mode evidence applies to unchanged practice
+assets, not a new Player or Play Mode certification for this revision.

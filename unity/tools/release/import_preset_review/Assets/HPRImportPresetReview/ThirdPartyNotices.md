@@ -14,3 +14,6 @@ commercial licence is granted.
 The optional native practice scene, original small pattern textures,
 reference texture preset and example component were created with OpenAI
 ChatGPT assistance. No external artwork or dependency is included.
+
+The bounded read-only JSON report copy was created with OpenAI ChatGPT
+assistance. No additional content or commercial licence is granted.

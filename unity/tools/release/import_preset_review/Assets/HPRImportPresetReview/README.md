@@ -1,4 +1,4 @@
-# Import Preset Review — private 0.1.2
+# Import Preset Review — private 0.1.3
 
 Open **Tools > HPR > Import Preset Review**, choose an Assets folder
 (or leave it blank for the whole Assets directory), and click Inspect
@@ -22,7 +22,16 @@ inspected. Use stable Edit Mode, save intended edits yourself, and
 run a fresh inspection before relying on the report. Results are saved
 snapshots, not a live monitor. Import and project notifications mark
 results historical; Copy asset path independently rescans and refuses
-if the observed report or asset identity has changed. The initial
+if the observed report or asset identity has changed. Copy filtered report (JSON) copies the complete matching set across all
+pages, not just the visible page. It includes the folder, Unity version,
+build target, whole-scan counts (including unexamined fields), literal
+filter, total and included difference counts, and each asset's GUID,
+property, numeric values and source preset. A zero-row filter is
+explicit, not a clean verdict. Copy rechecks the full observed snapshot;
+changed or interrupted results are refused. At most 1,000 filtered rows
+and two million characters are copied; narrow the filter or folder if
+needed. No truncated report or automatic file is produced. Clipboard
+text may contain local asset names; share it only as appropriate. The initial
 scope is bounded to 20,000 asset paths, 5,000 textures, 200,000 fields
 and 50,000 differences. Select smaller folders when a limit is reached.
 

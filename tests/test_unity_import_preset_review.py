@@ -103,3 +103,31 @@ def test_genuine_preset_practice_scene_and_no_automatic_defaults():
     qa = (BASE / "qa/qualified_practice/HprPresetPracticeQa.cs").read_text()
     assert "no default preset installed by archive" in qa
     assert "only old copied texture differs" in qa
+
+def test_filtered_report_complete_current_and_bounded():
+    s = SRC.read_text()
+    copy = s.split("public static bool TryBuildCopy(", 1)[1].split("public static PresetReviewReport Scan(", 1)[0]
+    for token in ('snapshot.status == "INCOMPLETE"', 'Scan(snapshot.folder, cancel)',
+                  'JsonUtility.ToJson(fresh) != JsonUtility.ToJson(snapshot)',
+                  'MatchesFilter(r, filter)', 'Take(MaxCopyRows+1)', 'rows.Count > MaxCopyRows',
+                  'totalDifferences=fresh.differences.Count', 'includedDifferences=rows.Count',
+                  'unexaminedFields=fresh.unexaminedFields', 'text.Length > MaxCopyCharacters'):
+        assert token in copy
+    assert copy.index('output = null') < copy.index('Scan(snapshot.folder, cancel)') < copy.index('output = text')
+    assert 'MaxCopyRows = 1000, MaxCopyCharacters = 2000000' in s
+    assert 'HprPresetReview.MatchesFilter(r,search)' in s
+    action = s.split('void CopyFilteredReport()', 1)[1].split('void OnGUI()', 1)[0]
+    assert action.index('HprPresetReview.TryBuildCopy(') < action.index('systemCopyBuffer = text')
+    assert 'finally { EditorUtility.ClearProgressBar(); }' in action
+    assert 'new EditorGUI.DisabledScope(stale || rows.Length > HprPresetReview.MaxCopyRows)' in s
+    guide = (BUYER / 'README.md').read_text()
+    for token in ('complete matching set across all', 'whole-scan counts', 'zero-row filter', 'No truncated report'):
+        assert token in guide
+    qa = (BASE / 'qa/qualified_copy/HprPresetCopyQa.cs').read_text()
+    for token in ('every copied row exact', 'zero filter explicitly not clean', 'cancellation produces no payload',
+                  'actual changed native importer refused', 'copy preserves exact saved assets and settings bytes'):
+        assert token in qa
+    gui = (BASE / 'qa/qualified_copy/HprPresetCopyGuiQa.cs').read_text()
+    for token in ('disabled stale report copy', 'copy-time fresh scan refused actual changed native importer',
+                  'HPR_PRESET_JSON_GUI_PASS'):
+        assert token in gui
