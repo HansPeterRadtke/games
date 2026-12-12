@@ -11,3 +11,7 @@ The optional guided practice scene, two original example text assets,
 and original sample component and guide were authored with ChatGPT
 assistance. The sample uses only Unity native camera and immediate-mode
 GUI facilities; no third-party art or media is included.
+
+The optional registered-package inspection and scope-specific baseline
+workflow were authored with ChatGPT assistance. No dependency or
+third-party content is bundled by this correction.

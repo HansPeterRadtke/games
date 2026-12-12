@@ -372,3 +372,11 @@ an optional sample component and a copy-only exercise. Native fresh
 deliberate conflicting Resources keys ship. The original scanner and
 six previous GUID groups are unchanged. See the current private practice
 qualification and limitations in `resource_key_review/README.md`.
+
+
+Resource Key Review now also has an explicit package-inclusive scope:
+actual registered package and project Resources keys share a namespace.
+Native previous-package omission, corrected cross-package conflicts,
+GUID-preserving key changes and both scope mismatch refusals were
+verified in Unity 2022 and 6.6. Session baselines are separate. See
+`resource_key_review/README.md`; no new SKU or runtime Player guarantee.

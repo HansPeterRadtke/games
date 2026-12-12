@@ -109,3 +109,28 @@ def test_genuine_sample_scene_and_optional_runtime_component():
         assert token in guide
     assert "HPR_RESOURCE_PRACTICE_NATIVE_PASS" in (BASE / "qa/qualified_practice/HprResourcePracticeQa.cs").read_text()
     assert not any("Qa" in p.name for p in ex.rglob("*"))
+
+def test_registered_package_scope_and_independent_baselines():
+    text = SRC.read_text()
+    for token in ("bool includePackages = false", "GetAllRegisteredPackages()",
+                  'p.assetPath != "Packages/" + p.name',
+                  "PACKAGE_STREAMING_FOLDER", "UNVERIFIED_PACKAGE",
+                  "Registered packages changed during inspection.",
+                  "before.includePackages != after.includePackages",
+                  'x.schema!=2', "scope.v2", "baseline.v2.",
+                  'includePackages ? "packages" : "assets"',
+                  "parsed.includePackages!=includePackages",
+                  "registeringPackages+=OnPackageChange", "registeredPackages+=OnPackageChange",
+                  "current=null;comparison=null;stale=true", "Include registered package assets"):
+        assert token in text
+    guide = (BUYER / "README.md").read_text()
+    for token in ("Package names are not part of", "Capture a new baseline after upgrading",
+                  "same scope", "not a content-diff"):
+        assert token in guide
+    qa = BASE / "qa/qualified_package_scope"
+    witness = (qa / "HprResourcePackageQa.cs").read_text()
+    for token in ("PackageSource.Embedded", "actual project-package conflict",
+                  "actual package-package conflict", "both mismatched scope directions refused",
+                  "package GUID preserved on rename", "fresh process preserves exact saved fixture"):
+        assert token in witness
+    assert "HPR_RESOURCE_PACKAGE_PRIOR_OMISSION_REPRODUCED" in (qa / "HprPackageBaselineQa.cs").read_text()

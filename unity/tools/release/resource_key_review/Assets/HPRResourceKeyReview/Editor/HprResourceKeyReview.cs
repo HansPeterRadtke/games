@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.PackageManager;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -24,7 +26,8 @@ namespace HPR.ResourceKeyReview
     [Serializable]
     public sealed class KeyInventory
     {
-        public int schema = 1, inspectedPaths, editorExcluded, streamingExcluded, unsupported;
+        public int schema = 2, inspectedPaths, editorExcluded, streamingExcluded, unsupported;
+        public bool includePackages;
         public string status = "INCOMPLETE", reason = "", project, unityVersion;
         public List<KeyAsset> assets = new List<KeyAsset>();
         public List<ReviewRow> findings = new List<ReviewRow>();
@@ -63,21 +66,26 @@ namespace HPR.ResourceKeyReview
 
         // Use the entire relative path, not just the filename; remove only the final extension.
         // Unusual folder spelling or nesting is not assigned an assumed runtime key.
-        public static string CandidateKey(string path, out string disposition)
+        public static string CandidateKey(string path, out string disposition, bool includePackages = false)
         {
             disposition = "OUTSIDE";
-            if (string.IsNullOrEmpty(path) || !path.StartsWith("Assets/", StringComparison.Ordinal)) return null;
+            if (string.IsNullOrEmpty(path)) return null;
+            bool package = path.StartsWith("Packages/", StringComparison.Ordinal);
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal) && !(includePackages && package)) return null;
+            int first = package ? 2 : 1;
             var parts = path.Split('/');
-            if (parts.Length < 3 || parts.Any(x => x.Length == 0 || x == "." || x == "..")) return null;
+            if (parts.Length < first+2 || parts.Any(x => x.Length == 0 || x == "." || x == "..")) return null;
             var dirs = parts.Take(parts.Length-1).ToArray();
-            var resources = Enumerable.Range(1, dirs.Length-1)
+            var resources = Enumerable.Range(first, dirs.Length-first)
                 .Where(i => string.Equals(dirs[i], "Resources", StringComparison.OrdinalIgnoreCase)).ToArray();
             if (resources.Length == 0) return null;
-            if (dirs.Any(x => x == "Editor")) { disposition = "EDITOR_EXCLUDED"; return null; }
-            if (dirs.Length > 1 && dirs[1] == "StreamingAssets")
+            if (dirs.Skip(first).Any(x => x == "Editor")) { disposition = "EDITOR_EXCLUDED"; return null; }
+            if (!package && dirs.Length > 1 && dirs[1] == "StreamingAssets")
             { disposition = "STREAMING_EXCLUDED"; return null; }
+            if (package && dirs.Skip(first).Any(x => x == "StreamingAssets"))
+            { disposition = "PACKAGE_STREAMING_FOLDER"; return null; }
             if (resources.Length != 1) { disposition = "NESTED_RESOURCES"; return null; }
-            if (dirs[resources[0]] != "Resources" || dirs.Any(x =>
+            if (dirs[resources[0]] != "Resources" || dirs.Skip(first).Any(x =>
                     (string.Equals(x, "Editor", StringComparison.OrdinalIgnoreCase) && x != "Editor") ||
                     (string.Equals(x, "StreamingAssets", StringComparison.OrdinalIgnoreCase) && x != "StreamingAssets")))
             { disposition = "UNUSUAL_SPECIAL_FOLDER_CASE"; return null; }
@@ -92,12 +100,28 @@ namespace HPR.ResourceKeyReview
             return key;
         }
 
-        public static KeyInventory Scan(Func<int,int,bool> cancel = null)
+        static Dictionary<string,string> RegisteredPackages()
         {
-            var result = new KeyInventory { project=Application.dataPath, unityVersion=Application.unityVersion };
+            var packages = PackageInfo.GetAllRegisteredPackages();
+            if (packages == null) throw new InvalidOperationException("Registered package inventory unavailable.");
+            var result = new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach (var p in packages)
+            {
+                if (p == null || string.IsNullOrEmpty(p.name) || string.IsNullOrEmpty(p.version) ||
+                    p.assetPath != "Packages/" + p.name || p.name.Contains("/"))
+                    throw new InvalidOperationException("Unverified registered package identity.");
+                result.Add(p.assetPath,p.version + "|" + p.source);
+            }
+            return result;
+        }
+
+        public static KeyInventory Scan(Func<int,int,bool> cancel = null, bool includePackages = false)
+        {
+            var result = new KeyInventory { project=Application.dataPath, unityVersion=Application.unityVersion, includePackages=includePackages };
             try
             {
                 if (!Stable) throw new InvalidOperationException("Wait for stable Edit Mode.");
+                var packages = includePackages ? RegisteredPackages() : null;
                 var paths = AssetDatabase.GetAllAssetPaths();
                 if (paths.Length > MaxPaths) throw new InvalidOperationException("Project path limit reached.");
                 var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -106,12 +130,24 @@ namespace HPR.ResourceKeyReview
                 {
                     if ((done++ & 127)==0 && cancel != null && cancel(done, paths.Length))
                         throw new OperationCanceledException("Scan canceled.");
-                    if (!path.StartsWith("Assets/",StringComparison.Ordinal) ||
+                    bool package = path.StartsWith("Packages/",StringComparison.Ordinal);
+                    if ((!path.StartsWith("Assets/",StringComparison.Ordinal) && !(includePackages && package)) ||
                         path.IndexOf("/Resources/",StringComparison.OrdinalIgnoreCase)<0 || AssetDatabase.IsValidFolder(path)) continue;
                     string kind;
-                    string key = CandidateKey(path,out kind);
+                    string key = CandidateKey(path,out kind,includePackages);
                     if (kind == "OUTSIDE") continue;
                     result.inspectedPaths++;
+                    if (package)
+                    {
+                        string root = "Packages/" + path.Split('/')[1];
+                        if (!packages.ContainsKey(root))
+                        {
+                            CheckText(path);
+                            result.unsupported++;
+                            Add(result.findings,"UNVERIFIED_PACKAGE","", "",path,"",path);
+                            continue;
+                        }
+                    }
                     if (kind=="EDITOR_EXCLUDED") { result.editorExcluded++; continue; }
                     if (kind=="STREAMING_EXCLUDED") { result.streamingExcluded++; continue; }
                     CheckText(path);
@@ -147,9 +183,16 @@ namespace HPR.ResourceKeyReview
                             members.Length+" saved file candidates share this key",member.type,member.guid,member.path);
                 }
                 if (!Stable) throw new InvalidOperationException("Editor changed state during inspection.");
+                if (includePackages)
+                {
+                    var current = RegisteredPackages();
+                    if (current.Count != packages.Count || packages.Any(p => !current.TryGetValue(p.Key,out var value) || value != p.Value))
+                        throw new InvalidOperationException("Registered packages changed during inspection.");
+                }
                 result.status=result.assets.Count==0 || result.findings.Count>0 ? "REVIEW" : "CLEAR_WITH_LIMITS";
                 result.reason=result.assets.Count==0 ? "No supported file candidates found." :
-                    "Saved Assets file-level lookup candidates only; not a Player result.";
+                    (includePackages ? "Saved Assets and registered package file-level candidates; not a Player result." :
+                        "Saved Assets file-level candidates only; package folders excluded; not a Player result.");
             }
             catch (Exception e)
             {
@@ -161,7 +204,7 @@ namespace HPR.ResourceKeyReview
         // A baseline is session-only. Refuse corrupted, partial, foreign or over-limit data.
         public static bool Usable(KeyInventory x)
         {
-            if (x==null || x.schema!=1 || x.project!=Application.dataPath ||
+            if (x==null || x.schema!=2 || x.project!=Application.dataPath ||
                 x.unityVersion!=Application.unityVersion || (x.status!="REVIEW" && x.status!="CLEAR_WITH_LIMITS") ||
                 x.assets==null || x.findings==null || x.assets.Count>MaxAssets || x.findings.Count>MaxRows) return false;
             var guids=new HashSet<string>(StringComparer.Ordinal);
@@ -172,7 +215,7 @@ namespace HPR.ResourceKeyReview
                     a.path.Length>MaxText || a.key.Length>MaxText || a.type.Length>MaxText ||
                     a.path.Any(char.IsControl) || a.key.Any(char.IsControl) || a.type.Any(char.IsControl)) return false;
                 string disposition;
-                if (CandidateKey(a.path,out disposition)!=a.key || disposition!="CANDIDATE") return false;
+                if (CandidateKey(a.path,out disposition,x.includePackages)!=a.key || disposition!="CANDIDATE") return false;
             }
             return true;
         }
@@ -181,6 +224,8 @@ namespace HPR.ResourceKeyReview
         {
             var result=new KeyComparison();
             if (!Usable(before) || !Usable(after)) { result.reason="Both complete inventories from this Editor session are required."; return result; }
+            if (before.includePackages != after.includePackages)
+            { result.reason="Capture and compare with the same inspection scope."; return result; }
             try
             {
                 var old=before.assets.ToDictionary(a=>a.guid,StringComparer.Ordinal);
@@ -220,12 +265,13 @@ namespace HPR.ResourceKeyReview
 
     public sealed class HprResourceKeyReviewWindow : EditorWindow
     {
-        const string BaselineKey="HPR.ResourceKeyReview.baseline.v1";
+        const string ScopeKey="HPR.ResourceKeyReview.scope.v2";
+        string BaselineKey => "HPR.ResourceKeyReview.baseline.v2." + (includePackages ? "packages" : "assets");
         const int MaxBaselineChars=2000000, PageSize=80;
         KeyInventory baseline,current;
         KeyComparison comparison;
         string search="", message="";
-        bool stale=true, showAll=false;
+        bool stale=true, showAll=false, includePackages=false;
         int page;
         Vector2 scroll;
 
@@ -234,7 +280,13 @@ namespace HPR.ResourceKeyReview
 
         void OnEnable()
         {
+            includePackages=SessionState.GetBool(ScopeKey,false);
+            current=null;comparison=null;stale=true;
             LoadBaseline();
+            UnityEditor.PackageManager.Events.registeringPackages-=OnPackageChange;
+            UnityEditor.PackageManager.Events.registeringPackages+=OnPackageChange;
+            UnityEditor.PackageManager.Events.registeredPackages-=OnPackageChange;
+            UnityEditor.PackageManager.Events.registeredPackages+=OnPackageChange;
             EditorApplication.projectChanged-=Invalidate;
             EditorApplication.projectChanged+=Invalidate;
             EditorApplication.playModeStateChanged-=OnPlayChange;
@@ -242,10 +294,23 @@ namespace HPR.ResourceKeyReview
         }
         void OnDisable()
         {
+            UnityEditor.PackageManager.Events.registeringPackages-=OnPackageChange;
+            UnityEditor.PackageManager.Events.registeredPackages-=OnPackageChange;
             EditorApplication.projectChanged-=Invalidate;
             EditorApplication.playModeStateChanged-=OnPlayChange;
         }
         void OnPlayChange(PlayModeStateChange state) => Invalidate();
+        void OnPackageChange(PackageRegistrationEventArgs args) => Invalidate();
+
+        void SetScope(bool packages)
+        {
+            if (includePackages == packages) return;
+            includePackages=packages;
+            SessionState.SetBool(ScopeKey,packages);
+            current=null;comparison=null;stale=true;page=0;scroll=Vector2.zero;
+            message="Scope changed. Scan again; each scope has its own session baseline.";
+            LoadBaseline();
+        }
         void Invalidate() { stale=true; Repaint(); }
 
         void LoadBaseline()
@@ -257,7 +322,7 @@ namespace HPR.ResourceKeyReview
             {
                 if(saved.Length>MaxBaselineChars) throw new InvalidOperationException("Baseline size exceeds limit.");
                 var parsed=JsonUtility.FromJson<KeyInventory>(saved);
-                if(!HprResourceKeys.Usable(parsed)) throw new InvalidOperationException("Session baseline is invalid or belongs to a different project/version.");
+                if(!HprResourceKeys.Usable(parsed) || parsed.includePackages!=includePackages) throw new InvalidOperationException("Session baseline is invalid or belongs to a different project/version/scope.");
                 baseline=parsed;
             }
             catch(Exception e) { message=e.Message; }
@@ -266,7 +331,7 @@ namespace HPR.ResourceKeyReview
         KeyInventory Fresh()
         {
             try { return HprResourceKeys.Scan((a,b)=>EditorUtility.DisplayCancelableProgressBar(
-                "Resource Key Review","Inspecting saved asset paths",b==0?0f:(float)a/b)); }
+                "Resource Key Review","Inspecting saved asset paths",b==0?0f:(float)a/b),includePackages); }
             finally { EditorUtility.ClearProgressBar(); }
         }
 
@@ -306,6 +371,7 @@ namespace HPR.ResourceKeyReview
             EditorGUILayout.HelpBox("Find saved Resources lookup-key collisions and compare asset identities before and after an update. File-level candidates only; no runtime loading, edits or repairs.",MessageType.Info);
             using(new EditorGUI.DisabledScope(!HprResourceKeys.Stable))
             {
+                SetScope(EditorGUILayout.ToggleLeft("Include registered package assets (same lookup namespace)",includePackages));
                 using(new EditorGUILayout.HorizontalScope())
                 {
                     if(GUILayout.Button(baseline==null?"Capture baseline":"Replace session baseline",GUILayout.Height(30))) Capture();
@@ -315,12 +381,14 @@ namespace HPR.ResourceKeyReview
                         { SessionState.EraseString(BaselineKey);baseline=null;comparison=null;message="Session baseline cleared."; }
                 }
             }
+            EditorGUILayout.LabelField(includePackages?"Scope: Assets + registered package assets":"Scope: Assets only — package lookup conflicts are not inspected.",EditorStyles.wordWrappedLabel);
             EditorGUILayout.LabelField(baseline==null?"No baseline — scan current or capture first.":("Session baseline: "+baseline.assets.Count+" candidates; "+baseline.status));
             if(!string.IsNullOrEmpty(message)) EditorGUILayout.HelpBox(message,MessageType.None);
             if(current==null) return;
             if(stale) EditorGUILayout.HelpBox("Historical results — project or Play Mode state changed. Scan again before relying on them.",MessageType.Warning);
             int groups=current.findings.Where(r=>r.code=="KEY_COLLISION").Select(r=>r.key).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             EditorGUILayout.LabelField("Current: "+current.status+" | "+current.assets.Count+" candidates | "+groups+" collision keys | "+current.findings.Count+" review rows",EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Package candidates: "+current.assets.Count(a=>a.path.StartsWith("Packages/",StringComparison.Ordinal)),EditorStyles.miniLabel);
             EditorGUILayout.LabelField("Excluded: "+current.editorExcluded+" Editor, "+current.streamingExcluded+" StreamingAssets | "+current.unsupported+" uncertain/unsupported",EditorStyles.miniLabel);
             if(comparison!=null) EditorGUILayout.LabelField("Comparison: "+comparison.status+" | "+comparison.changes.Count+" change rows");
             EditorGUI.BeginChangeCheck();

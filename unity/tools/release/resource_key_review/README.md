@@ -104,3 +104,58 @@ previous missing-demo warning is resolved by the genuine clean sample
 scene and exercise. Buyer archive/source and validator implementation
 bytes remained exact. This remains private local technical evidence,
 not a provider review or authorization to distribute commercially.
+
+## December 12 — registered package scope correction (same private product)
+
+Unity's documented Resources namespace combines project Assets and
+registered package Resources folders. The previous exact practice
+archive loaded a genuine registered embedded package TextAsset in
+Unity 2022 while the old Assets-only inventory omitted it. The new
+optional scope includes observed registered/imported package assets,
+keeps the existing narrow scope explicit, and maintains separate
+session baselines with a fresh schema. Old baselines are not reused.
+Package changes invalidate the display; mismatched scopes and incomplete
+scans cannot compare. No packages are installed or modified by the tool.
+
+Exact native archive SHA-256 `2ecd507ddcf04e81d9f70e13b7c7886ecef2496c3aa26d92971aff9c88afbaae`, 15502 bytes.
+Exact private source ZIP SHA-256 `0f95907a11a8b5f07b6233ca15b5721d2c40ac8ca069bb0b62d8b836a19f553e`.
+All 29 consumer files and all 21 original GUID groups retained, with
+only the scanner and two buyer documents changed. Original practice
+scene, sample assets, licence and other metadata unchanged.
+The first author compile encountered an ambiguous Unity PackageInfo
+type; the explicit PackageManager alias corrected it, with no archive
+created by the failed attempt.
+
+Actual Unity 2022.3.22f1 previous-package upgrade and fresh independent
+2022.3.22f1/6000.6.8f1 buyers passed 39 native and 15 fresh-reopen checks
+each. Two original registered embedded packages and one project asset
+provide four initial fixture keys. Actual unique typed lookups succeeded.
+The deliberate native embedded-package move and added asset create five
+fixture candidates: one project-package collision, one package-package
+collision (four rows), one GUID-preserving key change and one new
+candidate. The original narrow scan remains clear and omits the package
+conflicts by design. Both cross-scope comparison directions refused;
+package Editor asset excluded; noncanonical package StreamingAssets
+and nested paths are conservative reviews. Saved fixture and vendor
+files and package manifest/lock remain exact during scans and reopen.
+No claim of Player inclusion, duplicate lookup precedence, every
+package source or package-update atomicity; no commercial grant.
+
+In actual Unity 6000.6.8f1 active URP graphical use, six mouse actions
+captured the narrow and broad baselines, compared the broad scope and
+switched back and forth. The scopes retained independent baselines,
+cleared previous results on scope changes, restored the broad scope and
+baseline after a real script reload, and displayed the two collision
+keys, four collision rows and two change rows. Screenshots of the real
+window were visually inspected; the test set the display filter by
+reflection after the real comparison, not by typing. The original
+product and saved fixture identities remained exact. Unity rewrote two
+private graphics/quality settings files during startup; EditorSettings
+remained exact. Earlier practice-scene Play evidence belongs to the
+previous 0.1.1 release, not a new exact-revision Player or Play test.
+
+The local Asset Store Tools 12.0.0 validator completed against this exact
+archive in Tools/Utilities: 34 of 34 passed, zero issues, no compilation
+errors, exit zero. The buyer readbacks and the validator implementation
+bytes remained exact. This is local technical evidence, not provider
+review, commercial acceptance or a release authorization.
