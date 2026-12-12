@@ -397,3 +397,10 @@ filter, stale-copy refusal, independent action-time report recheck,
 fresh comparison and fast Play Mode invalidation. The first GUI run
 exposed a missed preset-change notification; the corrected revision
 retains exact prior GUIDs and is a saved snapshot, not a live monitor.
+
+
+Import Preset Review now also includes a native texture/preset practice
+scene and copy-only exercise. Identical original PNGs, distinct saved
+native import settings, no automatically registered defaults, same-root
+upgrade and both supported fresh native editor imports/reopen verified.
+See the exact current qualification in `import_preset_review/README.md`.

@@ -1,4 +1,4 @@
-# Import Preset Review — private 0.1.1
+# Import Preset Review — private 0.1.2
 
 Open **Tools > HPR > Import Preset Review**, choose an Assets folder
 (or leave it blank for the whole Assets directory), and click Inspect
@@ -26,15 +26,41 @@ if the observed report or asset identity has changed. The initial
 scope is bounded to 20,000 asset paths, 5,000 textures, 200,000 fields
 and 50,000 differences. Select smaller folders when a limit is reached.
 
-## Practice in a disposable project
+## Included guided practice
 
-Create a texture, create a default texture importer Preset from another
-texture with a different Read/Write or filter setting, and assign that
-preset in Preset Manager. Inspect the old asset and a newly imported
-texture under the same applicable filter. A normal reimport does not
-necessarily apply new default presets to existing assets. Inspect before
-choosing any Reset or change yourself; the tool never resets assets.
-Do not reset production textures merely because a difference is reported.
+Open Examples/Scenes/ImportPresetPractice.unity in a disposable Unity
+project and enter Play Mode. Two imported textures have identical original
+PNG bytes but different saved filter settings, Read/Write and mipmap
+settings. The actual texture previews and runtime-readable properties
+show the difference. Nothing is imported or changed by the example script.
+
+Stop Play Mode. The included ReferenceTexture.preset is an ordinary
+TextureImporter preset asset; importing this package never registers
+it as a default, modifies Preset Manager or applies it to existing assets.
+
+In a disposable project, create Assets/HPRImportPresetExercise and use
+Unity to copy Examples/Textures/Existing.png and Reference.png into
+that folder. Before assigning a preset, record the copied importer
+settings. Open Project Settings > Preset Manager, add the included
+ReferenceTexture preset as a TextureImporter default, and restrict it
+to the exercise folder with the filter
+`glob:"Assets/HPRImportPresetExercise/*.png"`.
+Do not assign it globally. If another default already matches these
+assets, use a fresh disposable project instead.
+
+Inspect only Assets/HPRImportPresetExercise. The existing texture
+should show differences from the reference preset; the reference
+texture should match the supported scalar fields. For a fresh-import
+control, copy the original PNG bytes into the exercise folder under
+a new filename using your file manager, without its .meta file, and
+allow Unity to import it. The fresh importer should follow the default.
+A normal reimport of the existing texture does not automatically apply
+new default presets. The tool does not reset or repair textures.
+
+Remove only the exercise-specific default entry and disposable exercise
+assets yourself when finished. Do not change production defaults for
+this exercise. This is native Editor Play Mode evidence, not a built
+Player, memory or complete importer compatibility guarantee.
 
 Private evaluation only. No commercial distribution or storefront
 submission is approved. No package content is automatically created.

@@ -10,3 +10,7 @@ included in the buyer archive. No commercial licence is granted.
 The import-notification and copy-time snapshot recheck correction was
 created with OpenAI ChatGPT assistance. No additional content or
 commercial licence is granted.
+
+The optional native practice scene, original small pattern textures,
+reference texture preset and example component were created with OpenAI
+ChatGPT assistance. No external artwork or dependency is included.
