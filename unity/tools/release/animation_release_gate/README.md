@@ -143,5 +143,11 @@ The local installed Asset Store Tools 12.0.0 Tools/Animation validator
 checked the single vendor root: 34/34, zero issues, no compilation errors,
 exit 0. This is not marketplace approval. No HDRP, runtime callback
 delivery, hardware/player/platform or unrestricted upgrade claim. Preserve
-private rights, original standalone identities, sole seller review,
-Workshop conditional priority and HOLD_EXTERNAL_NO_NEW_SKU.
+private rights, original standalone identities, Workshop conditional
+priority and HOLD_EXTERNAL_NO_NEW_SKU. The sole seller independently
+verified this exact single-root private candidate on December 11: all
+51 assembled Git payloads, native archive and original GUID migration,
+all four retained buyer/validator projects, actual retained URP lifecycle
+and both native scene renders. The seller did not rerun the native Editor,
+grant commercial rights or publish a listing. Exact independent readback
+SHA-256 `bb0ce985dfc6da26456aa78eb5831f6d649fd25a00d20c1c5e02b62f945a766f`.

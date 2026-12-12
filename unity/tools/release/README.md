@@ -71,7 +71,10 @@ intentional failure is shipped in the example assets. The later exact single-roo
 revision preserves the original 28 GUIDs, fixes the reproduced URP magenta
 materials, and passes fresh native buyers, migration/reopen, both actual
 saved-camera renders and two URP domain-reload-disabled Play/return cycles.
-One original shader added; local validator 34/34. The original source
+One original shader added; local validator 34/34. The sole seller has
+independently verified the exact single-root archive, all 51 assembled
+source payloads and retained native evidence for private review, without
+a fresh native rerun or commercial authorization. The original source
 modules remain separate; assemble the buyer root using
 `animation_release_gate/qa/qualified_single_root/assemble_bundle.py`.
 See
