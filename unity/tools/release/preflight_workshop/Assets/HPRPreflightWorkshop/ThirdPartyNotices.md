@@ -10,3 +10,7 @@ assets, copied third-party implementation, artwork or customer files
 are shipped. Do not infer the specific historical base-v6 AI tool
 identity from this new module's provenance. Retain the base notices
 and private licensing restrictions.
+
+The saved-review identity, dirty-subasset and stale-navigation correction
+was developed with OpenAI ChatGPT assistance. No historical base-tool
+attribution or commercial grant is established by this correction.

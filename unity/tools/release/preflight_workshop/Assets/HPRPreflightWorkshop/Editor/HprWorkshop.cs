@@ -3,6 +3,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -15,7 +17,7 @@ namespace HPR.PreflightWorkshop
 {
     [Serializable] public sealed class WorkshopResult
     {
-        public string unityVersion, root, pipeline, reason;
+        public string unityVersion, root, pipeline, reason, savedIdentity;
         public bool incomplete=true, expectedCasesObserved;
         public AnimatorContractReport animationProblem, animationReference;
         public HprRenderReadinessReport renderingProblem, renderingReference;
@@ -127,13 +129,43 @@ namespace HPR.PreflightWorkshop
             return root;
         }
 
+        static string HashSaved(string path)
+        {
+            var absolute=Absolute(path);
+            if(!Exists(absolute)||(File.GetAttributes(absolute)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("Expected an ordinary saved file: "+path);
+            using(var f=new FileStream(absolute,FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                if(f.Length>8*1024*1024)throw new IOException("Teaching asset exceeds review size limit: "+path);
+                using(var hash=SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(f));
+            }
+        }
+        static string SavedIdentity(string root,string pipeline)
+        {
+            OrdinaryGeneratedDirectory(root);
+            var identity=new StringBuilder(pipeline);
+            foreach(string variant in new[]{Problem,Reference})
+            {
+                var folder=root+"/"+variant;OrdinaryGeneratedDirectory(folder);
+                foreach(string file in new[]{"Training.controller","Training.mat"})
+                {
+                    var path=folder+"/"+file;
+                    var asset=Load<UnityEngine.Object>(path);
+                    string guid=AssetDatabase.AssetPathToGUID(path);
+                    if(string.IsNullOrEmpty(guid)||AssetDatabase.GUIDToAssetPath(guid)!=path||AssetDatabase.GetAssetPath(asset)!=path)
+                        throw new IOException("Saved example identity unavailable: "+path);
+                    identity.Append('|').Append(path).Append('|').Append(guid).Append('|').Append(HashSaved(path)).Append('|').Append(HashSaved(path+".meta"));
+                }
+            }
+            using(var hash=SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(identity.ToString())));
+        }
         static T Load<T>(string path) where T:UnityEngine.Object
         {
             if(!Exists(Absolute(path))||(File.GetAttributes(Absolute(path))&FileAttributes.ReparsePoint)!=0||
                 !Exists(Absolute(path)+".meta")||(File.GetAttributes(Absolute(path)+".meta")&FileAttributes.ReparsePoint)!=0)
                 throw new IOException("Expected ordinary saved example asset and metadata: "+path);
             var asset=AssetDatabase.LoadAssetAtPath<T>(path);
-            if(asset==null||EditorUtility.IsDirty(asset))
+            if(asset==null||EditorUtility.IsDirty(asset)||AssetDatabase.LoadAllAssetsAtPath(path).Any(a=>a!=null&&EditorUtility.IsDirty(a)))
                 throw new InvalidOperationException("Use an imported, saved example asset: "+path);
             return asset;
         }
@@ -146,6 +178,7 @@ namespace HPR.PreflightWorkshop
                 OrdinaryGeneratedDirectory(r.root);
                 string p=r.root+"/"+Problem,f=r.root+"/"+Reference;
                 OrdinaryGeneratedDirectory(p);OrdinaryGeneratedDirectory(f);
+                string identity=SavedIdentity(r.root,r.pipeline);
                 string pa=p+"/Training.controller",fa=f+"/Training.controller";
                 var bad=Load<AnimatorController>(pa);var good=Load<AnimatorController>(fa);
                 Load<Material>(p+"/Training.mat");Load<Material>(f+"/Training.mat");
@@ -156,6 +189,10 @@ namespace HPR.PreflightWorkshop
                 r.incomplete=r.animationProblem.incomplete||r.animationReference.incomplete||
                     r.renderingProblem.status=="INCOMPLETE"||r.renderingReference.status=="INCOMPLETE";
                 if(r.incomplete){r.reason="A saved example could not be fully inspected.";return r;}
+                StableEditMode();
+                if(PipelineName()!=r.pipeline||SavedIdentity(r.root,r.pipeline)!=identity)
+                    throw new InvalidOperationException("Saved examples changed during review. Review again.");
+                r.savedIdentity=identity;
                 r.expectedCasesObserved=
                     r.animationProblem.definiteFindings==1&&r.animationProblem.findings.Count==1&&
                     r.animationProblem.findings[0].rule=="UNSATISFIABLE_TRANSITION_CONDITIONS"&&
@@ -172,12 +209,25 @@ namespace HPR.PreflightWorkshop
                 r.reason=r.expectedCasesObserved?"Both saved teaching comparisons match their expected limited findings.":
                     "The saved examples or active pipeline differ from the expected teaching cases. Inspect the observed findings.";
             }
-            catch(Exception e){r.incomplete=true;r.reason=e.Message;}
+            catch(Exception e){r.incomplete=true;r.expectedCasesObserved=false;r.savedIdentity=null;r.reason=e.Message;}
             return r;
+        }
+
+        // The window must bind navigation to the saved review, not merely a
+        // reusable path. This verifies the actual four saved assets again.
+        public static void SelectReviewedExample(WorkshopResult review,string suffix,string variant,string file)
+        {
+            StableEditMode();
+            if(review==null||review.incomplete||string.IsNullOrEmpty(review.savedIdentity)||
+                review.root!=Folder(suffix)||review.unityVersion!=Application.unityVersion||
+                review.pipeline!=PipelineName()||review.savedIdentity!=SavedIdentity(review.root,review.pipeline))
+                throw new InvalidOperationException("Saved review is no longer current. Review again before selecting.");
+            SelectExample(suffix,variant,file);
         }
 
         public static void SelectExample(string suffix,string variant,string file)
         {
+            StableEditMode();
             if(variant!=Problem&&variant!=Reference)throw new ArgumentException("Unknown example.");
             if(file!="Training.controller"&&file!="Training.mat")throw new ArgumentException("Unknown example asset.");
             string path=Folder(suffix)+"/"+variant+"/"+file;

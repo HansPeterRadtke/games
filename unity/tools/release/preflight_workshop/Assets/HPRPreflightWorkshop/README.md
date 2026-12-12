@@ -1,4 +1,4 @@
-# Project Preflight Workshop — private candidate 0.1.0
+# Project Preflight Workshop — private candidate 0.1.1
 
 A guided original teaching extension to the existing Project Preflight
 Suite, not a separate paid product. Install the exact one-root suite
@@ -25,7 +25,12 @@ The generator refuses other pipeline families and does not install or
 switch a pipeline. The comparison uses the existing real suite scanner
 APIs and reports actual findings rather than hard-coding a success
 message. Changed fixtures or incomplete inspection cannot report the
-expected comparison as successful.
+expected comparison as successful. Review refuses unsaved dirty assets
+and controller subassets. The Select asset controls use the reviewed
+saved identities, including the file and metadata bytes, instead of
+selecting a replacement at a reused path. A changed example, pipeline,
+Play Mode transition or incomplete review requires a fresh review.
+No generated asset is automatically saved, repaired or deleted.
 
 The normal combined suite still scans Input and Animator project-wide;
 its rendering folder choice is narrower. Select Problem or Reference
