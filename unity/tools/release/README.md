@@ -380,3 +380,20 @@ Native previous-package omission, corrected cross-package conflicts,
 GUID-preserving key changes and both scope mismatch refusals were
 verified in Unity 2022 and 6.6. Session baselines are separate. See
 `resource_key_review/README.md`; no new SKU or runtime Player guarantee.
+
+
+### Import Preset Review (private original candidate)
+
+See [import_preset_review/README.md](import_preset_review/README.md).
+Native default-preset matching and last-included property attribution
+for saved TextureImporter scalar values. Actual fresh Unity 2022.3.22f1
+and 6000.6.8f1 import/reopen witnesses compare old existing textures
+against native fresh-import controls with a full, filtered partial and
+disabled default preset. Not a complete import predictor, enforcement
+tool, memory estimator or approved separate retail listing.
+
+Revision 0.1.1 also passed actual Unity 6.6 graphical scan, typed
+filter, stale-copy refusal, independent action-time report recheck,
+fresh comparison and fast Play Mode invalidation. The first GUI run
+exposed a missed preset-change notification; the corrected revision
+retains exact prior GUIDs and is a saved snapshot, not a live monitor.
