@@ -20,9 +20,9 @@
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs",
       "path": "Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs",
-      "source_sha256": "3a3f3afdd4b59ec4ca014acd65b76bee9e0173587b267e6713ebda19438b08a5",
-      "sha256": "3a3f3afdd4b59ec4ca014acd65b76bee9e0173587b267e6713ebda19438b08a5",
-      "bytes": 10262
+      "source_sha256": "a744c2bf4062f008fc4ed8bb47f301735594e5c88f227f4d643e13db0444c186",
+      "sha256": "a744c2bf4062f008fc4ed8bb47f301735594e5c88f227f4d643e13db0444c186",
+      "bytes": 11039
     },
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/Editor/HprAnimationReleaseGate.cs.meta",
@@ -335,9 +335,9 @@
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/README.md",
       "path": "Assets/HPRAnimationReleaseGate/README.md",
-      "source_sha256": "e059dfe93bb16d2e244cbeb3f70c622c9533edf0d7385c7e6089bb6536c6ddde",
-      "sha256": "e059dfe93bb16d2e244cbeb3f70c622c9533edf0d7385c7e6089bb6536c6ddde",
-      "bytes": 7931
+      "source_sha256": "ad39315d70e3d002346df3cd10a8ebe2db8555ac0eb9c38b7bdb9fa5bf72acce",
+      "sha256": "ad39315d70e3d002346df3cd10a8ebe2db8555ac0eb9c38b7bdb9fa5bf72acce",
+      "bytes": 8171
     },
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/README.md.meta",
@@ -349,9 +349,9 @@
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md",
       "path": "Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md",
-      "source_sha256": "81f830708fabd29fe27ba1534e4d17d18e212af72caa1fb8c7dc78b973c2dc8b",
-      "sha256": "81f830708fabd29fe27ba1534e4d17d18e212af72caa1fb8c7dc78b973c2dc8b",
-      "bytes": 1019
+      "source_sha256": "3e7ef1f2dab8ae5d9ba0dfb453d2b42ff78466dc2e52f92332d1124bcfe923dd",
+      "sha256": "3e7ef1f2dab8ae5d9ba0dfb453d2b42ff78466dc2e52f92332d1124bcfe923dd",
+      "bytes": 1219
     },
     {
       "source": "animation_release_gate/Assets/HPRAnimationReleaseGate/ThirdPartyNotices.md.meta",

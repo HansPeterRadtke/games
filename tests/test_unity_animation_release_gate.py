@@ -186,3 +186,19 @@ def test_original_schematic_shader_and_native_lifecycle_fixture():
         assert token in text
     assert "AssetDatabase.MoveAsset(a,b)" in (qa / "HprGateSingleRootExportQa.cs").read_text()
     assert len((qa / "migration-guid-paths.tsv").read_text().splitlines()) == 28
+
+
+def test_external_export_refuses_linked_or_missing_directory_ancestors():
+    s=SRC.read_text()
+    guard=s.split("private static void RequireOrdinaryDirectory",1)[1].split("public static void ExportFreshJson",1)[0]
+    assert "current.Exists" in guard and "FileAttributes.ReparsePoint" in guard
+    assert "current = current.Parent" in guard
+    export=s.split("public static void ExportFreshJson",1)[1].split("private static string FormatEventFinding",1)[0]
+    assert export.index("RequireOrdinaryDirectory(projectRoot)") < export.index("FileMode.CreateNew")
+    assert export.index("RequireOrdinaryDirectory(Path.GetDirectoryName(target))") < export.index("FileMode.CreateNew")
+    q=(BASE/"qa/qualified_single_root/AnimationExportPathQa.cs").read_text()
+    for marker in ("HPR_ANIMATION_LINKED_EXPORT_DEFECT_REPRODUCED",
+                   "linked ancestor refused","dangling target link refused",
+                   "existing report preserved","all saved vendor files unchanged",
+                   "HPR_ANIMATION_LINKED_EXPORT_FIXED_PASS"):
+        assert marker in q

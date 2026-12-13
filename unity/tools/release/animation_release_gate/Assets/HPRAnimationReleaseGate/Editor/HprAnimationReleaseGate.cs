@@ -78,6 +78,20 @@ namespace HPR.AnimationReleaseGate
             return "CLEAR_WITH_LIMITS";
         }
 
+        // A lexical outside-project path is not sufficient when a parent
+        // directory is a link. Refuse linked/reparse-point ancestors and
+        // missing directories, including the project root itself.
+        private static void RequireOrdinaryDirectory(string folder)
+        {
+            var current = new DirectoryInfo(folder);
+            while (current != null)
+            {
+                if (!current.Exists || (current.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Select an existing ordinary unlinked output folder.");
+                current = current.Parent;
+            }
+        }
+
         public static void ExportFreshJson(string absolutePath, HprAnimationReleaseReport current)
         {
             if (current == null || current.status == "NOT_RUN")
@@ -87,6 +101,8 @@ namespace HPR.AnimationReleaseGate
                 throw new IOException("Choose a new absolute JSON path outside this Unity project.");
             string target = Path.GetFullPath(absolutePath);
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            RequireOrdinaryDirectory(projectRoot);
+            RequireOrdinaryDirectory(Path.GetDirectoryName(target));
             if (target.Equals(projectRoot, StringComparison.OrdinalIgnoreCase) ||
                 target.StartsWith(projectRoot + Path.DirectorySeparatorChar,
                     StringComparison.OrdinalIgnoreCase))

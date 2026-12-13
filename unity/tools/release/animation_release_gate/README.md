@@ -151,3 +151,45 @@ all four retained buyer/validator projects, actual retained URP lifecycle
 and both native scene renders. The seller did not rerun the native Editor,
 grant commercial rights or publish a listing. Exact independent readback
 SHA-256 `bb0ce985dfc6da26456aa78eb5831f6d649fd25a00d20c1c5e02b62f945a766f`.
+
+## December 13 — private tutorial and linked-directory export correction
+
+The earlier exact 37,574-byte archive has an actual native, interactive-import
+and mouse-driven 55-second captioned tutorial and offline guide. The original
+and copied-scope audits, deliberate copy-only faults, external JSON export and
+final restored audit were observed; copy/modify/cleanup operations were performed
+by the private fixture via native Unity APIs, not filmed manual Inspector edits.
+All original package and checked project settings remained byte-identical.
+The tutorial remains pinned to that earlier archive; the corrected export below
+does not retroactively change its evidence.
+
+An isolated native old-package witness reproduced an unintended new report inside
+Assets through a linked directory whose lexical path was outside the project.
+The combined export now refuses missing or linked/reparse-point directory
+ancestors, including the project path, before its existing create-only write.
+No scanner, practice scene, GUID or licence changes. The current pinned layout
+reconstructs the new three-payload delta (window source, guide and notice).
+This is a conservative saved-path check; it is not protection against arbitrary
+concurrent filesystem mutation. See exact private native qualification for
+the observed linked-path and ordinary-file behavior on the tested editors.
+
+### Exact export-guard private qualification
+
+Corrected native archive: 37,975 bytes, SHA-256
+`c5a872f54fffcf1e532cd393ed1dc5a4ca7f86c7ffa64fd832d2c91a3b6da4ba`.
+Source ZIP: 53,797 bytes, SHA-256
+`39dcb3c0b93f2bb8459b9d75dcc609bcd5d3c3a7fb96b92c981eeb3f179dcddf`.
+All 51 payload paths and 29 GUID groups preserved. Unity 2022.3.22f1
+Built-in same-root upgrade and fresh import, and Unity 6000.6.8f1 active
+URP fresh import, passed actual export checks and independent editor reopen.
+All before/after/reopen vendor inventories match. Ordinary external report
+creation works; linked project/external parents, nested linked ancestors,
+missing directories, direct project paths, existing and dangling-link
+targets are refused. Native Asset Store Tools category Tools/Animation:
+34/34 passed, zero issues, no compilation errors, exit 0. Full Unity
+Python regression: 1,138 passed, 28 skipped. Old reproduction marker
+was successful; its outer byte comparison refused one added witness
+newline, independently reconciled against the exact written JSON without
+replaying the native test. Prior tutorial remains tied to the earlier
+exact archive and is not new-revision screen footage. All evidence is
+private; no commercial grant, listing, sale, or wider runtime claim.

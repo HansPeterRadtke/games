@@ -13,3 +13,5 @@ assistance: original sample receiver script, guide and native Unity authoring
 fixture for the controller, clip, prefabs, materials and scene. The native
 example uses only Unity primitives and an original ChatGPT-assisted schematic color shader with Built-in and Universal Render Pipeline passes. No
 third-party content or additional commercial rights are introduced.
+
+The combined JSON export linked-directory refusal was developed with OpenAI ChatGPT assistance. It does not change the private licence or establish the original AI tool used for earlier base source.
