@@ -46,12 +46,13 @@ namespace HPR.TimelineSignalContract
             // A single persistent .asset can contain several distinct signal
             // sub-assets with ONE shared file GUID. GUID-only identity can
             // collapse unrelated emitters and hide a missing reaction.
-            // Use Unity's persistent GUID + local file ID pair instead.
+            // Use Unity's persistent GUID + signed, nonzero local file ID.
+            // Native Timeline tracks and SignalAsset sub-assets can have negative IDs.
             string guid;
             long localId;
             if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(
                     asset,out guid,out localId) ||
-                string.IsNullOrEmpty(guid) || localId<=0)
+                string.IsNullOrEmpty(guid) || localId==0)
                 return null;
             return guid+":"+localId.ToString(
                 System.Globalization.CultureInfo.InvariantCulture);
@@ -114,7 +115,7 @@ namespace HPR.TimelineSignalContract
             return list;
         }
         private static void InspectDirector(PlayableDirector director,Transform root,
-            string prefab,List<object> receivers,List<SignalObservation> output)
+            string prefab,int directorOrdinal,List<object> receivers,List<SignalObservation> output)
         {
             var timeline=director.playableAsset;
             if(timeline==null)
@@ -161,6 +162,7 @@ namespace HPR.TimelineSignalContract
                     output.Add(new SignalObservation{
                         prefabPath=prefab,
                         directorPath=objectPath,
+                        directorOrdinal=directorOrdinal,
                         signalId=id,
                         signalName=label,
                         trackId=trackId,
@@ -212,7 +214,7 @@ namespace HPR.TimelineSignalContract
                         {
                             if(directors++>=HprTimelineSignalContractCore.MaxDirectors)
                                 throw new InvalidOperationException("PlayableDirector scan cap exceeded.");
-                            InspectDirector(director,loaded.transform,prefab,actors,observations);
+                            InspectDirector(director,loaded.transform,prefab,directors,actors,observations);
                         }
                         prefabs++;
                     }
@@ -296,7 +298,7 @@ namespace HPR.TimelineSignalContract
             EditorGUILayout.LabelField("SAVED PREFAB TIMELINE SIGNAL REACTION REVIEW",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Read-only saved-prefab SignalEmitter/SignalReceiver candidate review. Scene-only bindings, runtime reactions, actual track output wiring and builds are NOT inspected; findings require human confirmation. Nothing is repaired.",
+                "Read-only saved-prefab SignalEmitter/SignalReceiver candidate review. Saved track-to-receiver bindings are inspected. Scene overrides, runtime reactions and builds are NOT inspected; findings require human confirmation. Nothing is repaired.",
                 MessageType.Info);
             if(GUILayout.Button("Scan saved prefab SignalEmitter contracts (read only)",
                 GUILayout.Height(31)))
@@ -345,6 +347,8 @@ namespace HPR.TimelineSignalContract
                     EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(finding.prefabPath+" | "+
                     finding.directorPath,EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Director #"+finding.directorOrdinal+" | Track: "+finding.trackName,EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Signal ID: "+(finding.signalId??"(missing)")+" | Track ID: "+finding.trackId,EditorStyles.wordWrappedLabel);
                 EditorGUILayout.HelpBox(finding.detail,MessageType.Warning);
                 if(GUILayout.Button("Select source prefab "+(i+1)))
                     Selection.activeObject=AssetDatabase.LoadMainAssetAtPath(

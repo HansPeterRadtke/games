@@ -11,6 +11,7 @@ namespace HPR.TimelineSignalContract
     {
         public string prefabPath;
         public string directorPath;
+        public int directorOrdinal;
         public string signalId;
         public string signalName;
         public string trackId;
@@ -28,7 +29,9 @@ namespace HPR.TimelineSignalContract
     {
         public string prefabPath;
         public string directorPath;
+        public int directorOrdinal;
         public string signalName;
+        public string signalId,trackId,trackName;
         public string rule;
         public string detail;
         public string confidence = "REVIEW";
@@ -36,7 +39,7 @@ namespace HPR.TimelineSignalContract
     [Serializable]
     public sealed class SignalContractReport
     {
-        public string schema = "HPR_TIMELINE_SIGNAL_CONTRACT_V2";
+        public string schema = "HPR_TIMELINE_SIGNAL_CONTRACT_V3";
         public string status = "INCOMPLETE";
         public string reason = "Not scanned.";
         public int prefabsInspected;
@@ -88,7 +91,7 @@ namespace HPR.TimelineSignalContract
             foreach(var item in observations)
             {
                 if(item==null || !ValidId(item.prefabPath) ||
-                    !ValidId(item.directorPath) ||
+                    !ValidId(item.directorPath) || item.directorOrdinal<0 || item.directorOrdinal>directors ||
                     !ValidId(item.signalName) ||
                     !ValidId(item.trackName) || !ValidId(item.trackId) ||
                     !item.bindingInspected ||
@@ -102,12 +105,15 @@ namespace HPR.TimelineSignalContract
                     (item.persistentReactionEvents==0 && item.persistentCallbacks>0))
                 {
                     report.coverageComplete=false;
+                    report.findings.Clear();
+                    report.issueCount=0;
                     report.reason="Untrusted or incomplete signal observation metadata.";
                     return report;
                 }
                 report.sourceObservations++;
                 var seenKey=item.prefabPath.Length+":"+item.prefabPath+
                     item.directorPath.Length+":"+item.directorPath+
+                    ":"+item.directorOrdinal.ToString(System.Globalization.CultureInfo.InvariantCulture)+":"+
                     item.trackId.Length+":"+item.trackId+
                     item.signalName.Length+":"+item.signalName+
                     (item.signalId??"").Length+":"+(item.signalId??"");
@@ -157,6 +163,8 @@ namespace HPR.TimelineSignalContract
                     report.findings.Add(new SignalContractFinding{
                         prefabPath=item.prefabPath,
                         directorPath=item.directorPath,
+                        directorOrdinal=item.directorOrdinal,
+                        signalId=item.signalId,trackId=item.trackId,trackName=item.trackName,
                         signalName=item.signalName,
                         rule=rule,
                         detail=detail
@@ -167,7 +175,10 @@ namespace HPR.TimelineSignalContract
             report.findings=report.findings
                 .OrderBy(f=>f.prefabPath,StringComparer.Ordinal)
                 .ThenBy(f=>f.directorPath,StringComparer.Ordinal)
+                .ThenBy(f=>f.directorOrdinal)
+                .ThenBy(f=>f.trackId,StringComparer.Ordinal)
                 .ThenBy(f=>f.signalName,StringComparer.Ordinal)
+                .ThenBy(f=>f.signalId,StringComparer.Ordinal)
                 .ThenBy(f=>f.rule,StringComparer.Ordinal).ToList();
             report.status=report.issueCount>0?
                 "REVIEW_REQUIRED":"NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS";

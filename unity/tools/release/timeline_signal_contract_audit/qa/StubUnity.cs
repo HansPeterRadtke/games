@@ -144,7 +144,8 @@ namespace UnityEditor
         {
             guid=obj==null?null:AssetPathToGUID(obj.sourcePath);
             localId=obj==null?0:obj.localFileId;
-            return !string.IsNullOrEmpty(guid)&&localId>0;
+            // Real native Unity signed persistent IDs may be negative.
+            return !string.IsNullOrEmpty(guid)&&localId!=0;
         }
         public static Object LoadMainAssetAtPath(string path)=>
             new Object{name=path};

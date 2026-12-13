@@ -167,6 +167,19 @@ public static class ScanContractTests
               twoSubAssets.findings.Single().rule=="NO_MATCHING_SAVED_REACTION",
               "distinct signal sub-assets with shared .asset GUID/name cannot suppress a missing reaction");
 
+        // A persistent local identifier is signed, not necessarily positive.
+        Fixture(true,true,true);
+        var signedGo=PrefabUtility.prefabs["Assets/Example.prefab"];
+        var signedDir=signedGo.components.OfType<PlayableDirector>().Single();
+        var signedTrack=((TimelineAsset)signedDir.playableAsset).markerTrack;
+        signedTrack.localFileId=-9900001;
+        signedTrack.markers.OfType<SignalEmitter>().Single().asset.localFileId=-22334455;
+        var signed=HprTimelineSignalContractScan.ScanSavedPrefabs();
+        Check(signed.coverageComplete&&signed.issueCount==0,"negative persistent native-compatible IDs accepted");
+        signedTrack.localFileId=0;
+        var zero=HprTimelineSignalContractScan.ScanSavedPrefabs();
+        Check(!zero.coverageComplete&&zero.status=="INCOMPLETE","zero ID remains refused");
+
         Fixture(true,true,true);
         EditorUtility.cancel=true;
         var canceled=HprTimelineSignalContractScan.ScanSavedPrefabs();

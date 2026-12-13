@@ -70,7 +70,7 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
 def test_original_bounded_classification_is_fail_closed_and_not_overclaimed():
     text=CORE.read_text()
     for required in (
-        "HPR_TIMELINE_SIGNAL_CONTRACT_V2",
+        "HPR_TIMELINE_SIGNAL_CONTRACT_V3",
         "trackId","bindingInspected","boundToSavedCandidateReceiver",
         "MaxPrefabs=1500","MaxDirectors=10000",
         "MaxEmitters=25000","MaxFindings=2000",
@@ -96,8 +96,8 @@ def test_buyer_rights_and_coverage_truthfulness():
     provenance=(BUYER/"ThirdPartyNotices.md").read_text()
     market=(ROOT/"README.md").read_text()
     for required in (
-        "NOT NATIVE UNITY EDITOR ACCEPTED","NOT BUYER READY",
-        "NOT PUBLISHED","PRIVATE EVALUATION ONLY",
+        "NOT PUBLISHED OR LICENSED FOR SALE","PRIVATE EVALUATION ONLY",
+        "not Play Mode or Player acceptance","not proof",
         "Scene-only","runtime","Addressables",
         "NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS",
         "INCOMPLETE","GetReaction","Build",
@@ -164,3 +164,15 @@ def test_firstparty_qa_handles_missing_and_runtime_only_signals():
     for name in ("Untrusted","null array","missing signal",
                  "No complete","sourceObservations"):
         assert name.lower() in (pure+CORE.read_text()).lower()
+
+
+def test_native_signed_identity_and_director_separation():
+    source=SOURCE.read_text()
+    core=CORE.read_text()
+    assert "localId==0" in source and "localId<=0" not in source
+    assert "directorOrdinal=directorOrdinal" in source
+    assert "directorOrdinal=item.directorOrdinal" in core
+    assert "signalId=item.signalId,trackId=item.trackId,trackName=item.trackName" in core
+    assert "Saved track-to-receiver bindings are inspected" in source
+    assert "negative persistent native-compatible IDs accepted" in (QA/"ScanContractTests.cs").read_text()
+    assert "same-name separate directors cannot conceal" in (QA/"ContractTests.cs").read_text()

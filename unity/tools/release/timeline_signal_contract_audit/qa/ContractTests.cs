@@ -60,6 +60,12 @@ public static class ContractTests
         Check(duplicate.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS" &&
               duplicate.sourceObservations==2 && duplicate.issueCount==0,
               "legitimate multiple emitters using same signal are not diagnosed as duplicate keys");
+        var d1=Input();d1.directorOrdinal=1;
+        var d2=Input(events:0,callbacks:0);d2.directorOrdinal=2;
+        var separate=HprTimelineSignalContractCore.Analyze(new[]{d1,d2},1,2,2,true);
+        Check(separate.issueCount==1&&separate.findings[0].directorOrdinal==2&&
+              separate.findings[0].trackId==d2.trackId&&separate.findings[0].signalId==d2.signalId,
+              "same-name separate directors cannot conceal the other finding");
         var pairs=new[]{
             new SignalObservation{prefabPath="Assets/Z.prefab",directorPath="Root",signalId="z",
                 signalName="Alarm",trackId="z-track:1",trackName="Signals",
