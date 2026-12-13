@@ -60,3 +60,21 @@ independent seller qualification of the corrected archive remain pending.
 This is a native-verified private source increment, not a fully qualified
 retail candidate. The earlier 0.1.1 tutorial is pinned to its original
 archive, not a screenshot certification of this changed window.
+
+Follow-up qualification (2026-12-13, tested source
+`6ce6a21c68ea633b6259fa24d34c17c253e09b72`, exact corrected native archive
+SHA-256 `f61caff2c6ded8aec8aa89a10df9ca2b3a557047089a75a67da96f68d82cdec8`):
+managed admission was independently re-established for the Unity workload.
+The full regression rerun completed with 1,137 passed, 28 skipped, zero
+failed; the 86-check simulated contract and both installed API compile
+checks also passed. Actual Unity 2022.3.22f1 Built-in mouse-driven acceptance
+selected the original saved asset, refused stale navigation after replacement
+at the same path, and selected the different replacement GUID after a new audit.
+The exact imported package and checked editor settings stayed unchanged.
+The local Asset Store Tools run at `944773fcec4d9e1551bc8058523e5ccb649ab87e`
+returned 33 passes, one missing-demo-scene warning, no compilation errors,
+and strict exit 1. No fake demo scene was added. This is not a full-pass
+validator result or marketplace approval. Private buyer guide and actual
+GUI screenshot evidence are available for the single seller's independent
+review. All historical licence bytes remain unchanged; commercial grant,
+original historical AI-tool attribution and seller clearance remain pending.
