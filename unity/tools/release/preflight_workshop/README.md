@@ -28,3 +28,35 @@ reviewed source and pinned historical v6 input. `qa/HprWorkshopIdentityQa.cs`
 is a private native witness for the earlier stale-selection defect and the
 corrected upgrade, fresh import and reopen cases. GUI witnesses are separate
 and require an isolated project and the stated native environment.
+
+## Combined-window saved navigation correction
+
+The Workshop teaching assets and their original 0.1.1 source identities
+remain unchanged. The combined window now captures a bounded identity of
+saved finding sources (GUID, payload and metadata) during an audit, and
+rechecks that identity at navigation. A reused asset path, changed saved
+bytes, dirty subasset, unsupported/oversized identity or changed audit scope
+cannot silently select a replacement. Project/Undo/Play Mode notifications
+mark the displayed report historical; re-audit before navigation or UI
+export. The explicit static create-only report export API remains a
+snapshot export, not a guarantee of current project state. The original
+47-file, 29-GUID one-root layout and private licence remain. The native
+old-defect, upgrade, fresh import and GUI witness source is under
+`../preflight_bundle/qa/`. No automatic repair or whole-project freshness
+certification is implied.
+
+Current private qualification: the exact old package reproduced a stale
+selection of a different replacement GUID. The corrected archive passed
+actual Unity 2022 upgrade and fresh independent 2022 and 6.6 imports and
+separate-process reopen. The simulated editor contract passed 86 checks
+and both installed editor API compile checks passed. The first full
+regression run had two historical notice-list expectation mismatches
+(1,135 passed, 28 skipped); the expected exact notice delta was corrected
+and independently read from both unchanged historical native archives.
+The full rerun was canceled before execution following repeated broker
+controller database I/O errors; the graphical job was refused or
+unverified and not replayed. Local Asset Store validator rerun and
+independent seller qualification of the corrected archive remain pending.
+This is a native-verified private source increment, not a fully qualified
+retail candidate. The earlier 0.1.1 tutorial is pinned to its original
+archive, not a screenshot certification of this changed window.

@@ -223,7 +223,13 @@ public static class ContractTests
                 "missing report modules do not crash the triage model");
             Check(JsonUtility.ToJson(triage,true)==rawBefore,"grouping and filtering never change original report");
             var window=new HprProjectPreflightWindow();
-            Field("last").SetValue(window,report);
+            string selectedPath="Assets/Controllers/Move29.controller";
+            string selectedAbsolute=Path.Combine(root,selectedPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(selectedAbsolute));
+            File.WriteAllText(selectedAbsolute,"saved controller");
+            File.WriteAllText(selectedAbsolute+".meta","original-guid");
+            var accept=typeof(HprProjectPreflightWindow).GetMethod("AcceptScan",BindingFlags.Instance|BindingFlags.NonPublic);
+            accept.Invoke(window,new object[]{report,"Assets"});
             var unknown=Build(0);
             unknown.input.findings.Add(new InputAuditFinding{severity="FUTURE_SEVERITY",rule="NEW_UNKNOWN_RULE",asset="Assets/Unknown.cs"});
             Check(HprProjectPreflightWindow.FilterGroups(HprProjectPreflightWindow.GroupFindings(unknown),"",0,2).Count==1,
@@ -270,6 +276,28 @@ public static class ContractTests
             Check(AssetDatabase.RequestedPaths.Contains("Assets/Controllers/Move29.controller") &&
                 Selection.activeObject.name=="Assets/Controllers/Move29.controller",
                 "navigation reaches exact original late asset");
+            var sentinel=new DefaultAsset{name="sentinel"};
+            Selection.activeObject=sentinel;
+            File.WriteAllText(selectedAbsolute,"changed same GUID payload");
+            GUILayout.NextClickedButton="Select source asset";Render(window);
+            Check(ReferenceEquals(Selection.activeObject,sentinel)&&(bool)Field("historical").GetValue(window),
+                "action-time changed bytes fail closed even without notification");
+            EditorUtility.NextSavePath=manual;GUILayout.NextClickedButton="Export combined JSON to NEW file";
+            Render(window);Check(!File.Exists(manual),"historical window export cannot write a new file");
+            EditorUtility.NextSavePath="";
+            accept.Invoke(window,new object[]{report,"Assets"});
+            Selection.activeObject=sentinel;
+            File.WriteAllText(selectedAbsolute+".meta","new-guid");
+            // Direct helper test avoids relying on GUI selection persistence across report refresh.
+            var select=typeof(HprProjectPreflightWindow).GetMethod("SelectAssetIfPresent",BindingFlags.Instance|BindingFlags.NonPublic);
+            select.Invoke(window,new object[]{selectedPath});
+            Check(ReferenceEquals(Selection.activeObject,sentinel)&&(bool)Field("historical").GetValue(window),
+                "action-time replaced GUID fails closed");
+            accept.Invoke(window,new object[]{report,"Assets"});
+            Render(window);
+            // RefreshGroups may have cleared detail state after re-acceptance; restore the original group.
+            Field("selectedGroup").SetValue(window,HprProjectPreflightWindow.GroupFindings(report).Single(g=>g.Asset==selectedPath));
+
             GUILayout.NextClickedButton="Back to matching groups";
             Render(window);
             Check(Field("selectedGroup").GetValue(window)==null,"group detail can return to list");

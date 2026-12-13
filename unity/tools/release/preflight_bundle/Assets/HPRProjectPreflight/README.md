@@ -6,7 +6,7 @@ The package contains exactly four namespaced first-party vendor folders: `Assets
 
 ## Review the results
 
-The combined window groups findings by module, severity, rule and source asset. Use **Search findings**, **Area** and **Severity** to narrow the list. Select **Inspect group** to page through every retained original location and explanation. **Select source asset** highlights an existing saved asset. Return to matching groups or clear the filters without changing the scan result.
+The combined window groups findings by module, severity, rule and source asset. Use **Search findings**, **Area** and **Severity** to narrow the list. Select **Inspect group** to page through every retained original location and explanation. **Select source asset** highlights only a source whose saved identity still matches the audit. Project, Undo, Play Mode or rendering-folder changes mark the displayed report historical; re-audit before navigation or UI export. Source identity checks are bounded to 256 paths, eight MiB per file and 32 MiB total per audit, including metadata. Unsupported, dirty, linked, oversized or unverified sources remain readable as findings but must be inspected manually. This does not certify unchanged dependencies or all project files. Return to matching groups or clear the filters without changing the scan result.
 
 Input and Animator are project-wide checks. An optional saved Assets folder narrows only Rendering. The rendering scanner detects missing shader references and reviews empty material slots and recognized shader-family mismatches. It does not convert materials.
 

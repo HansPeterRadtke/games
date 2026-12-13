@@ -8,6 +8,7 @@ ROOT = "Assets/HPRProjectPreflightSuite"
 REPO = Path(__file__).resolve().parents[5]
 Q = REPO / "unity/tools/release/preflight_workshop"
 R = REPO / "unity/tools/release/render_readiness_audit/Assets/HPRRenderReadiness"
+B = REPO / "unity/tools/release/preflight_bundle/Assets/HPRProjectPreflight"
 GUID = re.compile(rb"(?m)^guid: ([0-9a-f]{32})\r?$")
 def sha(b): return hashlib.sha256(b).hexdigest()
 def replace(s,a,b):
@@ -31,12 +32,19 @@ def stage(base,out):
     files[rel]=new
     rel=ROOT+"/HPRRenderReadiness/README.md"
     files[rel]=replace(old[rel].decode(),"it cannot overwrite an existing report.","it cannot overwrite an existing report. Existing ordinary output directories are required; linked directory paths are refused.").encode()
+    rel=ROOT+"/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs"
+    new=(B/"Editor/HprProjectPreflightWindow.cs").read_bytes()
+    assert new!=old[rel]
+    files[rel]=new
     rel=ROOT+"/START_HERE.md"
     files[rel]=replace(old[rel].decode(),"## Known private release requirements","## Optional guided Workshop\n\nIn a disposable project, open Tools > HPR > Project Preflight Workshop.\nThe optional lesson creates intentionally flagged and reference assets only\nafter explicit confirmation in a new folder. Ordinary audits are read-only.\nSee HPRPreflightWorkshop/README.md for scope and instructions.\n\n## Known private release requirements").encode()
+    files[rel]=replace(files[rel].decode(),"Select source asset to highlight its saved asset.","Select source asset to highlight only an identity captured during the audit. Project, Undo, Play Mode or rendering-folder changes require a fresh audit before selection or UI export. Unsupported saved identities must be inspected manually.").encode()
     rel=ROOT+"/HPRProjectPreflight/README.md"
     files[rel]=replace(old[rel].decode(),"## Scope and evaluation","## Optional guided Workshop\n\nThe separate HPRPreflightWorkshop module creates matched teaching examples\nonly after explicit opt-in in a new folder. It is not part of an ordinary\naudit. Use a disposable project and read its README.\n\n## Scope and evaluation").encode()
+    files[rel]=replace(files[rel].decode(),"**Select source asset** highlights an existing saved asset.","**Select source asset** highlights only a source whose saved identity still matches the audit. Project, Undo, Play Mode or rendering-folder changes mark the displayed report historical; re-audit before navigation or UI export. Source identity checks are bounded to 256 paths, eight MiB per file and 32 MiB total per audit, including metadata. Unsupported, dirty, linked, oversized or unverified sources remain readable as findings but must be inspected manually. This does not certify unchanged dependencies or all project files.").encode()
     rel=ROOT+"/HPRProjectPreflight/ThirdPartyNotices.md"
     files[rel]=old[rel]+b"\nThe optional Workshop and linked-directory export correction were developed\nwith OpenAI ChatGPT assistance. See the Workshop notice for the new code,\ndocumentation and verified value-add; the specific historical base tool\nidentity is still unconfirmed. No commercial licence is granted.\n"
+    files[rel]+=b"\nThe combined window saved-source navigation and historical-report UI correction\nwere developed with OpenAI ChatGPT assistance. The specific historical base\ntool identity remains unconfirmed. No commercial licence is granted.\n"
     v=Q/"Assets/HPRPreflightWorkshop"
     for p in [Path(str(v)+".meta"),*sorted(v.rglob("*"))]:
         if p.is_symlink(): raise ValueError("Linked source")

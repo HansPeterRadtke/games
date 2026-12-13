@@ -1,6 +1,7 @@
 // PRIVATE synthetic Editor GUI doubles. Do not distribute with product.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 namespace UnityEngine
 {
@@ -58,6 +59,7 @@ namespace UnityEditor
         public Vector2 minSize;
         public static T GetWindow<T>(string title) where T:EditorWindow,new()=>new T();
         public void Show(){}
+        public void Repaint(){}
     }
     public enum MessageType {None,Info,Warning,Error}
     public static class EditorStyles
@@ -98,15 +100,51 @@ namespace UnityEditor
     public static class EditorGUIUtility
     {public static bool editingTextField; public static void PingObject(UnityEngine.Object asset){} }
     public static class Selection {public static UnityEngine.Object activeObject;}
+    public enum PlayModeStateChange {EnteredEditMode,ExitingEditMode,EnteredPlayMode,ExitingPlayMode}
+    public static class EditorApplication
+    {
+        public static bool isCompiling,isUpdating,isPlayingOrWillChangePlaymode;
+        public static event Action projectChanged;
+        public static event Action<PlayModeStateChange> playModeStateChanged;
+        public static void RaiseProjectChanged()=>projectChanged?.Invoke();
+        public static void RaisePlayModeChanged(PlayModeStateChange state)=>playModeStateChanged?.Invoke(state);
+    }
+    public static class Undo
+    {
+        public static event Action undoRedoPerformed;
+        public static void RaiseUndo()=>undoRedoPerformed?.Invoke();
+    }
     public static class AssetDatabase
     {
         public static readonly List<string> RequestedPaths=new List<string>();
-        public static string GetAssetPath(DefaultAsset folder)=>"Assets";
+        static readonly Dictionary<string,string> Paths=new Dictionary<string,string>();
+        static readonly Dictionary<string,UnityEngine.Object> Objects=new Dictionary<string,UnityEngine.Object>();
+        public static string GetAssetPath(UnityEngine.Object asset)=>asset?.name??"";
+        static string Absolute(string path)=>Path.Combine(Directory.GetParent(Application.dataPath).FullName,path);
+        public static string AssetPathToGUID(string path)
+        {
+            string meta=Absolute(path)+".meta";
+            if(!File.Exists(meta))return "";
+            string guid=File.ReadAllText(meta).Trim();
+            Paths[guid]=path;
+            return guid;
+        }
+        public static string GUIDToAssetPath(string guid)=>Paths.TryGetValue(guid,out string path)?path:"";
         public static UnityEngine.Object LoadMainAssetAtPath(string path)
-        {RequestedPaths.Add(path);return new DefaultAsset{name=path};}
+        {
+            RequestedPaths.Add(path);
+            if(!File.Exists(Absolute(path)))return null;
+            if(!Objects.TryGetValue(path,out var asset))Objects[path]=asset=new DefaultAsset{name=path};
+            return asset;
+        }
+        public static UnityEngine.Object[] LoadAllAssetsAtPath(string path)
+        {
+            var asset=LoadMainAssetAtPath(path);return asset==null?Array.Empty<UnityEngine.Object>():new[]{asset};
+        }
     }
     public static class EditorUtility
     {
+        public static bool IsDirty(UnityEngine.Object asset)=>false;
         public static string NextSavePath="";
         public static string SaveFilePanel(string title,string dir,string name,string ext)
         {var p=NextSavePath;NextSavePath="";return p;}

@@ -76,3 +76,34 @@ def test_original_accepted_four_module_native_buyer_packages_not_being_mislabele
     assert 'source-only buyer UX revision' not in docs.lower()
     assert 'Historical acceptance of another archive' in docs
     assert 'NOT PUBLISHED' in docs
+
+
+def test_navigation_is_bound_to_bounded_saved_identity_and_audit_scope():
+    s=SRC.read_text()
+    for part in ('MaximumNavigationAssets = 256','MaximumIdentityFileBytes = 8L * 1024 * 1024',
+                 'MaximumIdentityScanBytes = 32L * 1024 * 1024','TrySavedIdentity(path, ref remaining',
+                 'AssetDatabase.GUIDToAssetPath(guid) != path','AssetDatabase.LoadAllAssetsAtPath(path)',
+                 'EditorUtility.IsDirty(asset)','HashSavedFile(absolute + ".meta", ref remaining)',
+                 'RequireOrdinaryDirectory(Path.GetDirectoryName(absolute))',
+                 'reviewed != current','savedNavigation.TryGetValue(path',
+                 'EditorApplication.projectChanged += MarkHistorical','Undo.undoRedoPerformed += MarkHistorical',
+                 'EditorApplication.playModeStateChanged += PlayModeChanged',
+                 'string.Equals(auditedRenderingScope, RenderingScope(), StringComparison.Ordinal)',
+                 'EditorGUI.BeginDisabledGroup(!CurrentAudit',
+                 'Displayed results are historical or the Editor is busy'):
+        assert part in s,part
+    select=s.split('private void SelectAssetIfPresent(string path)',1)[1].split('internal sealed class TriageItem',1)[0]
+    assert select.index('reviewed != current') < select.index('Selection.activeObject = asset;')
+    assert select.index('!CurrentAudit') < select.index('Selection.activeObject = asset;')
+    export=s.split('private void ExportManually()',1)[1].split('private void OnGUI()',1)[0]
+    assert export.count('!CurrentAudit')==2
+    assert 'FileMode.CreateNew' in s
+    qa=(QA/'CombinedStaleQa.cs').read_text()
+    assert all(t in qa for t in ('HPR_COMBINED_OLD_STALE_SELECTION_REPRODUCED',
+        'actual same-GUID changed saved bytes','dirty controller subasset',
+        'missed notification replaced identity','historical export refused before dialog',
+        'HPR_COMBINED_STALE_REOPEN_PASS'))
+    gui=(QA/'CombinedStaleGuiQa.cs').read_text()
+    assert 'Actual project-change notification invalidated audit' in gui
+    assert 'HPR_COMBINED_STALE_MOUSE_REFUSED' in gui
+    assert 'actual selected reviewed replacement' in gui

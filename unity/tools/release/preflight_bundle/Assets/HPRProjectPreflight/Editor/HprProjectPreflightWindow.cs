@@ -5,6 +5,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Security.Cryptography;
 using HPR.InputReadiness;
 using HPR.AnimatorContract;
 using HPR.RenderReadiness;
@@ -41,6 +42,60 @@ namespace HPR.ProjectPreflight
         private static readonly string[] Severities = { "All findings", "Definite risks", "Incomplete coverage", "Review and other" };
         private const int MaximumCombinedJsonBytes = 4 * 1024 * 1024;
         private string message = "No project preflight has run.";
+        private bool historical;
+        private string auditedRenderingScope;
+        private Dictionary<string,string> savedNavigation = new Dictionary<string,string>(StringComparer.Ordinal);
+        private const int MaximumNavigationAssets = 256;
+        private const long MaximumIdentityFileBytes = 8L * 1024 * 1024;
+        private const long MaximumIdentityScanBytes = 32L * 1024 * 1024;
+        private static bool StableEditMode => !EditorApplication.isCompiling && !EditorApplication.isUpdating &&
+            !EditorApplication.isPlayingOrWillChangePlaymode;
+        private string RenderingScope() => renderingFolder == null ? "Assets" : AssetDatabase.GetAssetPath(renderingFolder);
+
+        private void OnEnable()
+        {
+            EditorApplication.projectChanged -= MarkHistorical; EditorApplication.projectChanged += MarkHistorical;
+            Undo.undoRedoPerformed -= MarkHistorical; Undo.undoRedoPerformed += MarkHistorical;
+            EditorApplication.playModeStateChanged -= PlayModeChanged; EditorApplication.playModeStateChanged += PlayModeChanged;
+            MarkHistorical();
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.projectChanged -= MarkHistorical;
+            Undo.undoRedoPerformed -= MarkHistorical;
+            EditorApplication.playModeStateChanged -= PlayModeChanged;
+        }
+
+        private void PlayModeChanged(PlayModeStateChange state) => MarkHistorical();
+        private void MarkHistorical()
+        {
+            if (last == null || historical) return;
+            historical = true;
+            Repaint();
+        }
+
+        private bool CurrentAudit => last != null && !historical && StableEditMode &&
+            string.Equals(auditedRenderingScope, RenderingScope(), StringComparison.Ordinal);
+
+        private void AcceptScan(HprProjectPreflightReport report, string scope)
+        {
+            var identities = new Dictionary<string,string>(StringComparer.Ordinal);
+            long remaining = MaximumIdentityScanBytes;
+            foreach (var path in GroupFindings(report).Select(g => g.Asset).Where(IsSelectableAssetPath)
+                .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).Take(MaximumNavigationAssets))
+            {
+                if (remaining <= 0) break;
+                if (TrySavedIdentity(path, ref remaining, out string identity)) identities.Add(path, identity);
+            }
+            if (!StableEditMode || !string.Equals(scope, RenderingScope(), StringComparison.Ordinal))
+                throw new InvalidOperationException("Editor or rendering scope changed during audit.");
+            last = report;
+            auditedRenderingScope = scope;
+            savedNavigation = identities;
+            historical = false;
+        }
+
 
         [MenuItem("Tools/HPR/Project Preflight Bundle")]
         public static void Open()
@@ -163,15 +218,85 @@ namespace HPR.ProjectPreflight
             return true;
         }
 
-        private static void SelectAssetIfPresent(string path)
+        private static string HashSavedFile(string absolute, ref long remaining)
         {
-            if (!IsSelectableAssetPath(path)) return;
-            var asset = AssetDatabase.LoadMainAssetAtPath(path);
-            if (asset != null)
+            var attributes = File.GetAttributes(absolute);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new IOException("Expected an ordinary saved file.");
+            using (var stream = new FileStream(absolute, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Selection.activeObject = asset;
-                EditorGUIUtility.PingObject(asset);
+                long length = stream.Length;
+                if (length > MaximumIdentityFileBytes || length > remaining)
+                    throw new IOException("Saved identity budget exceeded.");
+                remaining -= length;
+                using (var hash = SHA256.Create())
+                {
+                    string value = Convert.ToBase64String(hash.ComputeHash(stream));
+                    if (stream.Length != length) throw new IOException("Saved file changed during identity check.");
+                    return value;
+                }
             }
+        }
+
+        // A path is only a locator, not evidence that the audited source still
+        // occupies it. Bind navigation to a bounded saved identity, not to an
+        // unsaved object or an arbitrary linked path.
+        private static bool TrySavedIdentity(string path, ref long remaining, out string identity)
+        {
+            identity = null;
+            if (!IsSelectableAssetPath(path)) return false;
+            try
+            {
+                string project = Directory.GetParent(Application.dataPath).FullName;
+                string absolute = Path.GetFullPath(Path.Combine(project, path));
+                RequireOrdinaryDirectory(Path.GetDirectoryName(absolute));
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                var asset = AssetDatabase.LoadMainAssetAtPath(path);
+                if (asset == null || string.IsNullOrEmpty(guid) || AssetDatabase.GUIDToAssetPath(guid) != path ||
+                    AssetDatabase.GetAssetPath(asset) != path || EditorUtility.IsDirty(asset) ||
+                    AssetDatabase.LoadAllAssetsAtPath(path).Any(a => a != null && EditorUtility.IsDirty(a))) return false;
+                string payload = HashSavedFile(absolute, ref remaining);
+                string meta = HashSavedFile(absolute + ".meta", ref remaining);
+                identity = guid + "|" + payload + "|" + meta;
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException ||
+                e is NotSupportedException || e is InvalidOperationException)
+            { return false; }
+        }
+
+        private void SelectAssetIfPresent(string path)
+        {
+            if (!CurrentAudit)
+            {
+                MarkHistorical();
+                message = "Selection refused: audit again before opening a source asset.";
+                return;
+            }
+            if (!savedNavigation.TryGetValue(path, out string reviewed))
+            {
+                message = "Selection refused: no bounded saved identity was captured for this source. Inspect it manually.";
+                Repaint();
+                return;
+            }
+            long remaining = MaximumIdentityScanBytes;
+            if (!TrySavedIdentity(path, ref remaining, out string current) || reviewed != current)
+            {
+                MarkHistorical();
+                message = "Selection refused: saved source identity changed. Audit again.";
+                return;
+            }
+            var asset = AssetDatabase.LoadMainAssetAtPath(path);
+            if (asset == null || AssetDatabase.GetAssetPath(asset) != path)
+            {
+                MarkHistorical();
+                message = "Selection refused: saved source is no longer available. Audit again.";
+                return;
+            }
+            Selection.activeObject = asset;
+            EditorGUIUtility.PingObject(asset);
+            message = "Selected saved source from the current audit.";
+            Repaint();
         }
 
         internal sealed class TriageItem
@@ -336,8 +461,14 @@ namespace HPR.ProjectPreflight
                 EditorGUILayout.LabelField(group.CategoryName+" | "+SeverityTitle(group.Severity)+
                     " | "+group.Items.Count+" original findings",readable);
                 EditorGUILayout.LabelField(group.Asset,readable);
-                if (IsSelectableAssetPath(group.Asset)&&GUILayout.Button("Select source asset"))
-                    SelectAssetIfPresent(group.Asset);
+                if (IsSelectableAssetPath(group.Asset))
+                {
+                    EditorGUI.BeginDisabledGroup(!CurrentAudit || !savedNavigation.ContainsKey(group.Asset));
+                    if (GUILayout.Button("Select source asset")) SelectAssetIfPresent(group.Asset);
+                    EditorGUI.EndDisabledGroup();
+                    if (!savedNavigation.ContainsKey(group.Asset))
+                        EditorGUILayout.LabelField("No bounded saved source identity; inspect this finding manually.",readable);
+                }
                 EditorGUILayout.LabelField("Original rule: "+group.Rule+" | "+group.Severity,readable);
                 detailPage=Pager(detailPage,group.Items.Count,DetailPageSize,"details");
                 int first=detailPage*DetailPageSize;
@@ -409,10 +540,11 @@ namespace HPR.ProjectPreflight
 
         private void ExportManually()
         {
-            if (last == null) return;
+            if (!CurrentAudit) { MarkHistorical(); message = "Report not written: audit again before exporting."; return; }
             var path = EditorUtility.SaveFilePanel("Save HPR Project Preflight", "",
                 "hpr-project-preflight.json", "json");
             if (string.IsNullOrEmpty(path)) return;
+            if (!CurrentAudit) { MarkHistorical(); message = "Report not written: audit changed during export dialog."; return; }
             try { SaveReportFresh(last, path); message = "Report saved to the chosen NEW file."; }
             catch (Exception e) { message = "Report not written: " + e.Message; }
         }
@@ -425,28 +557,33 @@ namespace HPR.ProjectPreflight
             EditorGUILayout.LabelField("Find and prioritize saved input, animation and rendering problems before release.",readable);
             EditorGUILayout.HelpBox("Read-only checks. No automatic repairs or Player compatibility certification.",MessageType.Info);
             renderingFolder=(DefaultAsset)EditorGUILayout.ObjectField("Optional rendering folder",renderingFolder,typeof(DefaultAsset),false);
-            if (GUILayout.Button("Run Input + Animator + Rendering audits (read only)",GUILayout.Height(32)))
+            if (last != null && !CurrentAudit) MarkHistorical();
+            EditorGUI.BeginDisabledGroup(!StableEditMode);
+            if (GUILayout.Button("Run Input + Animator + Rendering audits (read only)",GUILayout.Height(32)) && StableEditMode)
             {
-                string scope=renderingFolder==null?"Assets":AssetDatabase.GetAssetPath(renderingFolder);
+                string scope=RenderingScope();
                 try
                 {
                     message="Scanning saved project assets...";
-                    last=ScanBoth(scope);
+                    AcceptScan(ScanBoth(scope),scope);
                     message="Audit complete. Review coverage and prioritize the findings.";
                 }
                 catch(Exception e)
                 {
                     last=null;
+                    savedNavigation.Clear();
+                    historical=true;
                     message="Scan failed: "+e.Message;
                     Debug.LogException(e);
                 }
             }
+            EditorGUI.EndDisabledGroup();
             EditorGUILayout.BeginHorizontal();
             if(GUILayout.Button("Open Input Auditor")) HprInputReadinessAudit.Open();
             if(GUILayout.Button("Open Animator Auditor")) HprAnimatorContractAudit.Open();
             if(GUILayout.Button("Open Rendering Auditor")) HprRenderReadinessWindow.Open();
             EditorGUILayout.EndHorizontal();
-            EditorGUI.BeginDisabledGroup(last==null);
+            EditorGUI.BeginDisabledGroup(!CurrentAudit);
             if(GUILayout.Button("Export combined JSON to NEW file")) ExportManually();
             EditorGUI.EndDisabledGroup();
             if(last==null)
@@ -456,6 +593,8 @@ namespace HPR.ProjectPreflight
             }
             EditorGUILayout.HelpBox(message,message.StartsWith("Report not written:",StringComparison.Ordinal)?
                 MessageType.Warning:MessageType.None);
+            if (!CurrentAudit)
+                EditorGUILayout.HelpBox("Displayed results are historical or the Editor is busy. Audit again before navigating or exporting.",MessageType.Warning);
             RefreshGroups();
             string status=EffectiveStatus(last);
             bool missing=last.input==null||last.animator==null||last.rendering==null;

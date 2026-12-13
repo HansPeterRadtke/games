@@ -15,3 +15,7 @@ and documentation were used. The existing sole seller must disclose that
 accurately as required by current Unity Asset Store rules before any
 separately authorized external listing. Private native QA scripts and
 synthetic shaders/Renderer/Animator test fixtures are not buyer assets.
+
+The combined window saved-source navigation and historical-report UI correction
+were developed with OpenAI ChatGPT assistance. The specific historical base
+tool identity remains unconfirmed. No commercial licence is granted.

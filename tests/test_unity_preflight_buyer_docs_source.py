@@ -186,6 +186,7 @@ def test_real_accepted_unity2022_and_unity6000_lineage_is_preserved(stages):
         "Assets/HPRInputReadiness/README.md",
         "Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs",
         "Assets/HPRProjectPreflight/README.md",
+        "Assets/HPRProjectPreflight/ThirdPartyNotices.md",
         "Assets/HPRRenderReadiness/Editor/HprRenderReadinessAudit.cs",
         "Assets/HPRRenderReadiness/README.md",
     ]
