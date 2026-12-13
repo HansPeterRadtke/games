@@ -77,3 +77,43 @@ remain recorded; their cause is not established by this qualification.
 No Player build, physics, wider model/version compatibility or retail
 listing is claimed. This is a technical review scene, not final
 commercial key art or proof of a commercial license.
+
+## Registry and repeated Fast Enter Playmode qualification (13 December 2026)
+
+The exact previous private archive (same SHA-256 and eleven vendor files)
+was imported into a fresh Unity 6.6 URP buyer project with manifest
+`com.unity.cloud.gltfast: 6.21.0` resolved from the official Unity registry.
+The lock entry was registry/6.21.0, not a local tarball. The 831 ordinary
+package payload files matched the retained registry archive; the two
+signature/attestation files were absent in Unity's extracted cache and
+package.json differed only by Unity's added fingerprint.
+
+FastPlayQa.Run (HPR_FASTPLAY_OUT is the isolated buyer directory containing
+project) verifies three consecutive cycles with DisableDomainReload and
+three with DisableDomainReload plus DisableSceneReload. Each cycle starts
+paused, switches across all five clips, verifies exact source-key poses,
+then exits while actively playing. It checks same-domain identity, no stale
+runtime instance, one restored editor preview, unchanged shipped files
+and restored EditorSettings. verify_fastplay.py compares all 36 sampled
+poses to the prior independently decoded source reference: 60,372 local
+transform comparisons, zero mismatches. Scope: exact Unity 6000.6.8f1 and
+URP 17.6.0; not a new native package or Player build.
+
+EmptySceneControlQa.Run repeats the same six cycles on a separate saved
+empty scene in the same isolated project with no active preview component.
+With native allocation diagnostics enabled, both the product and empty
+control reproduced the QuickSearch startup exception and three JobTempAlloc
+shutdown warnings. Native top allocation frames identify text-generation
+structures in both runs (1,056 versus 876 logged allocations respectively).
+No product stack frame was visible. This proves these warning classes
+can occur without an active product, not that every allocation or possible
+incremental contribution is unrelated to the product. Keep raw logs and
+the comparative diagnostic result. No warning suppression or engine
+settings workaround was applied to the shipped package.
+
+These checks address the seller's registry and fast-play evidence requests
+for the existing private supplement. Unity retail mesh format requirements
+remain unresolved: the shipped mesh is GLB, not one of the formats listed
+in section 2.4.a. Do not treat successful dependency installation as a
+retail submission, approved dependency delivery, rights grant or approval.
+Do not automatically convert or duplicate the original model for retail.

@@ -67,3 +67,31 @@ def test_runtime_pose_oracle_refuses_changed_value_or_wrong_source(tmp_path,muta
         assert d["pose_count"]==14 and d["local_transform_comparisons"]==23478
         assert d["failure_count"]==(1 if mutated else 0)
         assert (r.returncode==0)==(not mutated)
+
+@pytest.mark.parametrize("defect", [None, "flag", "pose", "domain", "pin"])
+def test_fastplay_oracle_checks_all_cycles(tmp_path, defect):
+    zero={"x":0.0,"y":0.0,"z":0.0}
+    one={"x":1.0,"y":1.0,"z":1.0}
+    q={**zero,"w":1.0}
+    nodes=[{"name":"wrapper","path":"","position":zero,"scale":one,"rotation":q}]
+    nodes += [{"name":f"node{i}","path":f"node{i}","position":zero,"scale":one,"rotation":q} for i in range(559)]
+    names=[f"clip{i}" for i in range(5)]
+    native={"unity":"fixture","rest":nodes,"clips":[{"name":n,"samples":[{"time":1.0,"nodes":nodes}]} for n in names]}
+    n=tmp_path/"native.json";n.write_text(json.dumps(native))
+    e=tmp_path/"independent.json";e.write_text(json.dumps({"result":"PASS","native_sha256":"0"*64 if defect=="pin" else hashlib.sha256(n.read_bytes()).hexdigest()}))
+    cycles=[{"number":i,"enteredCount":i,"returnedCount":i,"flags":1 if i<=3 else 3,"staticDomainPreserved":True,
+             "poses":[{"clip":x,"time":1.0,"nodes":nodes} for x in names+[names[0]]]} for i in range(1,7)]
+    if defect=="flag":cycles[-1]["flags"]=1
+    if defect=="domain":cycles[-1]["staticDomainPreserved"]=False
+    if defect=="pose":
+        changed=list(nodes);changed[1]={**changed[1],"position":{"x":.01,"y":0,"z":0}}
+        cycles[-1]["poses"][-1]={**cycles[-1]["poses"][-1],"nodes":changed}
+    r=tmp_path/"runtime.json";r.write_text(json.dumps({"unity":"fixture","clips":5,"pipeline":"urp","cycles":cycles,"missingMaterials":0,"unsupportedShaders":0,"renderers":504,"materials":8}))
+    out=tmp_path/"out.json"
+    run=subprocess.run([sys.executable,str(BASE/"qa/verify_fastplay.py"),str(n),str(e),str(r),str(out)],capture_output=True,text=True)
+    assert (run.returncode==0)==(defect is None)
+    if defect in (None,"pose"):
+        d=json.loads(out.read_text());assert d["comparison_count"]==60372
+        assert d["failure_count"]==(1 if defect=="pose" else 0)
+    else:
+        assert not out.exists()
