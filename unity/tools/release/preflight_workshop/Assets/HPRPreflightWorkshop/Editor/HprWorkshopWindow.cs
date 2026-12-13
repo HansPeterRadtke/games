@@ -107,8 +107,9 @@ namespace HPR.PreflightWorkshop
             Row("Problem",r.renderingProblem==null?"Not inspected":r.renderingProblem.definiteFailures+" broken-shader findings",HprWorkshop.Problem,"Training.mat");
             Row("Reference",r.renderingReference==null?"Not inspected":r.renderingReference.definiteFailures+" broken-shader findings",HprWorkshop.Reference,"Training.mat");
             GUILayout.Space(10);
-            EditorGUILayout.HelpBox("Next: open Project Preflight Bundle and inspect its project-wide Animator findings. Choose the problem or reference subfolder for Rendering. The separate input lesson is in the Workshop README. Other project findings are not hidden by these local examples.",MessageType.Info);
+            EditorGUILayout.HelpBox("Next: open Project Preflight Bundle and inspect its project-wide Animator findings. Choose the problem or reference subfolder for Rendering. Open the separate Input Lesson for the optional New-only source exercise. Other project findings are not hidden by these local examples.",MessageType.Info);
             if(GUILayout.Button("Open Project Preflight Bundle"))HPR.ProjectPreflight.HprProjectPreflightWindow.Open();
+            if(GUILayout.Button("Open optional Input Lesson"))HprWorkshopInputLessonWindow.Open();
             EditorGUILayout.EndScrollView();
         }
         void Row(string label,string result,string variant,string file)
@@ -118,6 +119,113 @@ namespace HPR.PreflightWorkshop
             using(new EditorGUI.DisabledScope(stale||busy||!Stable||last==null||last.incomplete))
                 if(GUILayout.Button("Select asset",GUILayout.Width(125)))Select(variant,file);
             EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    // Separate opt-in exercise; the existing two-asset-pair lesson is unchanged.
+    public sealed class HprWorkshopInputLessonWindow:EditorWindow
+    {
+        [SerializeField] string suffix="FirstInputLesson";
+        InputLessonResult last;
+        string notice="Use a disposable project already configured for New Input System only.";
+        bool busy,stale;
+        int generation;
+        Vector2 scroll;
+        static bool Stable=>!EditorApplication.isCompiling&&!EditorApplication.isUpdating&&!EditorApplication.isPlayingOrWillChangePlaymode;
+        [MenuItem("Tools/HPR/Project Preflight Workshop - Input Lesson")]
+        public static void Open()
+        {
+            var w=GetWindow<HprWorkshopInputLessonWindow>("Preflight Input Lesson");
+            w.minSize=new Vector2(740,500);w.Show();
+        }
+        void OnEnable()
+        {
+            generation++;last=null;busy=false;stale=false;
+            EditorApplication.projectChanged-=MarkHistorical;EditorApplication.projectChanged+=MarkHistorical;
+            Undo.undoRedoPerformed-=MarkHistorical;Undo.undoRedoPerformed+=MarkHistorical;
+            EditorApplication.playModeStateChanged-=PlayChanged;EditorApplication.playModeStateChanged+=PlayChanged;
+        }
+        void OnDisable()
+        {
+            generation++;busy=false;
+            EditorApplication.projectChanged-=MarkHistorical;
+            Undo.undoRedoPerformed-=MarkHistorical;
+            EditorApplication.playModeStateChanged-=PlayChanged;
+        }
+        void PlayChanged(PlayModeStateChange state)=>MarkHistorical();
+        void MarkHistorical(){generation++;busy=false;if(last!=null)stale=true;Repaint();}
+        void Create()
+        {
+            if(busy||!Stable)return;
+            try
+            {
+                string root=HprWorkshop.InputFolder(suffix);
+                if(!EditorUtility.DisplayDialog("Create optional input teaching source?",
+                    "Use a disposable New-only project. This creates two new C# source files in "+root+
+                    ". Unity will compile them. Their private methods are never called; one deliberately contains an unsafe legacy input call if executed. No input setting, package, scene or existing asset is changed.",
+                    "Create paired scripts","Cancel"))return;
+                notice="Created "+HprWorkshop.CreateInputLesson(suffix)+". After compilation, review the same name.";
+                last=null;stale=false;
+            }
+            catch(Exception e){MarkHistorical();notice="Creation stopped: "+e.Message+". Any partial new folder is retained.";}
+        }
+        void BeginReview()
+        {
+            if(busy||!Stable)return;
+            string selected=suffix;int g=++generation;busy=true;last=null;stale=false;
+            EditorApplication.delayCall+=()=>{
+                try
+                {
+                    if(this==null||g!=generation||selected!=suffix||!Stable)return;
+                    var r=HprWorkshop.ReviewInputLesson(selected);
+                    if(g==generation&&selected==suffix){last=r;notice=r.incomplete?"Review incomplete.":"Saved source comparison reviewed.";}
+                }
+                finally{if(g==generation)busy=false;if(this!=null)Repaint();}
+            };
+        }
+        void SelectSource(string file)
+        {
+            if(stale||busy||!Stable||last==null||last.incomplete||!last.expectedCasesObserved)return;
+            try{HprWorkshop.SelectReviewedInputSource(last,suffix,file);}
+            catch(Exception e){MarkHistorical();notice=e.Message;}
+        }
+        void OnGUI()
+        {
+            scroll=EditorGUILayout.BeginScrollView(scroll);
+            GUILayout.Space(10);
+            GUILayout.Label("Lesson 3 - Input compatibility",new GUIStyle(EditorStyles.boldLabel){fontSize=22,wordWrap=true});
+            var body=new GUIStyle(EditorStyles.wordWrappedLabel){fontSize=13,wordWrap=true};
+            EditorGUILayout.HelpBox("Separate optional source lesson. Requires an already configured New-only disposable project and the resolved Input System package. Never run the teaching methods. No settings or packages are changed.",MessageType.Info);
+            EditorGUI.BeginDisabledGroup(!Stable||busy);
+            EditorGUI.BeginChangeCheck();suffix=EditorGUILayout.TextField("Input example name",suffix);
+            if(EditorGUI.EndChangeCheck()){generation++;last=null;stale=false;}
+            string root="";try{root=HprWorkshop.InputFolder(suffix);}catch(ArgumentException){}
+            EditorGUILayout.LabelField(string.IsNullOrEmpty(root)?"Enter a valid example name.":root,body);
+            EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(root));
+            EditorGUILayout.BeginHorizontal();
+            if(GUILayout.Button("Create paired scripts",GUILayout.Height(32)))Create();
+            if(GUILayout.Button("Review input lesson",GUILayout.Height(32)))BeginReview();
+            EditorGUILayout.EndHorizontal();EditorGUI.EndDisabledGroup();EditorGUI.EndDisabledGroup();
+            EditorGUILayout.LabelField(notice,body);
+            if(stale||!Stable)EditorGUILayout.HelpBox("Review is historical or the Editor is busy. Review again in stable Edit Mode.",MessageType.Warning);
+            if(last!=null)
+            {
+                EditorGUILayout.HelpBox(last.reason,last.incomplete?MessageType.Error:last.expectedCasesObserved?MessageType.Info:MessageType.Warning);
+                if(last.report!=null)
+                {
+                    EditorGUILayout.LabelField("Mode: "+last.report.inputHandling+" | Resolved Input System: "+last.resolvedPackageVersion,body);
+                    EditorGUILayout.LabelField("Unguarded source: "+last.unguardedFindings+" findings. Guarded source: "+last.guardedFindings+" findings.",body);
+                    EditorGUILayout.LabelField("Full project audit: "+last.report.result+"; "+last.report.definiteRisks+" risks, "+last.report.uncertainRisks+" reviews. Other project findings are not hidden.",body);
+                }
+                using(new EditorGUI.DisabledScope(stale||busy||!Stable||last.incomplete||!last.expectedCasesObserved))
+                {
+                    if(GUILayout.Button("Select unguarded source"))SelectSource("Unguarded.cs");
+                    if(GUILayout.Button("Select guarded source"))SelectSource("Guarded.cs");
+                }
+            }
+            EditorGUILayout.LabelField("The legacy call is found in Player-source text; a disabled preprocessor branch is excluded. This does not prove runtime input compatibility or repair the project.",body);
+            if(GUILayout.Button("Open full Input Compatibility Audit"))HPR.InputReadiness.HprInputReadinessAudit.Open();
+            EditorGUILayout.EndScrollView();
         }
     }
 }

@@ -14,3 +14,5 @@ and private licensing restrictions.
 The saved-review identity, dirty-subasset and stale-navigation correction
 was developed with OpenAI ChatGPT assistance. No historical base-tool
 attribution or commercial grant is established by this correction.
+
+The optional paired Input Lesson, its source-identity review and teaching UI were developed with OpenAI ChatGPT assistance. The two generated examples are original private teaching source; no new dependency is bundled and no historical base-tool attribution or commercial licence is established.

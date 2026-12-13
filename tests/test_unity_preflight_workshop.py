@@ -43,3 +43,39 @@ def test_reviewed_navigation_rechecks_saved_identity_and_invalidates():
     qa=(Q/'qa/HprWorkshopIdentityQa.cs').read_text()
     for token in ('HPR_WORKSHOP_OLD_STALE_SELECTION_REPRODUCED','HPR_WORKSHOP_IDENTITY_NATIVE_PASS','HPR_WORKSHOP_IDENTITY_REOPEN_PASS','dirty controller subasset refused','same-GUID changed bytes'):
         assert token in qa
+
+
+def test_optional_input_lesson_is_separate_explicit_create_only_and_real_audit():
+    s=(V/'Editor/HprWorkshop.cs').read_text()
+    w=(V/'Editor/HprWorkshopWindow.cs').read_text()
+    for token in ('InputPrefix="Assets/HPRPreflightInputLesson_"',
+                  '#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER',
+                  'UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()',
+                  'r.inputHandling!="New only"', 'HprInputReadinessAudit.Analyze',
+                  'FileMode.CreateNew','WriteNewInputSource(root,"Unguarded.cs"',
+                  'WriteNewInputSource(root,"Guarded.cs"', 'private static bool NeverCalled()',
+                  'LEGACY_API_IN_NEW_ONLY','InputIdentity(suffix,r.resolvedPackageVersion)',
+                  'review.savedIdentity!=now.savedIdentity','Load<MonoScript>'):
+        assert token in s, token
+    create=s.split('public static string CreateInputLesson(string suffix)',1)[1].split('static string InputIdentity',1)[0]
+    assert create.index('ResolvedInputPackage();CurrentInputAudit()') < create.index('CreateFolder(')
+    assert 'NewPath(root)' in create and 'AssetDatabase.Refresh' in create
+    assert '[SerializeField] string suffix="FirstInputLesson"' in w
+    assert 'Create optional input teaching source?' in w and 'Create paired scripts","Cancel"' in w
+    assert 'Other project findings are not hidden.' in w
+    assert 'EditorApplication.projectChanged+=MarkHistorical' in w
+    qa=(Q/'qa/WorkshopInputLessonQa.cs').read_text()
+    for token in ('HPR_WORKSHOP_INPUT_LESSON_NATIVE_PASS','Legacy mode must refuse creation',
+                  'unrelated global finding retained','compiled private method never invoked',
+                  'same GUID changed bytes','stale source navigation refused',
+                  'same exact lesson files and metadata after restore'):
+        assert token in qa
+    assert 'HPR_OLD_EDITOR_INPUT_LESSON_DEFECT_REPRODUCED' in (Q/'qa/OldInputLessonQa.cs').read_text()
+
+
+def test_input_lesson_native_gui_witness_retains_confirmation_and_identity_boundaries():
+    s=(Q/'qa/WorkshopInputLessonGuiQa.cs').read_text()
+    for token in ('actual Cancel creates nothing','selected lesson name survived actual script compilation',
+                  'actual GUI review result and unrelated finding','Actual unguarded source selection verified',
+                  'Actual guarded source selection verified','HPR_WORKSHOP_INPUT_LESSON_GUI_PASS'):
+        assert token in s

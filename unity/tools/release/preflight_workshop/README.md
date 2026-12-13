@@ -119,3 +119,35 @@ are unresolved. The earlier teaching video remains tied to its original
 archive. Exact seller decision SHA-256
 `5ec702163763ac91fb963cab928f26db825ca9a77b0c91cf774c777a0d18a5f2`.
 No listing, distribution or new paid product.
+
+## Private 0.1.2 — optional New-only input source lesson
+
+The prior guide incorrectly described an Editor source example, although
+the actual input scanner excludes Editor and Tests directories. The
+isolated native old-package witness reproduced that exclusion: the
+same call in Player-source text was reported, and its guarded reference
+was not. The first witness compilation had an ambiguous PackageInfo
+name in private QA only; a distinct corrected attempt completed without
+re-importing or changing the old vendor package.
+
+The existing controller/material exercise is unchanged. The new separate
+Input Lesson explicitly confirms create-only generation of two unattached
+private-method source files in a uniquely named folder, only in a stable
+already configured New-only project with the Input System package declared
+and resolved. No invocation, existing file mutation, input-backend change
+or package installation is performed by the tool. The actual existing
+scanner produces the lesson-specific comparison and the full project
+risk/review counts. Exact saved source, metadata, compiler mode and
+resolved package identity are checked again before selection. No runtime
+input-delivery or whole-project safety claim follows. This is the same
+conditional Workshop product, not a new paid SKU. The previous seller
+decision, screenshots and tutorial remain evidence of their exact earlier
+archive; no commercial grant or new provider approval follows.
+
+### Private 0.1.2 native qualification — 2026-12-13
+
+Receipt CALTASK_401eabf9c571f52c7c39. The previous manual Editor-folder input example was independently reproduced as ignored by the actual scanner. The new optional paired source lesson was qualified by native upgrade and fresh imports in Unity 2022.3.22f1 / 6000.6.8f1, using locally installed and resolved Input System 1.7.0 / 1.20.1. The original two teaching exercises still pass. The exact Unity 2022 graphical import also passed cancellation, positive creation, actual compilation, review and selection of the two distinct scripts. A deliberately unrelated source finding remains visible in the whole-project count. Exact source edits invalidate the saved lesson identity; existing files and project settings are preserved.
+
+Native package SHA256: a11b8515599ee6b37a660f38c05cda8149b3349dd636a6bb76fe2c278c7208d0.
+Source ZIP SHA256: efeffe73992dd6e3a932c40f19342027f52742c558e1b19e06e3e487bdcc08b1.
+All 47 archive paths and 29 GUID groups preserved; four Workshop payloads changed. 1,140 source regression tests passed and 28 skipped; the simulated UI/export contract and installed-editor API compile also passed. Current-revision local Asset Store validator submission was refused or unverified while the graphical job was closing; no validation pass is claimed and the submission was not replayed. Prior independent technical qualification and validator evidence apply only to their exact prior archive. Seller review and commercial permission for this private revision remain outstanding.

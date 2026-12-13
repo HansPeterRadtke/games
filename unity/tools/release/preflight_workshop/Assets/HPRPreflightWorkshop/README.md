@@ -1,4 +1,4 @@
-# Project Preflight Workshop — private candidate 0.1.1
+# Project Preflight Workshop — private candidate 0.1.2
 
 A guided original teaching extension to the existing Project Preflight
 Suite, not a separate paid product. Install the exact one-root suite
@@ -38,18 +38,39 @@ for the rendering scan; the intentionally contradictory controller in
 Problem remains visible in project-wide Animator output. No automatic
 repair or animation runtime reachability claim follows.
 
-## Optional input lesson (manual, disposable project only)
+## Optional input lesson (separate source exercise)
 
-The earlier base suite supports input compatibility inspection. In a
-separate test project where New Input System is already installed and
-selected as New only, create a tiny Editor source example that contains
-a method calling UnityEngine.Input.GetKeyDown. Do not execute it. Run the
-Input Compatibility Audit. Guard that line with
-#if ENABLE_LEGACY_INPUT_MANAGER and #endif, then rerun the audit. Expect
-the specific unguarded legacy API finding to disappear if the documented
-source heuristic recognizes the example. No input setting or executable
-source is created by the Workshop. Do not assume a clear heuristic
-means runtime input behavior is correct.
+Use a **disposable project already set to New Input System only**, with
+the Input System package declared and actually resolved. Do not change
+a production project's input backend for this lesson. Open
+**Tools > HPR > Project Preflight Workshop - Input Lesson**. The earlier
+controller/material workflow still creates no scripts. This separate,
+explicitly confirmed action creates exactly two new C# source files in
+a new Assets/HPRPreflightInputLesson_<name> folder. Unity will compile
+them. They are unattached static classes with private methods that must
+never be invoked. The Unguarded example intentionally contains an old
+Input.GetKeyDown call that would be unsafe if executed with New-only
+input. Guarded excludes the same call using ENABLE_LEGACY_INPUT_MANAGER.
+
+Choose a new name, confirm **Create paired scripts**, wait for the Editor
+to finish compilation, then **Review input lesson** with the same name.
+The actual input scanner must report one LEGACY_API_IN_NEW_ONLY risk on
+Unguarded.cs and none on Guarded.cs. The full project risk/review counts
+are also displayed; other findings are never hidden. Inspect the two
+saved source files using their selection controls. Exact source and
+metadata identity, resolved package, editor version and the current
+complete New-only audit are checked again before selection. Changed,
+incomplete or historical examples require a fresh review; if you edit
+the templates intentionally, use the full Input Compatibility Audit.
+Do not place Player-source examples in an Editor or Tests folder, which
+the scanner deliberately excludes.
+
+The lesson refuses Legacy-only, Both, ambiguous active Build Profiles,
+missing packages, compilation, Play Mode, duplicate folders and altered
+saved lesson sources. It never switches input settings, installs a
+package, calls input methods, edits existing source or saves a scene.
+No scripts are created on package import. It demonstrates saved-source
+heuristics, not actual runtime input delivery or a Player build.
 
 The Workshop never deletes samples. Remove a disposable project through
 your normal project management workflow only when no longer needed.
