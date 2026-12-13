@@ -45,7 +45,7 @@ old-defect, upgrade, fresh import and GUI witness source is under
 `../preflight_bundle/qa/`. No automatic repair or whole-project freshness
 certification is implied.
 
-Current private qualification: the exact old package reproduced a stale
+Initial private qualification (historical): the exact old package reproduced a stale
 selection of a different replacement GUID. The corrected archive passed
 actual Unity 2022 upgrade and fresh independent 2022 and 6.6 imports and
 separate-process reopen. The simulated editor contract passed 86 checks
@@ -77,7 +77,7 @@ and strict exit 1. No fake demo scene was added. This is not a full-pass
 validator result or marketplace approval. Private buyer guide and actual
 GUI screenshot evidence are available for the single seller's independent
 review. All historical licence bytes remain unchanged; commercial grant,
-original historical AI-tool attribution and seller clearance remain pending.
+original historical AI-tool attribution and commercial clearance remain pending.
 
 ### Repeated Unity 6.6 URP Play Mode qualification
 
@@ -106,3 +106,16 @@ empty fixture scene Game View; use the previous verified mouse
 workflow screenshots, not these diagnostics, as buyer media.
 The local marketplace validator still has its earlier
 missing-demo-scene warning; no shipped product content was changed.
+
+Current independent seller decision (December 13): the single seller
+verified the exact retained 47-file, 29-GUID archive/source, mouse
+workflow, 1,137-pass regression and six-cycle URP qualification, including
+the 44 qualification and 31 lifecycle evidence pins. This is independent
+review of retained evidence, not a second native run. Tools/Utilities is
+the proposed category; the 33/34 local validator result and missing-demo
+warning remain, with no provider waiver inferred. Original four-module AI
+attribution, explicit commercial five-module grant and merchant approval
+are unresolved. The earlier teaching video remains tied to its original
+archive. Exact seller decision SHA-256
+`5ec702163763ac91fb963cab928f26db825ca9a77b0c91cf774c777a0d18a5f2`.
+No listing, distribution or new paid product.

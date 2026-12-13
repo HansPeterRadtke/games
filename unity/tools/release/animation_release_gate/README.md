@@ -193,3 +193,17 @@ newline, independently reconciled against the exact written JSON without
 replaying the native test. Prior tutorial remains tied to the earlier
 exact archive and is not new-revision screen footage. All evidence is
 private; no commercial grant, listing, sale, or wider runtime claim.
+
+Current independent seller decision (December 13): the exact corrected
+archive and source ZIP were independently reconciled against committed
+source, all 51 correction and 49 tutorial packet pins, three retained
+native buyer modes, local validator and regression evidence. The seller
+also verified the seven native image crops and viewed the eight retained
+video chapter frames. No fresh native run or new video decode by the
+seller is claimed. The 55.25-second tutorial remains evidence of the
+earlier exact archive, not a recording of the corrected export revision.
+The private technical qualification is accepted, but commercial rights,
+original AI-tool attribution and provider acceptance remain unresolved.
+Exact independent decision SHA-256
+`45a661d4db0a798d3b9c76058784de7a1759253735fefe67179e348203b9948a`.
+No new SKU or publication.
