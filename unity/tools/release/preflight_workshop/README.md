@@ -151,3 +151,61 @@ Receipt CALTASK_401eabf9c571f52c7c39. The previous manual Editor-folder input ex
 Native package SHA256: a11b8515599ee6b37a660f38c05cda8149b3349dd636a6bb76fe2c278c7208d0.
 Source ZIP SHA256: efeffe73992dd6e3a932c40f19342027f52742c558e1b19e06e3e487bdcc08b1.
 All 47 archive paths and 29 GUID groups preserved; four Workshop payloads changed. 1,140 source regression tests passed and 28 skipped; the simulated UI/export contract and installed-editor API compile also passed. Current-revision local Asset Store validator submission was refused or unverified while the graphical job was closing; no validation pass is claimed and the submission was not replayed. Prior independent technical qualification and validator evidence apply only to their exact prior archive. Seller review and commercial permission for this private revision remain outstanding.
+
+### Independent seller and exact 0.1.2 validator reconciliation
+
+December 13 seller independently verified the exact prior 0.1.2 native
+source, all 82 direct evidence references, three retained native modes
+and actual GUI workflow, preserving the private commercial hold.
+Decision SHA-256 d68a400c33bd836b800b9a1ed3e19e029f6a90565f56aa60c7c03d54c3787c24.
+The previous validator submit had no attachment in its authoritative
+released booking. After the later native broker safety hold cleared,
+the exact 0.1.2 archive was validated in a fresh admitted project:
+33/34, missing-demo-scene warning, strict exit 1, no compilation errors.
+The vendor bytes and all 813 checked Asset Store Tools files were
+unchanged. This is local validation, not marketplace approval.
+The separate offline guide now uses the five exact current UI button
+labels, three original screenshot crops and the actual generated code.
+
+### Versioned 0.1.3 reference-scene overlay
+
+The `reference_demo` directory adds a genuine native positive example,
+not an empty scene included to suppress a validator warning. Its
+schematic sliding gate has a saved two-state Animator and two clips;
+a real prefab and four saved shader materials give useful positive
+controls for the current scanner. The new overlay uses the exact pinned
+0.1.2 archive, preserves all 29 prior GUID identities and all prior code
+and licences, and changes only the two Workshop documentation files
+while adding the new sample assets. The earlier exact source root and
+its assembly remain reproducible. Native export and compatibility
+results are specific to their separate receipt; no new paid SKU,
+commercial permission or provider approval follows.
+
+Final 0.1.3 reference qualification (CALTASK_a4c51f37): native package
+SHA-256 `bd82baacd84b1ccf6fa941d8007c55e2f6064f7acf0b1a92e623751325e28923`
+(63,207 bytes); exact source ZIP
+`78390e416b02bf1aa7abb424b96bdcb10cbf02ef5e3915c304904d1931a10b18`
+(81,005 bytes). Sixty-eight archive paths and forty GUID groups; all
+forty-seven prior paths retained, only two prior documentation files
+changed, all prior code, licences and twenty-nine GUID identities kept.
+The initial authored sample passed native fresh Built-in and URP imports
+and a 0.1.2 upgrade, then two visual layout revisions corrected overlapping
+and crowded text. The exact final archive was imported into independent
+copies of both previously tested buyer projects. Actual Play Mode toggled
+Ready false/true/false and measured panel local Y 0.75/2.45/0.75 in Unity
+2022.3.22f1 Built-in and Unity 6000.6.8f1 URP. Actual 1600x900 camera
+renders reviewed for both closed and raised states; original saved closed
+state, file hashes and settings restored. Read-only scanner found one
+controller, two valid transitions, four materials, one prefab and eight
+renderer slots with no definite findings. This proves only the checked
+example, not all project, shader, Player, or GPU behavior.
+
+A separate fresh 2022 import of the exact final archive completed the
+local Asset Store Tools validator: 34/34 passed, zero issues, no compilation
+errors, strict exit 0. All 813 checked validator-source files and exact
+buyer payloads preserved. Full regressions: 1,142 passed and 28 skipped;
+actual installed-editor API compile and simulated UI source contract pass.
+Native serialized whitespace is retained byte-for-byte, not normalized
+to silence Git's whitespace checker. The 0.1.2 seller decision remains
+historical; independent seller acceptance of exact 0.1.3 is pending.
+No commercial licence or publisher permission follows from validation.

@@ -79,3 +79,55 @@ def test_input_lesson_native_gui_witness_retains_confirmation_and_identity_bound
                   'actual GUI review result and unrelated finding','Actual unguarded source selection verified',
                   'Actual guarded source selection verified','HPR_WORKSHOP_INPUT_LESSON_GUI_PASS'):
         assert token in s
+
+
+def test_reference_overlay_has_complete_original_native_assets():
+    demo=Q/'reference_demo/overlay'
+    examples=demo/'Examples'
+    names={'Amber.mat','Closed.anim','Neutral.mat','Raised.anim','ReferenceGate.controller',
+           'ReferenceGate.prefab','Slate.mat','Teal.mat','WorkshopReference.shader','WorkshopReference.unity'}
+    assert {p.name for p in examples.iterdir()}=={n+e for n in names for e in ('','.meta')}
+    all_metas=[demo/'Examples.meta',*examples.glob('*.meta')]
+    guids={p.name:re.search(r'^guid: ([0-9a-f]{32})$',p.read_text(),re.M).group(1) for p in all_metas}
+    assert len(guids)==len(set(guids.values()))==11
+    base_guids={re.search(r'^guid: ([0-9a-f]{32})$',p.read_text(),re.M).group(1) for p in [Path(str(V)+'.meta'),*V.rglob('*.meta')]}
+    assert not base_guids.intersection(guids.values())
+    for p in examples.iterdir():
+        if p.suffix not in ('.meta','.shader'):
+            for g in re.findall(r'guid: ([0-9a-f]{32})',p.read_text()):
+                assert g in guids.values() or g.startswith('0000000000000000'), (p.name,g)
+    c=(examples/'ReferenceGate.controller').read_text()
+    assert c.count('m_ConditionEvent: Ready')==2 and 'm_ConditionMode: 1' in c and 'm_ConditionMode: 2' in c
+    assert 'm_DefaultBool: 0' in c
+    for name,height in [('Closed','0.75'),('Raised','2.45')]:
+        clip=(examples/(name+'.anim')).read_text()
+        assert 'path: MovingPanel' in clip and 'attribute: m_LocalPosition.y' in clip and 'value: '+height in clip
+        assert guids[name+'.anim.meta'] in c
+    prefab=(examples/'ReferenceGate.prefab').read_text()
+    assert 'm_Name: MovingPanel' in prefab and guids['ReferenceGate.controller.meta'] in prefab
+    scene=(examples/'WorkshopReference.unity').read_text()
+    assert guids['ReferenceGate.prefab.meta'] in scene and 'm_Name: ReferenceCamera' in scene
+    assert scene.count('m_Text: ')==5 and 'PREFLIGHT WORKSHOP' in scene
+    assert 'm_Script:' not in scene+prefab
+    shader=(examples/'WorkshopReference.shader').read_text()
+    assert '"RenderPipeline"="UniversalPipeline"' in shader and '"LightMode"="SRPDefaultUnlit"' in shader
+    assert shader.count('SubShader')==2
+    assert not list(demo.rglob('*.cs')) and not list(demo.rglob('package.json'))
+
+
+def test_reference_overlay_assembly_preserves_previous_exact_source_and_guards():
+    d=Q/'reference_demo'
+    s=(d/'qa/stage_workshop_reference.py').read_text()
+    assert 'efeffe73992dd6e3a932c40f19342027f52742c558e1b19e06e3e487bdcc08b1' in s
+    assert 'len(files)==68' in s and 'len(guids)==40' in s
+    assert 'WORKSHOP+"/README.md",WORKSHOP+"/ThirdPartyNotices.md"' in s
+    assert 'n.endswith("LICENSE.md")' in s
+    assert 'V.native_assets(files,ROOT,40)' in (d/'qa/verify_workshop_reference.py').read_text()
+    qa=(d/'qa/WorkshopReferenceBuyerQa.cs').read_text()
+    for token in ('actual original saved closed state restored','Gate().SetBool("Ready",true)',
+                  'Gate().SetBool("Ready",false)','HPR_WORKSHOP_REFERENCE_NATIVE_PLAY_PASS',
+                  'before.SequenceEqual(Hashes())','RenderPipeline.SubmitRenderRequest',
+                  'EditorSettings.enterPlayModeOptions=oldOptions'):
+        assert token in qa
+    assert 'private candidate 0.1.3' in (d/'overlay/README.md').read_text()
+    assert 'OpenAI ChatGPT' in (d/'overlay/ThirdPartyNotices.md').read_text()
