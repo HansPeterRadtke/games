@@ -78,3 +78,31 @@ validator result or marketplace approval. Private buyer guide and actual
 GUI screenshot evidence are available for the single seller's independent
 review. All historical licence bytes remain unchanged; commercial grant,
 original historical AI-tool attribution and seller clearance remain pending.
+
+### Repeated Unity 6.6 URP Play Mode qualification
+
+The same exact combined-navigation archive SHA-256
+`f61caff2c6ded8aec8aa89a10df9ca2b3a557047089a75a67da96f68d82cdec8`
+was imported independently into a fresh Unity 6000.6.8f1 project
+with active URP 17.6.0. The private graphical-editor fixture
+`../preflight_bundle/qa/CombinedFastPlayQa.cs` exercised both
+combined and Workshop windows across six actual Edit → Play → Edit
+cycles (three with domain reload disabled, three with both domain
+and scene reload disabled). The same static domain was retained,
+both reports were marked historical by actual Play Mode events,
+selection and combined UI export refused stale results, and fresh
+audits restored valid selection. Actual teaching findings remained
+one impossible transition and one broken shader in the Problem
+examples; the Reference examples retained zero of those findings.
+Saved review and controller identity remained constant.
+The isolated fixture and native assertions passed; 74 saved files
+were independently rehashed and all three checked editor setting
+files matched before and after. The original 47 delivered files
+and 29 GUID groups remained byte-identical. This is native
+editor-method qualification with actual Play Mode transitions,
+not a new mouse test, Player build, rendered scene or commercial
+acceptance. Private screenshots were partially occluded by the
+empty fixture scene Game View; use the previous verified mouse
+workflow screenshots, not these diagnostics, as buyer media.
+The local marketplace validator still has its earlier
+missing-demo-scene warning; no shipped product content was changed.
