@@ -45,6 +45,7 @@ namespace HPR.PackageLockReview
         internal readonly Dictionary<string,LockedPackage> Locked;
         internal readonly bool LockEnabled;
         internal EmbeddedInventory Embedded;
+        internal string CaptureIdentity;
         internal readonly string Strategy,Registry,ScopedRegistryFingerprint;
         internal SavedPair(Dictionary<string,string> r,Dictionary<string,LockedPackage> l,bool e,string s,string registry,string scoped)
         {Requested=r;Locked=l;LockEnabled=e;Strategy=s;Registry=registry;ScopedRegistryFingerprint=scoped;}

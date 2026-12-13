@@ -35,3 +35,57 @@ declared dependency maps are compared without following symbolic links. An alter
 folder name does not imply a missing package. Duplicate, unreadable or linked
 entries mark the inventory incomplete and suppress absence claims in comparison.
 Original source package and native acceptance holds remain preserved.
+
+## 0.1.2 captured-input copy safeguard
+
+The original 0.1.1 source-only evidence above remains historical. This
+same-product revision fingerprints the bounded observed manifest/lock bytes,
+embedded manifest inventory and conventional path observations. Explicit
+clipboard copy re-reads the current capture and, when comparing, the selected
+baseline. Changed/unavailable inputs clear the affected capture and leave
+clipboard contents untouched; no background resolver or file mutation.
+A clear-baseline action returns to single capture. Exact observed input
+freshness is not a guarantee of package binaries or adversarial filesystem
+atomicity. The exact native receipt is separate from source tests.
+
+### Private 0.1.2 native qualification — December 13
+
+Receipt CALTASK_50c56145ef6ce3d3c9ed. The exact native package
+SHA-256 `0448194e9f8d7c929c18b767fbf233dd490b575cb40dd4e8dff571619d58931a`
+(12,385 bytes) and source ZIP
+`0c1beaa668d192e943b9c3883ffac408cb6f42035a7da36010b62a8077c0ca0b`
+(16,693 bytes) retain all sixteen previous source paths and nine GUID
+groups; five payloads changed, all previous metadata and licence
+bytes preserved. Independent actual 2022.3.22f1 and 6000.6.8f1
+imports read their actual previously resolved native package
+configurations, including the locally sourced Input System. The
+2022 baseline has 31 direct requests and 32 lock entries; the 2022
+current capture has 32/33 and two exact addition observations. The
+6000 saved state has 39/43 and 26 differences from the 2022 baseline;
+these are cross-version saved observations, not migration advice.
+
+Native batch checks passed exact byte-only identity invalidation,
+restoration and malformed-input refusal without modifying the live
+saved project inputs. Native 2022 graphical inspection, comparison
+toggle, successful redacted clipboard copy and changed-baseline
+copy refusal passed; the latter left the clipboard untouched.
+The first native folder-dialog automation timed out after an
+unsuccessful selection. The distinct successful GUI retry loaded
+its known baseline via private QA calling the actual capture method,
+not a successfully automated picker. Additional current-capture
+staleness, malformed-baseline and clear-baseline checks used private
+native direct method calls. No complete folder-picker qualification
+or graphical Unity 6000 acceptance is claimed. Four actual GUI
+crops and the separate illustrated private guide preserve that
+distinction. All checked original buyer files/settings remained
+unchanged.
+
+The pure contract executable passed 102 checks, both real installed
+Unity API compiles completed without errors or warnings, and 1,143
+Unity regressions passed with 28 skipped. A separate exact fresh
+Unity 2022 import passed 33/34 local Asset Store Tools checks,
+strict exit 1 solely for the missing demo scene warning; no
+compilation errors. The pre-existing local exporter compatibility
+patch is retained, and all 813 checked validator files and buyer
+assets remained unchanged. This is a private diagnostic companion,
+not a verified paid SKU, provider approval or commercial grant.

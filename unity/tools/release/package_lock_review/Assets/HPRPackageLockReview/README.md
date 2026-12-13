@@ -1,10 +1,10 @@
-# HPR Package Lock Review 0.1.1 — private evaluation only
+# HPR Package Lock Review 0.1.2 — private evaluation only
 
 Before moving a Unity project to another machine, inspect what its saved
 package manifest requests and what its generated lock records. Open Tools >
 HPR > Package Lock Review, inspect the current project's Packages folder,
 and optionally select a saved baseline Packages folder. Review differences
-and copy a redacted local summary. It reports direct requests absent from
+and copy a redacted local summary. Clear the baseline to return to a single capture. Copy re-reads the exact captured current files (and baseline when comparing). If the manifest, lock, observed embedded files or conventional path status changed or became unavailable, the affected capture is cleared and the clipboard is left untouched. Re-inspect or reload before copying. Snapshots are not a live Package Manager view. It reports direct requests absent from
 the saved lock, missing recorded dependency edges, requested/resolved
 differences, recorded local sources, missing or linked conventional
 embedded paths, and changes in recorded lock fields and registry routing.
@@ -24,8 +24,6 @@ information; copy only intentionally. No automatic edits or repairs. It
 does not determine if a package is downloadable, signed, licensed,
 compatible, actually installed, or if the resolver would pick another
 version. Saved dependency or registry fields may have valid differences.
-This first-party Editor-only candidate requires real native Unity import,
-user interaction, screenshots and rights review before sale. Source tests
-are not native acceptance. No commercial distribution authorized.
+This first-party Editor-only candidate is for private evaluation. See the separate exact native qualification receipt for tested versions and workflow boundaries. No commercial distribution authorized.
 
 The embedded inventory scans at most 512 immediate entries, with a 64 KiB per-manifest and 8 MiB total byte bound. It checks observed declarations, not complete package asset contents.

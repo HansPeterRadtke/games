@@ -28,3 +28,16 @@ class PackageLockSource(unittest.TestCase):
         self.assertIn("not a security sandbox", (V/"README.md").read_text())
         self.assertTrue((ROOT/"qa/LockContracts.csproj").is_file())
         self.assertIn("No native installation", (ROOT/"README.md").read_text())
+
+    def test_explicit_copy_rechecks_captured_inputs(self):
+        reader=(V/"Editor/SavedPackageFiles.cs").read_text()
+        window=(V/"Editor/PackageLockReviewWindow.cs").read_text()
+        for token in ("CaptureIdentity","SameCapture","SameInventory(inventory,second)","Identity(m,l,before,inventory)"):
+            self.assertIn(token,reader)
+        self.assertIn("add(Hash(m));add(Hash(l));add(embedded)",reader)
+        self.assertIn("ClearBaseline()",window)
+        self.assertIn("SameCapture(current,SavedPackageFiles.Read(currentFolder,out _))",window)
+        self.assertIn("SameCapture(baseline,SavedPackageFiles.Read(baselineFolder,out _))",window)
+        self.assertLess(window.index("SameCapture(baseline"),window.index("EditorGUIUtility.systemCopyBuffer=summary"))
+        self.assertIn("Summary exceeds the supported copy limit",window)
+        self.assertIn("not a live package status",window)

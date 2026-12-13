@@ -82,14 +82,15 @@ namespace HPR.PackageLockReview
             signature=stamps.ToString();return result;
         }
         sealed class InventoryLimitException:Exception {}
-        public static SavedPair Read(string packages,out Dictionary<string,string> inventory)
+        static string Hash(byte[] bytes)
         {
-            DirectoryChain(packages);
-            string mp=Path.Combine(packages,"manifest.json"),lp=Path.Combine(packages,"packages-lock.json");
-            var m=Bytes(mp);var l=Bytes(lp);
-            var utf=new UTF8Encoding(false,true);
-            var pair=LockReview.Parse(utf.GetString(m),utf.GetString(l));
-            inventory=new Dictionary<string,string>(StringComparer.Ordinal);
+            using(var h=System.Security.Cryptography.SHA256.Create())
+                return Convert.ToBase64String(h.ComputeHash(bytes));
+        }
+        // The conventional path observations belong to the same captured identity.
+        static Dictionary<string,string> Conventional(string packages,SavedPair pair)
+        {
+            var inventory=new Dictionary<string,string>(StringComparer.Ordinal);
             foreach(var p in pair.Locked.Where(x=>x.Value.Source=="embedded"))
             {
                 var path=Path.Combine(packages,p.Key);
@@ -103,10 +104,35 @@ namespace HPR.PackageLockReview
                 catch(IOException){inventory[p.Key]="unknown";}
                 catch(UnauthorizedAccessException){inventory[p.Key]="unknown";}
             }
+            return inventory;
+        }
+        static bool SameInventory(Dictionary<string,string> a,Dictionary<string,string> b)
+            =>a.Count==b.Count&&a.All(x=>b.TryGetValue(x.Key,out var value)&&value==x.Value);
+        static string Identity(byte[] m,byte[] l,string embedded,Dictionary<string,string> conventional)
+        {
+            var b=new StringBuilder();
+            Action<string> add=value=>b.Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':').Append(value);
+            add(Hash(m));add(Hash(l));add(embedded);
+            foreach(var x in conventional.OrderBy(x=>x.Key,StringComparer.Ordinal)){add(x.Key);add(x.Value);}
+            return Hash(Encoding.UTF8.GetBytes(b.ToString()));
+        }
+        internal static bool SameCapture(SavedPair a,SavedPair b)
+            =>a!=null&&b!=null&&!string.IsNullOrEmpty(a.CaptureIdentity)&&a.CaptureIdentity==b.CaptureIdentity;
+        public static SavedPair Read(string packages,out Dictionary<string,string> inventory)
+        {
+            DirectoryChain(packages);
+            string mp=Path.Combine(packages,"manifest.json"),lp=Path.Combine(packages,"packages-lock.json");
+            var m=Bytes(mp);var l=Bytes(lp);
+            var utf=new UTF8Encoding(false,true);
+            var pair=LockReview.Parse(utf.GetString(m),utf.GetString(l));
+            inventory=Conventional(packages,pair);
             pair.Embedded=Embedded(packages,out var before);
             Embedded(packages,out var after);
-            if(before!=after||!m.SequenceEqual(Bytes(mp))||!l.SequenceEqual(Bytes(lp)))
+            var second=Conventional(packages,pair);
+            DirectoryChain(packages);
+            if(before!=after||!SameInventory(inventory,second)||!m.SequenceEqual(Bytes(mp))||!l.SequenceEqual(Bytes(lp)))
                 throw new IOException("Input changed during capture.");
+            pair.CaptureIdentity=Identity(m,l,before,inventory);
             return pair;
         }
     }

@@ -179,6 +179,22 @@ static class LockContracts
         Check(!linkedPair.Embedded.Complete&&linkedPair.Embedded.Unique.Count==1,"link not followed or counted duplicate");
         Check(Has(LockReview.Inspect(linkedPair,inv2),"(project)","EMBEDDED_INVENTORY_REVIEW"),"linked inventory warning");
         Check(!Has(LockReview.Compare(overridePair,linkedPair),E,"EMBEDDED_MANIFEST_REMOVED"),"unknown links not removal");
+        // A byte-only edit is significant even if the visible comparison is unchanged.
+        var captured=SavedPackageFiles.Read(edir,out inv2);
+        var unchanged=SavedPackageFiles.Read(edir,out inv2);
+        Check(SavedPackageFiles.SameCapture(captured,unchanged),"same exact saved inputs");
+        File.AppendAllText(emani,"\n");
+        var whitespace=SavedPackageFiles.Read(edir,out inv2);
+        Check(LockReview.Compare(captured,whitespace).Count==1&&
+              !SavedPackageFiles.SameCapture(captured,whitespace),"byte-only manifest change invalidates capture");
+        Check(!SavedPackageFiles.SameCapture(captured,Parse("","")),"parser-only pair has no saved identity");
+        File.AppendAllText(Path.Combine(dup,"package.json"),"\n");
+        var embeddedWhitespace=SavedPackageFiles.Read(edir,out inv2);
+        Check(!SavedPackageFiles.SameCapture(whitespace,embeddedWhitespace),"embedded bytes included in capture identity");
+        File.AppendAllText(elock,"\n");
+        var lockWhitespace=SavedPackageFiles.Read(edir,out inv2);
+        Check(!SavedPackageFiles.SameCapture(embeddedWhitespace,lockWhitespace),"lock bytes included in identity");
+        Check(!LockReview.Summary(lockWhitespace,LockReview.Inspect(lockWhitespace,inv2),"Saved lock review").Contains(lockWhitespace.CaptureIdentity),"capture digest not disclosed");
         Console.WriteLine("HPR_ACTUAL_PURE_PACKAGE_LOCK_CONTRACT_PASS checks="+checks);
     }
 }
