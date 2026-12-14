@@ -33,3 +33,48 @@ the object picker itself has not been qualified. This is a private editor
 candidate, not marketplace clearance. A new complete regression run was
 refused or unverified by the managed resource pool; it was not bypassed.
 No full-suite pass or marketplace validator pass is asserted for this version.
+
+## 2026-12-14 native picker and separate private example pack
+
+The seller independently accepted the existing exact 0.1.0 package for
+private evaluation. A fresh Unity 6000.6.8f1 native graphical session
+began with empty fields; actual object picker double-clicks selected
+Release and Demo, then DisabledMoved. Both actual Compare and Copy
+actions passed. Changing the selected profile cleared the old result
+and disabled Copy, and a click on the disabled button left the clipboard
+unchanged. Both complete reports matched their native expected results.
+All 59 monitored files and active-profile identity remained unchanged;
+the exact original vendor archive verified before and after. The first
+earlier attempt timed out after opening the native picker; no product
+failure was established by that interrupted session.
+
+The optional private example package is separately maintained in
+examples/Assets/HPRBuildProfileReviewExamples. Its 19 native asset and
+metadata paths (10 GUID groups) contain three labelled native scenes,
+three saved explicit Linux standalone profile overrides and three
+documents. No QA script, custom runtime code, external art, project
+settings or dependencies are shipped. These are native Built-in scene
+examples, not a 3D model deliverable or a separate commercial SKU.
+Import the unchanged private vendor archive in a fresh Unity 6000.6.8f1
+Built-in evaluation project, then separately import the private example
+archive. ReleaseExample versus DemoExample changes two enabled scene
+indices, two declared positions and two explicit symbols.
+ReleaseExample versus DisabledOrderExample changes only two declared
+positions. No global scene-list configuration, profile activation or
+Player build is required. Native fresh import and both comparisons
+passed; all 63 monitored files and active-profile identity remained
+unchanged. Actual native camera rendering shows the three distinct
+scene role labels. Other editors, OSs, pipelines and actual Player
+builds are not qualified.
+
+Exact example archive SHA-256:
+a9e0bca6a2a8be3c90b3b6642c9bc73cf0a35a291c8379b25d244ddbec95ee50.
+The producer's separate guide uses actual native screenshots. The
+original 0.1.0 installation archive, original module licenses and
+seller decision remain unchanged. The new witness and example author
+are private QA, not included in either archive. Previous complete
+regression admission refusal/unverified state is preserved; this
+increment claims only its actual specific native and archive checks,
+not a new full regression-suite or marketplace-validator pass.
+Commercial rights, specific historical AI tool attribution, paid
+demand and external publication remain separate unresolved gates.

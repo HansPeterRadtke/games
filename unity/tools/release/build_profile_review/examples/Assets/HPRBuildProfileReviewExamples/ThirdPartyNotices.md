@@ -1,0 +1,1 @@
+Original sample scenes and profiles created with OpenAI ChatGPT assistance using native Unity Editor APIs and the built-in Unity font. No external art, scripts, plugins or binary assets. Unity resources remain subject to their own terms.
