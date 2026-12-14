@@ -144,3 +144,48 @@ Use the product-specific timeline native and GUI acceptance under
 `production_flow_lab/qa` for the interval behavior and graphical workflow.
 The generic identity check alone establishes neither timeline behavior nor
 graphical acceptance. No source-only or synthetic test grants a retail release.
+
+## Exact private portfolio coexistence — December 14
+
+The producer-only `portfolio_coexistence.py` reads explicit pinned native
+and source ZIP archives, uses the existing bounded identity verifier, and
+compares GUID, path, importer and payload identities plus case-folded
+file/folder hierarchy. The report is create-only within the authorized
+private producer workspace. No assets are extracted or imported.
+
+An all-pairs audit of six exact seller-qualified private archives (Build
+Profile Review 0.1.0, its examples, Package Lock Review 0.1.3, Timeline
+Signal Contract 0.1.2, Workshop 0.1.4 and the Animation Release Gate
+December 13 export-guard revision) found fourteen disjoint pairs and
+one pair with four relocated shared GUIDs: Workshop versus Animation.
+The common Animator C# source and metadata match, two folder GUIDs match,
+and the shared README payloads differ. Do not repair by regenerating
+GUIDs or duplicating the shared module.
+
+Native Unity 6000.6.8f1 Built-in tests imported the four common archives
+first and then each alternative separately, with the retained local
+Input System and built-in Timeline package setup. Both exact installed
+trees and four representative compiled window types passed, and the two
+Build Profile example comparisons matched prior independent native
+reports; 159/142 saved files independently rehashed unchanged. A third
+disposable copy of the Workshop group received Animation. Unity exited
+zero but retained all four GUIDs at their original Workshop paths and
+replaced the Workshop README with the Animation bytes. Neither complete
+vendor inventory remained exact. This is actual native negative evidence,
+not an inferred engine crash or general runtime defect.
+
+For an explicit selection, use:
+
+    python3 -B portfolio_coexistence.py /absolute/private/portfolio-input.json /absolute/private/NEW-report.json --members build build-examples lock timeline workshop
+
+Use `animation` instead of `workshop` for the other tested alternative.
+Selecting both returns exit 2 and a refusal report. Even exact shared
+identity is refused: this is a gate for independently installable cohorts.
+With `--buyer /absolute/private/project`, the same gate runs before
+exact imported-tree verification. An allowed identity result does not
+grant commercial authorization or runtime certification. The native
+QA source and negative observer remain producer-only. Nine focused
+source contracts passed; the previous unrelated full regression admission
+refusal is not replayed or described as a pass. Existing product archives
+and licenses are unchanged. The separate private seller decision must
+retain the installation alternatives and original archive hashes.

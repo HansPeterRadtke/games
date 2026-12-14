@@ -296,3 +296,14 @@ before and after. Neither this controlled sample nor the six-cycle
 editor lifecycle test certifies general Player behavior. Original
 0.1.4 local validator and independent seller acceptance of the
 saved-repair workflow are separate retained receipts.
+
+### Cross-product installation warning (December 14)
+
+Do not import this exact Workshop 0.1.4 archive alongside the separate
+Animation Release Gate export-guard revision. Both relocate the same
+four Animator Contract GUIDs. A disposable Unity 6.6 negative import
+returned success while replacing the Workshop's Animator README bytes
+with the Animation version; neither complete archived vendor tree
+remained exact. The source-owned private portfolio selector refuses
+that combination. Choose one alternative in a fresh project; see
+../native_candidate_qa/README.md. Existing accepted archives are unchanged.

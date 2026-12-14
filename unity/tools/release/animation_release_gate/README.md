@@ -207,3 +207,14 @@ original AI-tool attribution and provider acceptance remain unresolved.
 Exact independent decision SHA-256
 `45a661d4db0a798d3b9c76058784de7a1759253735fefe67179e348203b9948a`.
 No new SKU or publication.
+
+### Cross-product installation warning (December 14)
+
+Do not import this exact export-guard revision alongside Project
+Preflight Workshop 0.1.4. Four shared Animator Contract GUIDs are at
+different vendor paths. A disposable Unity 6.6 negative import returned
+success while replacing the Workshop's shared README payload; neither
+complete vendor root matched its original archive. The producer's
+private portfolio selector rejects this combination. Use one alternative
+in a fresh project; see ../native_candidate_qa/README.md. No archive
+bytes or existing product rights were changed.
