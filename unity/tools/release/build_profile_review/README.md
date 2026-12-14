@@ -78,3 +78,36 @@ increment claims only its actual specific native and archive checks,
 not a new full regression-suite or marketplace-validator pass.
 Commercial rights, specific historical AI tool attribution, paid
 demand and external publication remain separate unresolved gates.
+
+### Exact integrated-window Fast Enter Playmode qualification
+
+The unchanged private 0.1.0 vendor and separately imported native example
+pack passed four actual Unity 6000.6.8f1 Play/return cycles, two disabling
+domain reload and two disabling both domain and scene reload. Private
+ProfileLifecycleQa.cs opens the actual integrated editor window and a
+native sample scene, selects alternating profile pairs, invokes its
+existing Scan and Copy handlers, verifies stale result invalidation and
+copy refusal during Play and after return, and rechecks the fresh report.
+The private harness uses reflection only to exercise those existing
+handlers; the preceding real native object-picker and mouse workflow is
+separate. The active profile, exact package files and monitored saved
+source/settings remained unchanged; original EditorSettings bytes were
+restored and checked independently after exit. All five reports match
+the existing native examples exactly. This does not qualify the original
+two detailed module windows for all lifecycle actions or Player builds.
+
+The existing Asset Store Tools 12.0.0 local installation could not
+compile in Unity 6.6 due to its own removed instance-ID APIs. In an
+isolated private copy, three GetEntityId substitutions in two code files
+allowed actual local validation: 33/34 for the vendor root alone
+(missing demonstration scene warning), and 34/34 for both the vendor and
+the separately imported genuine native example root. No check was
+removed. The first strict private checksum verification failed because
+Unity migrated 13 private TextureImporter icon metadata files; those
+exact differences were reconciled and all 813 shared installed files
+remain unchanged. This is a compatibility-patched local diagnostic,
+not an unmodified official result, retail submission or provider approval.
+The two native archives and illustrated guide are also available as
+one private evaluation ZIP, preserving exact member bytes. No new SKU
+or commercial authorization. Previous full regression admission refusal
+remains outstanding; no full-suite pass claimed or request replayed.
