@@ -20,6 +20,8 @@ namespace HPR.PreflightWorkshop
     {
         public string unityVersion, root, pipeline, reason, savedIdentity;
         public bool incomplete=true, expectedCasesObserved;
+        public bool practiceAvailable, practiceCompleted;
+        public string animationPractice="NOT_CHECKED", materialPractice="NOT_CHECKED", practiceReason;
         public AnimatorContractReport animationProblem, animationReference;
         public HprRenderReadinessReport renderingProblem, renderingReference;
     }
@@ -312,6 +314,85 @@ namespace HPR.PreflightWorkshop
                 throw new InvalidOperationException("Use an imported, saved example asset: "+path);
             return asset;
         }
+        // Practice is deliberately narrower than "no findings". Removing the
+        // transition, using an unrelated shader, or damaging the reference
+        // must not earn completion. These are authored disposable fixtures,
+        // not an arbitrary controller repair or a runtime guarantee.
+        static bool ExactChildren(string folder,params string[] expected)
+        {
+            OrdinaryGeneratedDirectory(folder);
+            var actual=Directory.EnumerateFileSystemEntries(Absolute(folder))
+                .Take(expected.Length+1).Select(Path.GetFileName)
+                .OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+            return actual.SequenceEqual(expected.OrderBy(x=>x,StringComparer.Ordinal));
+        }
+        static bool PracticeInventory(string root)
+        {
+            if(!ExactChildren(root,"Problem","Problem.meta","Reference","Reference.meta"))return false;
+            foreach(string variant in new[]{Problem,Reference})
+                if(!ExactChildren(root+"/"+variant,"Training.controller","Training.controller.meta","Training.mat","Training.mat.meta"))
+                    return false;
+            return true;
+        }
+        static bool PracticeController(AnimatorController controller,bool contradictory)
+        {
+            var layers=controller.layers;var parameters=controller.parameters;
+            if(layers.Length!=1||layers[0].syncedLayerIndex!=-1||parameters.Length!=1||
+                parameters[0].name!="Ready"||parameters[0].type!=AnimatorControllerParameterType.Bool||
+                parameters[0].defaultBool)return false;
+            var machine=layers[0].stateMachine;
+            if(machine==null||machine.stateMachines.Length!=0||machine.anyStateTransitions.Length!=0||
+                machine.entryTransitions.Length!=0||machine.behaviours.Length!=0||machine.states.Length!=2)return false;
+            var states=machine.states.Select(x=>x.state).ToArray();
+            if(states.Any(x=>x==null||x.motion!=null||x.behaviours.Length!=0))return false;
+            var waiting=states.Where(x=>x.name=="Waiting").ToArray();
+            var ready=states.Where(x=>x.name=="Ready").ToArray();
+            if(waiting.Length!=1||ready.Length!=1||machine.defaultState!=waiting[0]||
+                waiting[0].transitions.Length!=1||ready[0].transitions.Length!=0)return false;
+            var transition=waiting[0].transitions[0];
+            if(transition==null||transition.destinationState!=ready[0]||transition.destinationStateMachine!=null||
+                transition.isExit||transition.hasExitTime||transition.mute||transition.solo)return false;
+            var c=transition.conditions;
+            return c.Length==(contradictory?2:1)&&c.All(x=>x.parameter=="Ready")&&
+                c.Count(x=>x.mode==AnimatorConditionMode.If)==1&&
+                c.Count(x=>x.mode==AnimatorConditionMode.IfNot)==(contradictory?1:0);
+        }
+        static bool ClearAnimation(AnimatorContractReport report)
+            =>!report.incomplete&&report.transitionsChecked==1&&report.definiteFindings==0&&report.findings.Count==0;
+        static bool BrokenAnimation(AnimatorContractReport report)
+            =>!report.incomplete&&report.transitionsChecked==1&&report.definiteFindings==1&&report.findings.Count==1&&
+                report.findings[0].rule=="UNSATISFIABLE_TRANSITION_CONDITIONS"&&report.findings[0].parameter=="Ready";
+        static bool ClearMaterial(HprRenderReadinessReport report)
+            =>report.status=="CLEAR_WITH_LIMITS"&&report.definiteFailures==0&&report.findings.Count==0&&
+                report.materialSubassetsInspected==1&&report.prefabPathsInspected==0;
+        static bool BrokenMaterial(HprRenderReadinessReport report,string path)
+            =>report.status!="INCOMPLETE"&&report.definiteFailures==1&&report.findings.Count==1&&
+                report.findings[0].code=="BROKEN_SHADER_REFERENCE"&&report.findings[0].assetPath==path&&
+                report.materialSubassetsInspected==1&&report.prefabPathsInspected==0;
+        static void ReviewPractice(WorkshopResult r,AnimatorController bad,AnimatorController good,Material badMaterial,Material goodMaterial)
+        {
+            // Require the known positive control and exact four-asset
+            // exercise scope. This is a semantic comparison, not proof of
+            // a particular learner's identity or past edit sequence.
+            var expectedShader=Shader.Find(r.pipeline=="URP"?"Universal Render Pipeline/Unlit":"Standard");
+            if(!PracticeInventory(r.root)||expectedShader==null||
+                !PracticeController(good,false)||!ClearAnimation(r.animationReference)||
+                goodMaterial.shader!=expectedShader||!ClearMaterial(r.renderingReference))
+            {
+                r.practiceReason="Practice check unavailable: keep the original Reference and the two generated asset pairs. The ordinary findings remain visible.";
+                return;
+            }
+            r.practiceAvailable=true;
+            r.animationPractice=PracticeController(bad,false)&&ClearAnimation(r.animationProblem)?"PASS":
+                PracticeController(bad,true)&&BrokenAnimation(r.animationProblem)?"REPAIR_REQUIRED":"NOT_MATCHED";
+            r.materialPractice=badMaterial.shader==expectedShader&&ClearMaterial(r.renderingProblem)?"PASS":
+                badMaterial.shader!=null&&badMaterial.shader.name=="Hidden/InternalErrorShader"&&
+                BrokenMaterial(r.renderingProblem,r.root+"/Problem/Training.mat")?"REPAIR_REQUIRED":"NOT_MATCHED";
+            r.practiceCompleted=r.animationPractice=="PASS"&&r.materialPractice=="PASS";
+            r.practiceReason=r.practiceCompleted?
+                "Practice complete: the saved transition and shader match the intended repairs. This is not a runtime or whole-project certification.":
+                "Practice: edit only the generated Problem assets, save your changes, then review again. The original Reference is the comparison control.";
+        }
         public static WorkshopResult Review(string suffix)
         {
             var r=new WorkshopResult{unityVersion=Application.unityVersion};
@@ -324,7 +405,7 @@ namespace HPR.PreflightWorkshop
                 string identity=SavedIdentity(r.root,r.pipeline);
                 string pa=p+"/Training.controller",fa=f+"/Training.controller";
                 var bad=Load<AnimatorController>(pa);var good=Load<AnimatorController>(fa);
-                Load<Material>(p+"/Training.mat");Load<Material>(f+"/Training.mat");
+                var badMaterial=Load<Material>(p+"/Training.mat");var goodMaterial=Load<Material>(f+"/Training.mat");
                 r.animationProblem=HprAnimatorContractAudit.ScanController(bad,pa);
                 r.animationReference=HprAnimatorContractAudit.ScanController(good,fa);
                 r.renderingProblem=HprRenderReadinessScanner.Scan(p);
@@ -332,8 +413,10 @@ namespace HPR.PreflightWorkshop
                 r.incomplete=r.animationProblem.incomplete||r.animationReference.incomplete||
                     r.renderingProblem.status=="INCOMPLETE"||r.renderingReference.status=="INCOMPLETE";
                 if(r.incomplete){r.reason="A saved example could not be fully inspected.";return r;}
+                ReviewPractice(r,bad,good,badMaterial,goodMaterial);
                 StableEditMode();
-                if(PipelineName()!=r.pipeline||SavedIdentity(r.root,r.pipeline)!=identity)
+                if(PipelineName()!=r.pipeline||SavedIdentity(r.root,r.pipeline)!=identity||
+                    (r.practiceAvailable&&!PracticeInventory(r.root)))
                     throw new InvalidOperationException("Saved examples changed during review. Review again.");
                 r.savedIdentity=identity;
                 r.expectedCasesObserved=
@@ -349,10 +432,13 @@ namespace HPR.PreflightWorkshop
                     r.renderingReference.status=="CLEAR_WITH_LIMITS"&&
                     r.renderingProblem.materialSubassetsInspected==1&&r.renderingReference.materialSubassetsInspected==1&&
                     r.renderingProblem.prefabPathsInspected==0&&r.renderingReference.prefabPathsInspected==0;
-                r.reason=r.expectedCasesObserved?"Both saved teaching comparisons match their expected limited findings.":
+                r.reason=r.expectedCasesObserved?"Both original saved teaching comparisons match their expected limited findings.":
+                    r.practiceCompleted?"Both saved practice repairs match the limited reference conditions and shader.":
+                    r.practiceAvailable?"The original comparison has changed. Check the individual practice results and observed findings.":
                     "The saved examples or active pipeline differ from the expected teaching cases. Inspect the observed findings.";
             }
-            catch(Exception e){r.incomplete=true;r.expectedCasesObserved=false;r.savedIdentity=null;r.reason=e.Message;}
+            catch(Exception e){r.incomplete=true;r.expectedCasesObserved=false;r.savedIdentity=null;r.reason=e.Message;
+                r.practiceAvailable=false;r.practiceCompleted=false;r.animationPractice="NOT_CHECKED";r.materialPractice="NOT_CHECKED";r.practiceReason=null;}
             return r;
         }
 

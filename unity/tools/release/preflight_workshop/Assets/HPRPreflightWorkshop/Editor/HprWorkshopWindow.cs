@@ -78,7 +78,7 @@ namespace HPR.PreflightWorkshop
             var section=new GUIStyle(EditorStyles.boldLabel){fontSize=15,wordWrap=true};
             var body=new GUIStyle(EditorStyles.wordWrappedLabel){fontSize=13,wordWrap=true};
             GUILayout.Label("Project Preflight Workshop",heading);
-            EditorGUILayout.LabelField("Learn two real saved-asset checks using matched problem and reference examples.",body);
+            EditorGUILayout.LabelField("Learn two saved-asset checks, then practice the repairs and review your saved changes.",body);
             EditorGUILayout.HelpBox("Use a disposable project. Creating examples intentionally adds flagged assets; nothing is generated automatically. No scene, existing asset or project setting is changed.",MessageType.Info);
             EditorGUI.BeginDisabledGroup(busy||!Stable);
             EditorGUI.BeginChangeCheck();suffix=EditorGUILayout.TextField("Example folder name",suffix);
@@ -95,22 +95,46 @@ namespace HPR.PreflightWorkshop
             if(stale||!Stable)EditorGUILayout.HelpBox("The displayed review is historical or the Editor is busy. Return to stable Edit Mode and run a fresh review.",MessageType.Warning);
             if(last==null)return;
             var r=last;
-            EditorGUILayout.HelpBox(r.reason,r.incomplete?MessageType.Error:r.expectedCasesObserved?MessageType.Info:MessageType.Warning);
+            if(!r.incomplete&&!stale&&Stable&&r.practiceCompleted)
+                EditorGUILayout.HelpBox(r.practiceReason,MessageType.Info);
+            else
+            {
+                EditorGUILayout.HelpBox(r.reason,r.incomplete?MessageType.Error:r.expectedCasesObserved?MessageType.Info:MessageType.Warning);
+                if(!r.incomplete&&!stale&&Stable)
+                    EditorGUILayout.HelpBox(r.practiceReason??"Practice check unavailable.",MessageType.None);
+            }
             scroll=EditorGUILayout.BeginScrollView(scroll);
             GUILayout.Label("Lesson 1 — Animator transition conditions",section);
             EditorGUILayout.LabelField("Unity combines conditions on one transition with AND. The problem requires Ready to be both true and false; the reference uses only Ready=true.",body);
             Row("Problem",r.animationProblem==null?"Not inspected":r.animationProblem.definiteFindings+" definite findings",HprWorkshop.Problem,"Training.controller");
             Row("Reference",r.animationReference==null?"Not inspected":r.animationReference.definiteFindings+" definite findings",HprWorkshop.Reference,"Training.controller");
+            if(!r.incomplete&&!stale&&Stable&&r.practiceAvailable)
+            {
+                EditorGUILayout.LabelField("Practice: "+PracticeLabel(r.animationPractice),body);
+                EditorGUILayout.LabelField("In the generated Problem controller, select Waiting to Ready, remove the Ready=false condition and keep Ready=true. Save the controller; do not remove the transition.",body);
+            }
             GUILayout.Space(12);
             GUILayout.Label("Lesson 2 — Material shader reference",section);
             EditorGUILayout.LabelField("The problem uses Unity's error shader deliberately. The reference uses an existing shader for the active teaching pipeline. This demonstrates saved reference inspection, not GPU rendering or shader conversion.",body);
             Row("Problem",r.renderingProblem==null?"Not inspected":r.renderingProblem.definiteFailures+" broken-shader findings",HprWorkshop.Problem,"Training.mat");
             Row("Reference",r.renderingReference==null?"Not inspected":r.renderingReference.definiteFailures+" broken-shader findings",HprWorkshop.Reference,"Training.mat");
+            if(!r.incomplete&&!stale&&Stable&&r.practiceAvailable)
+            {
+                EditorGUILayout.LabelField("Practice: "+PracticeLabel(r.materialPractice),body);
+                EditorGUILayout.LabelField("In the generated Problem material, choose the same shader as the Reference material ("+(r.pipeline=="URP"?"Universal Render Pipeline/Unlit":"Standard")+"). Save the material. Click Review saved examples again.",body);
+            }
             GUILayout.Space(10);
             EditorGUILayout.HelpBox("Next: open Project Preflight Bundle and inspect its project-wide Animator findings. Choose the problem or reference subfolder for Rendering. Open the separate Input Lesson for the optional New-only source exercise. Other project findings are not hidden by these local examples.",MessageType.Info);
             if(GUILayout.Button("Open Project Preflight Bundle"))HPR.ProjectPreflight.HprProjectPreflightWindow.Open();
             if(GUILayout.Button("Open optional Input Lesson"))HprWorkshopInputLessonWindow.Open();
             EditorGUILayout.EndScrollView();
+        }
+        static string PracticeLabel(string status)
+        {
+            if(status=="PASS")return "Repair matches";
+            if(status=="REPAIR_REQUIRED")return "Original problem remains";
+            if(status=="NOT_MATCHED")return "Does not match the intended repair";
+            return "Not checked";
         }
         void Row(string label,string result,string variant,string file)
         {

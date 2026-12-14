@@ -131,3 +131,27 @@ def test_reference_overlay_assembly_preserves_previous_exact_source_and_guards()
         assert token in qa
     assert 'private candidate 0.1.3' in (d/'overlay/README.md').read_text()
     assert 'OpenAI ChatGPT' in (d/'overlay/ThirdPartyNotices.md').read_text()
+
+def test_practice_check_is_not_just_absence_of_findings():
+    s=(V/'Editor/HprWorkshop.cs').read_text()
+    for token in ('PracticeInventory','PracticeController(good,false)','ClearAnimation(r.animationReference)',
+                  'goodMaterial.shader!=expectedShader','waiting[0].transitions.Length!=1',
+                  'transition.destinationState!=ready[0]','c.Count(x=>x.mode==AnimatorConditionMode.If)==1',
+                  'badMaterial.shader==expectedShader','practiceCompleted=r.animationPractice=="PASS"&&r.materialPractice=="PASS"',
+                  'r.practiceAvailable&&!PracticeInventory(r.root)'):
+        assert token in s,token
+    gui=(V/'Editor/HprWorkshopWindow.cs').read_text()
+    assert 'remove the Ready=false condition and keep Ready=true' in gui
+    assert 'Click Review saved examples again' in gui
+    assert 'r.practiceAvailable' in gui and '!stale&&Stable' in gui
+    assert 'if(!r.incomplete&&!stale&&Stable&&r.practiceCompleted)' in gui
+    assert 'EditorGUILayout.HelpBox(r.practiceReason,MessageType.Info);' in gui
+    qa=(Q/'qa/WorkshopPracticeQa.cs').read_text()
+    for token in ('stale baseline selection refused','no-findings false-pass counterexample','deleted-transition',
+                  'different-shader','altered-reference','extra-asset','dirty subasset refused',
+                  'HPR_WORKSHOP_PRACTICE_REOPEN_PASS'):
+        assert token in qa
+    stage=(Q/'qa/stage_workshop_practice.py').read_text()
+    assert '78390e416b02bf1aa7abb424b96bdcb10cbf02ef5e3915c304904d1931a10b18' in stage
+    assert 'len(files)==68' in stage and 'len(guids)==40' in stage
+    assert 'private candidate 0.1.4' in (V/'README.md').read_text()

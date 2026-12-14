@@ -209,3 +209,21 @@ Native serialized whitespace is retained byte-for-byte, not normalized
 to silence Git's whitespace checker. The 0.1.2 seller decision remains
 historical; independent seller acceptance of exact 0.1.3 is pending.
 No commercial licence or publisher permission follows from validation.
+
+## 0.1.4 guided manual-repair practice candidate
+
+The exact 0.1.3 native package shows a changed comparison after both
+generated Problem assets have been corrected; it has no explicit repair
+completion result. This revision retains the original initial comparison
+and adds a separate practice result to the same Workshop. It checks the
+saved Waiting-to-Ready transition and reference shader, rather than
+accepting a deleted transition or any issue-free shader. The original
+positive Reference and exact four-asset folder inventory must still match.
+Each review is read-only, preserves stale-selection identity checks and
+does not certify runtime behavior. The exact 0.1.3 archive is the input
+to qa/stage_workshop_practice.py; only two Workshop code files and two
+documentation files change, all 68 paths and 40 GUID groups retained.
+Native qualification and seller review are separate requirements. No
+new SKU or commercial rights.
+
+The first native graphical completion displayed a redundant warning beside a successful repair result. The final private 0.1.4 window uses one informational completion message only for a current, complete, successful practice review. Historical or incomplete reviews retain their warning/error behavior. The repair predicates and other buyer files are unchanged.
