@@ -37,7 +37,7 @@ public static class TimelineGuiQa {
    if(EditorApplication.isCompiling||EditorApplication.isUpdating)return;
    if(stage==0){Show();Write("ready.txt","Actual native auditor open");stage=1;return;}
    if(stage==1&&Has("scan-sent.txt")&&Report!=null){
-    var r=Report;Check(r.schema=="HPR_TIMELINE_SIGNAL_CONTRACT_V3"&&r.coverageComplete&&r.status=="REVIEW_REQUIRED"&&r.issueCount==7&&r.emittersInspected==10&&r.directorsInspected==9,"actual graphical full saved scan");
+    var r=Report;Check(r.schema=="HPR_TIMELINE_SIGNAL_CONTRACT_V4"&&r.coverageComplete&&r.status=="REVIEW_REQUIRED"&&r.issueCount==7&&r.emittersInspected==10&&r.directorsInspected==9,"actual graphical full saved scan");
     Check(r.findings.All(x=>x.directorOrdinal>0&&!string.IsNullOrEmpty(x.trackId)),"display exact identities");
     Unchanged();Write("report.json",JsonUtility.ToJson(r,true));
     Selection.activeObject=null;Show();Write("scan-ready.txt","Actual scan button reports 7 findings for 10 emitters.");stage=2;return;

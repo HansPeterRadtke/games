@@ -53,7 +53,7 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
         "GetRootTracks","GetChildTracks","GetMarkers",
         "markerTrack","UnityEngine.Timeline.SignalEmitter",
         "UnityEngine.Timeline.SignalReceiver",
-        "GetReaction","GetPersistentEventCount",
+        "GetReaction","GetPersistentEventCount","GetPersistentListenerState",
         "TryGetGUIDAndLocalFileIdentifier","GetGenericBinding",
         "SaveFilePanel","FileMode.CreateNew",
         "Tools/HPR/Timeline Signal Contract Audit",
@@ -70,7 +70,7 @@ def test_actual_editor_only_source_scans_and_unloads_saved_prefabs():
 def test_original_bounded_classification_is_fail_closed_and_not_overclaimed():
     text=CORE.read_text()
     for required in (
-        "HPR_TIMELINE_SIGNAL_CONTRACT_V3",
+        "HPR_TIMELINE_SIGNAL_CONTRACT_V4",
         "trackId","bindingInspected","boundToSavedCandidateReceiver",
         "MaxPrefabs=1500","MaxDirectors=10000",
         "MaxEmitters=25000","MaxFindings=2000",
@@ -78,7 +78,8 @@ def test_original_bounded_classification_is_fail_closed_and_not_overclaimed():
         "RECEIVER_OUTSIDE_INSPECTED_PREFAB",
         "SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER",
         "NO_MATCHING_SAVED_REACTION",
-        "REACTION_HAS_NO_SAVED_CALLBACK",
+        "REACTION_HAS_NO_SAVED_CALLBACK","REACTION_HAS_ONLY_DISABLED_SAVED_CALLBACKS",
+        "persistentEnabledCallbacks","MaxCallbacksPerReaction=512",
         "coverageComplete=false","REVIEW_REQUIRED",
         "NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS",
         "Scene-level or runtime receivers","runtime",

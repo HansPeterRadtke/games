@@ -58,6 +58,15 @@ namespace UnityEngine
     }
     public static class Debug {public static void LogException(Exception e){}}
 }
+namespace UnityEngine.Events
+{
+    public enum UnityEventCallState { Off=0, EditorAndRuntime=1, RuntimeOnly=2 }
+    public abstract class UnityEventBase
+    {
+        public abstract int GetPersistentEventCount();
+        public abstract UnityEventCallState GetPersistentListenerState(int index);
+    }
+}
 namespace UnityEngine.Playables
 {
     public sealed class PlayableDirector:UnityEngine.Component
@@ -96,10 +105,13 @@ namespace UnityEngine.Timeline
         public FakeEvent GetReaction(SignalAsset key)=>
             reactions.TryGetValue(key,out var reaction)?reaction:null;
     }
-    public sealed class FakeEvent
+    public sealed class FakeEvent:UnityEngine.Events.UnityEventBase
     {
         public int calls;
-        public int GetPersistentEventCount()=>calls;
+        public UnityEngine.Events.UnityEventCallState[] states;
+        public override int GetPersistentEventCount()=>calls;
+        public override UnityEngine.Events.UnityEventCallState GetPersistentListenerState(int index)
+            =>states==null?UnityEngine.Events.UnityEventCallState.RuntimeOnly:states[index];
     }
 }
 namespace UnityEditor

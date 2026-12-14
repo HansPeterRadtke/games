@@ -8,7 +8,7 @@ public static class ContractTests
     static void Check(bool b,string name)
     {if(!b)throw new Exception("HPR_PRIVATE_SIGNAL_CONTRACT_SOURCE_FAILED "+name);checks++;}
     static SignalObservation Input(string id="unique-guid-1",bool hasReceiver=true,
-        int events=1,int callbacks=1,bool missing=false)
+        int events=1,int callbacks=1,bool missing=false,int? enabled=null)
     {
         return new SignalObservation{
             prefabPath="Assets/Cutscene.prefab",
@@ -21,7 +21,8 @@ public static class ContractTests
             anyReceiverInPrefab=hasReceiver,
             persistentReceivers=hasReceiver?1:0,
             persistentReactionEvents=events,
-            persistentCallbacks=callbacks
+            persistentCallbacks=callbacks,
+            persistentEnabledCallbacks=enabled??callbacks
         };
     }
     static SignalContractReport Run(params SignalObservation[] o)=>
@@ -51,10 +52,15 @@ public static class ContractTests
             "NO_MATCHING_SAVED_REACTION");
         Has(Run(Input(events:1,callbacks:0)),
             "REACTION_HAS_NO_SAVED_CALLBACK");
+        Has(Run(Input(callbacks:2,enabled:0)),
+            "REACTION_HAS_ONLY_DISABLED_SAVED_CALLBACKS");
+        Check(Run(Input(callbacks:2,enabled:1)).issueCount==0,
+            "mixed disabled and enabled saved callback records do not imply all disabled");
         var unbound=Input();
         unbound.boundToSavedCandidateReceiver=false;
         unbound.persistentReactionEvents=0;
         unbound.persistentCallbacks=0;
+        unbound.persistentEnabledCallbacks=0;
         Has(Run(unbound),"SIGNAL_TRACK_NOT_BOUND_TO_SAVED_RECEIVER");
         var duplicate=Run(Input(),Input());
         Check(duplicate.status=="NO_SOURCE_GAPS_IN_INSPECTED_SIGNALS" &&
@@ -125,6 +131,12 @@ public static class ContractTests
         Fail(new[]{x},1,1,1,true,"more reactions than receivers");
         x=Input();x.persistentCallbacks=-1;
         Fail(new[]{x},1,1,1,true,"negative callbacks");
+        x=Input();x.persistentEnabledCallbacks=-1;
+        Fail(new[]{x},1,1,1,true,"negative enabled callbacks");
+        x=Input();x.persistentEnabledCallbacks=2;
+        Fail(new[]{x},1,1,1,true,"enabled exceeds total");
+        x=Input(callbacks:HprTimelineSignalContractCore.MaxCallbacksPerReaction+1);
+        Fail(new[]{x},1,1,1,true,"callback cap");
         x=Input();x.persistentReactionEvents=0;x.persistentCallbacks=1;
         Fail(new[]{x},1,1,1,true,"callbacks but no reactions");
         x=Input();x.anyReceiverInPrefab=false;x.persistentReceivers=1;

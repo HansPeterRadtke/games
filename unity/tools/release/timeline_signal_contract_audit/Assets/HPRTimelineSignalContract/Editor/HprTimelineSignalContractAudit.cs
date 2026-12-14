@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.Events;
 using UnityEditor;
 
 namespace HPR.TimelineSignalContract
@@ -92,12 +93,26 @@ namespace HPR.TimelineSignalContract
             }
             return tracks;
         }
-        private static int PersistentCallCount(object evt)
+        private static int PersistentCallCount(object evt,out int enabled)
         {
+            enabled=0;
             if(evt==null)return 0;
-            object number=Call(evt,"GetPersistentEventCount");
-            if(!(number is int))throw new InvalidOperationException("Unexpected UnityEvent persistent call count.");
-            return (int)number;
+            var reaction=evt as UnityEventBase;
+            if(reaction==null)throw new InvalidOperationException("Unexpected saved UnityEvent type.");
+            int total=reaction.GetPersistentEventCount();
+            if(total<0 || total>HprTimelineSignalContractCore.MaxCallbacksPerReaction)
+                throw new InvalidOperationException("Persistent callback count exceeds bounded reaction review.");
+            for(int i=0;i<total;i++)
+            {
+                switch(reaction.GetPersistentListenerState(i))
+                {
+                    case UnityEventCallState.Off: break;
+                    case UnityEventCallState.RuntimeOnly:
+                    case UnityEventCallState.EditorAndRuntime: enabled++; break;
+                    default: throw new InvalidOperationException("Unrecognized saved UnityEvent callback state.");
+                }
+            }
+            return total;
         }
         private static List<object> Receivers(GameObject original)
         {
@@ -148,14 +163,14 @@ namespace HPR.TimelineSignalContract
                     bool missing=asset==null;
                     if(!missing && string.IsNullOrEmpty(id))
                         throw new InvalidOperationException("Cannot identify persistent SignalAsset GUID.");
-                    int matched=0,callbacks=0;
+                    int matched=0,callbacks=0,enabledCallbacks=0;
                     if(asset!=null && boundHere)
                     {
                         object reaction=Call(bound,"GetReaction",asset);
                         if(reaction!=null)
                         {
                             matched=1;
-                            callbacks=PersistentCallCount(reaction);
+                            callbacks=PersistentCallCount(reaction,out enabledCallbacks);
                         }
                     }
                     string label=asset!=null?asset.name:"(missing SignalAsset)";
@@ -173,7 +188,8 @@ namespace HPR.TimelineSignalContract
                         anyReceiverInPrefab=receivers.Count>0,
                         persistentReceivers=receivers.Count,
                         persistentReactionEvents=matched,
-                        persistentCallbacks=callbacks
+                        persistentCallbacks=callbacks,
+                        persistentEnabledCallbacks=enabledCallbacks
                     });
                 }
             }
@@ -298,7 +314,7 @@ namespace HPR.TimelineSignalContract
             EditorGUILayout.LabelField("SAVED PREFAB TIMELINE SIGNAL REACTION REVIEW",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Read-only saved-prefab SignalEmitter/SignalReceiver candidate review. Saved track-to-receiver bindings are inspected. Scene overrides, runtime reactions and builds are NOT inspected; findings require human confirmation. Nothing is repaired.",
+                "Read-only saved-prefab SignalEmitter/SignalReceiver candidate review. Saved track-to-receiver bindings are inspected, including saved callback Off flags. Callback target/method validity, scene overrides, runtime reactions and builds are NOT inspected; findings require human confirmation. Nothing is repaired.",
                 MessageType.Info);
             if(GUILayout.Button("Scan saved prefab SignalEmitter contracts (read only)",
                 GUILayout.Height(31)))

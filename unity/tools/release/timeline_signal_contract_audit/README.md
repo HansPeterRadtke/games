@@ -76,3 +76,31 @@ files and buyer files preserved; existing local exporter compatibility
 patch remains disclosed. No dummy scene, external upload, paid SKU,
 provider approval or commercial licence. Independent seller review of
 the current exact private diagnostic remains outstanding.
+
+## December 14 candidate 0.1.2 — saved callback Off flags
+The exact previous private archive reported no saved wiring gaps in a real Unity 2022 two-prefab fixture, but actual Play Mode activated only the RuntimeOnly reaction target, not the Off target. Saved prefab bytes were unchanged. The new source distinguishes an all-Off persistent UnityEvent reaction (REVIEW) from an empty reaction and a reaction containing at least one non-Off record. Unknown callback state or more than 512 records per reaction fails closed. V4 report schema deliberately distinguishes this revision. It does not validate target/method validity, execute customer signals, or certify dynamic listeners, scenes, or Player builds. This candidate requires separate native import and regression qualification; the independent seller acceptance of the earlier exact 0.1.1 private companion does not automatically transfer. No separate paid SKU or commercial release approved.
+
+0.1.2 private native qualification, CALTASK_b26cbc1005b0b8580d42:
+The old exact package missed the disabled reaction in both installed editor
+versions, while actual Play Mode activated only the enabled target. New exact
+native imports in 2022.3.22f1 / Timeline 1.7.6 and 6000.6.8f1 / Timeline 6.6.0,
+plus a 2022 upgrade from 0.1.1, report exactly one disabled-reaction review;
+the enabled case is not flagged. Saved fixture and vendor bytes are preserved.
+The initial new Unity 6 playback execution produced the expected result but
+crashed on editor shutdown; a separate clone of that exact imported project
+passed scan and actual playback with normal editor exit. Actual GUI scan and
+source-prefab selection passed in both installed versions, with real screenshots.
+Native export creation and five refusal guards passed; the file chooser itself
+was not tested. Core 44 assertions, synthetic scanner 37 assertions, both API
+compiles, full suite 1144 passed / 28 skipped. Exact 12 paths / 7 original
+GUID groups, four payload changes, all metadata and original private licence
+preserved. Native archive SHA256 ab128ea83c564bb7e519a253cecd1dccae5c782d37966e34ec4b8123d9123e76.
+Source ZIP SHA256 f1191f24ae977ccc9be0fdc1f213aea473b59928c2955e248750da39c49ff8cc.
+Illustrated private guide SHA256 f6fe26cee0d66344f4ba8e8c32da497db89dc395a23f20cfca65e437d5fc396c.
+This is representative fixture playback evidence, not general runtime/build
+validation. Private evaluation only, no commercial licence or paid demand.
+The single seller's earlier private 0.1.1 acceptance is not approval of 0.1.2.
+
+The original eight-prefab fixture also passed on both native editors after
+importing 0.1.2 over 0.1.1: seven prior findings, exact persistent identities
+and saved fixture/vendor files preserved.

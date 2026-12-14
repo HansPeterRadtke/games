@@ -4,6 +4,7 @@ using System.Linq;
 using HPR.TimelineSignalContract;
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.Events;
 using UnityEngine.Timeline;
 using UnityEditor;
 public static class ScanContractTests
@@ -97,6 +98,22 @@ public static class ScanContractTests
         Fixture(true,true,false);
         CheckFound(HprTimelineSignalContractScan.ScanSavedPrefabs(),
             "REACTION_HAS_NO_SAVED_CALLBACK");
+        Fixture(true,true,true);
+        var evt=PrefabUtility.prefabs["Assets/Example.prefab"].components.OfType<SignalReceiver>().Single().reactions.Values.Single();
+        evt.states=new[]{UnityEventCallState.Off};
+        CheckFound(HprTimelineSignalContractScan.ScanSavedPrefabs(),
+            "REACTION_HAS_ONLY_DISABLED_SAVED_CALLBACKS");
+        Fixture(true,true,true);
+        evt=PrefabUtility.prefabs["Assets/Example.prefab"].components.OfType<SignalReceiver>().Single().reactions.Values.Single();
+        evt.calls=3;evt.states=new[]{UnityEventCallState.Off,UnityEventCallState.RuntimeOnly,UnityEventCallState.EditorAndRuntime};
+        Check(HprTimelineSignalContractScan.ScanSavedPrefabs().issueCount==0,
+            "mixed Off and enabled callback records are not all disabled");
+        evt.states=new[]{(UnityEventCallState)99,UnityEventCallState.RuntimeOnly,UnityEventCallState.Off};
+        var invalidState=HprTimelineSignalContractScan.ScanSavedPrefabs();
+        Check(invalidState.status=="INCOMPLETE"&&!invalidState.coverageComplete&&invalidState.issueCount==0,
+            "unknown callback state fails closed");
+        evt.calls=HprTimelineSignalContractCore.MaxCallbacksPerReaction+1;evt.states=null;
+        Check(HprTimelineSignalContractScan.ScanSavedPrefabs().status=="INCOMPLETE","callback cap fails closed");
         Fixture(true,false,false,false);
         CheckFound(HprTimelineSignalContractScan.ScanSavedPrefabs(),
             "EMITTER_WITHOUT_SIGNAL_ASSET");

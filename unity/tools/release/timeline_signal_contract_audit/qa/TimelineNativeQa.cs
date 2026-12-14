@@ -101,7 +101,7 @@ public static class TimelineNativeQa {
   Write("actual-report.json",JsonUtility.ToJson(report,true));
   bool extended=File.Exists(Fixtures+"/DuplicateDirector.prefab");
   Check(report.status=="REVIEW_REQUIRED"&&report.coverageComplete&&report.prefabsInspected==(extended?8:7)&&report.directorsInspected==(extended?9:7)&&report.emittersInspected==(extended?10:8)&&report.issueCount==(extended?7:6),"native exact findings: "+report.reason+" "+report.issueCount);
-  Check(report.schema=="HPR_TIMELINE_SIGNAL_CONTRACT_V3","exact report schema");
+  Check(report.schema=="HPR_TIMELINE_SIGNAL_CONTRACT_V4","exact report schema");
   var pair=AssetDatabase.LoadAllAssetsAtPath(Fixtures+"/Signals.asset").OfType<SignalAsset>().ToArray();
   if(extended)pair=pair.Where(x=>x.name=="SameName").ToArray();
   Check(pair.Length==2,"two real target sub-assets");
