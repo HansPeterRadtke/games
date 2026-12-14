@@ -168,3 +168,20 @@ def test_manual_practice_witness_observes_native_edits_not_repair_api():
                       'AssetDatabase.DeleteAsset('):
         assert forbidden not in s,forbidden
     assert not re.search(r'\.\s*(?:conditions|shader)\s*=(?!=)',s)
+
+def test_practice_fastplay_witness_exercises_both_saved_states():
+    s=(Q/'qa/WorkshopPracticeFastPlayQa.cs').read_text()
+    for token in ('CompletedFixture=>cycle==6||cycle%2==1',
+                  'EnterPlayModeOptions.DisableDomainReload|EnterPlayModeOptions.DisableSceneReload',
+                  'r.practiceCompleted==CompletedFixture',
+                  'r.animationPractice==(CompletedFixture?"PASS":"REPAIR_REQUIRED")',
+                  'r.materialPractice==(CompletedFixture?"PASS":"REPAIR_REQUIRED")',
+                  'report.brokenIdentity!=report.repairedIdentity',
+                  'HprWorkshop.Review(WorkshopName).incomplete',
+                  'Refuse("in Play")','Refuse("after return")',
+                  'Selected()==WorkshopPath','baseline.SequenceEqual(Hashes())',
+                  'EditorApplication.EnterPlaymode()','EditorApplication.ExitPlaymode()',
+                  'HPR_COMBINED_WORKSHOP_FASTPLAY_PASS'):
+        assert token in s,token
+    for forbidden in ('SaveAssetIfDirty(', 'SaveAssets(', 'SetDirty(', 'RemoveCondition('):
+        assert forbidden not in s,forbidden

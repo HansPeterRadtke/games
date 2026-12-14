@@ -258,3 +258,41 @@ the floating Inspector is blank. The static sample's no-motion preview
 warning is expected. The separate illustrated private guide uses only
 unaltered crops of the actual screenshots. The existing final buyer
 archive, private licence, commercial holds and version remain unchanged.
+
+### Exact 0.1.4 repeated Fast Enter Playmode qualification
+
+The final private 0.1.4 archive was retained byte-identical. An isolated
+copy of its previously verified Unity 6000.6.8f1 URP buyer project
+contained the saved repaired PrivatePractice pair. The new
+qa/WorkshopPracticeFastPlayQa.cs witness also created a separate new
+intentionally problematic pair, and alternated the two review states
+across six actual Play Mode entry/exit cycles. The first three disabled
+domain reload; the next three disabled both domain and scene reload.
+Both actual editor windows retained their report identity and refused
+old navigation/export in Play Mode and after returning. New audits
+restored selection and the correct individual practice state; completed
+practice was not usable as a current result before fresh review.
+Both distinct saved identities persisted, all 108 checked asset/package
+files were byte-identical, and three Editor/graphics/quality settings
+files were restored. The editor exited normally and exact vendor
+archive verification matched before/after. The test uses reflection
+only in the private non-distributed QA harness. Its empty-scene Game
+view obscured the diagnostic windows in captured screenshots; the
+state assertions are the evidence, not marketing images. This is not
+an all-platform Player build or a claim that arbitrary customer scenes
+are safe. No new buyer code, licence, or commercial authorization.
+
+The same exact 0.1.4 archive was separately imported over the preserved
+0.1.3 reference-only projects in Unity 2022.3.22f1 Built-in and
+6000.6.8f1 URP. The existing WorkshopReferenceBuyerQa fixture passed
+its native read-only sample audits and one real closed-raised-closed
+gate cycle with domain reload disabled in each editor. The panel's
+observed local Y positions were 0.75, 2.45 and 0.75. Actual native
+camera frames for all three positions were visually inspected in both
+pipelines: the gate position changes as intended, with the material
+swatches and explanatory labels retained. Saved source and tested
+settings were preserved; exact imported archive verification matched
+before and after. Neither this controlled sample nor the six-cycle
+editor lifecycle test certifies general Player behavior. Original
+0.1.4 local validator and independent seller acceptance of the
+saved-repair workflow are separate retained receipts.
