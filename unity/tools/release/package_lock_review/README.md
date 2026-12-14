@@ -89,3 +89,31 @@ compilation errors. The pre-existing local exporter compatibility
 patch is retained, and all 813 checked validator files and buyer
 assets remained unchanged. This is a private diagnostic companion,
 not a verified paid SKU, provider approval or commercial grant.
+
+## 0.1.3 explicit baseline-path workflow
+
+The earlier 0.1.2 native comparison and clipboard safeguards worked, but
+its automated native folder chooser was not fully qualified. That does
+not prove a general buyer defect in Unity's dialog. This revision adds
+an optional, explicit in-memory path entry beside the existing chooser.
+A user can paste the absolute saved Packages directory and capture it
+without a modal file dialog. Draft entry does not change the baseline;
+no path expansion or relative-path inference is performed. The field
+clears on capture and window disable. The same ordinary-path reader
+and copy freshness gate remain in use. No new dependency or SKU.
+Only window code and two buyer documents change; all metadata, original
+license, parser, comparison and read-only input logic remain exact.
+
+The first native 0.1.3 graphical capture found that Unity retained the displayed path in the focused IMGUI field after the draft value had cleared. The final candidate clears keyboard focus and the Editor text-editing state before the capture. The first archive and private failing screenshots remain historical; do not use them as media or final acceptance.
+
+Final exact private archive: SHA-256
+`486221c2f25c157ac0c4cc29fa78b467742cc99ab66131c33a17deb1cb2faa94`.
+Native export, fresh imports in 2022.3.22f1 and 6000.6.8f1 and same-root
+2022 upgrade passed, preserving all nine GUID groups. Actual keyboard
+and pointer actions in both editor versions passed capture with spaces,
+no implicit draft capture, comparison, redacted copying, refusal of a
+relative path, recapture and refusal of changed saved baseline bytes.
+All checked buyer files were unchanged. In four post-capture screenshots
+per version, the path field interior matched its empty reference exactly.
+This verifies the typed alternative, not the native folder picker.
+The private illustrated guide uses path-free Unity 2022 screenshots.

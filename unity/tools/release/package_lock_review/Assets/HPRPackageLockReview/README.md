@@ -1,9 +1,18 @@
-# HPR Package Lock Review 0.1.2 — private evaluation only
+# HPR Package Lock Review 0.1.3 — private evaluation only
 
 Before moving a Unity project to another machine, inspect what its saved
 package manifest requests and what its generated lock records. Open Tools >
 HPR > Package Lock Review, inspect the current project's Packages folder,
-and optionally select a saved baseline Packages folder. Review differences
+and optionally select a saved baseline Packages folder. If the native folder
+chooser is inconvenient, paste its exact absolute path into the private
+path field and choose Capture typed path. Enter the folder that contains
+manifest.json and packages-lock.json, not the project root or a JSON file.
+A draft does not change the existing baseline until you explicitly capture it.
+The path field clears after the attempt and on window disable; the actual
+captured path remains in memory for the existing copy freshness check. Paths
+are not added to copied reports. Relative, malformed, missing or linked
+inputs are refused, using the same read-only capture and refusal rules as
+the folder chooser. Review differences
 and copy a redacted local summary. Clear the baseline to return to a single capture. Copy re-reads the exact captured current files (and baseline when comparing). If the manifest, lock, observed embedded files or conventional path status changed or became unavailable, the affected capture is cleared and the clipboard is left untouched. Re-inspect or reload before copying. Snapshots are not a live Package Manager view. It reports direct requests absent from
 the saved lock, missing recorded dependency edges, requested/resolved
 differences, recorded local sources, missing or linked conventional

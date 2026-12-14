@@ -13,6 +13,30 @@ namespace HPR.PackageLockReview
         SavedPair current,baseline;
         List<Finding> observations,changes;
         string notice="",currentFolder,baselineFolder;
+        // An optional in-memory draft, never serialized or included in copied reports.
+        string baselineDraft="";
+        void OnDisable(){baselineDraft="";}
+        void LoadTypedBaseline()
+        {
+            if(!Stable)return;
+            string draft=baselineDraft;
+            baselineDraft="";
+            // IMGUI retains its own editing buffer while the field owns keyboard
+            // focus. Clear that focus as well as our value before the next draw.
+            GUIUtility.keyboardControl=0;
+            EditorGUIUtility.editingTextField=false;
+            Repaint();
+            // Do not expand variables, resolve relative paths, or automatically open
+            // another project. Use exactly the explicitly supplied folder.
+            if(string.IsNullOrEmpty(draft)||draft.Length>4096||draft.Any(char.IsControl)||
+                !Path.IsPathFullyQualified(draft))
+            {
+                ClearBaseline();ResetView();
+                notice="Baseline path refused: enter an absolute saved Packages folder path.";
+                return;
+            }
+            Scan(draft,true);
+        }
         bool showChanges;int page;Vector2 scroll;
         static bool Stable=>!EditorApplication.isCompiling&&!EditorApplication.isUpdating&&!EditorApplication.isPlayingOrWillChangePlaymode;
         [MenuItem("Tools/HPR/Package Lock Review")]
@@ -92,6 +116,14 @@ namespace HPR.PackageLockReview
                     if(GUILayout.Button("Clear baseline",GUILayout.Width(125)))
                     {ClearBaseline();notice="Baseline cleared.";ResetView();}
                 EditorGUILayout.EndHorizontal();
+                EditorGUILayout.LabelField("Or paste an absolute saved Packages folder path (private)",EditorStyles.wordWrappedLabel);
+                EditorGUILayout.BeginHorizontal();
+                baselineDraft=EditorGUILayout.TextField(baselineDraft??"");
+                using(new EditorGUI.DisabledScope(string.IsNullOrEmpty(baselineDraft)))
+                    if(GUILayout.Button("Capture typed path",GUILayout.Width(145)))LoadTypedBaseline();
+                EditorGUILayout.EndHorizontal();
+                if(!string.IsNullOrEmpty(baselineDraft))
+                    EditorGUILayout.HelpBox("The typed path is a draft only; it has not changed the captured baseline.",MessageType.Info);
             }
             if(baseline!=null)EditorGUILayout.LabelField("Baseline captured: "+baseline.DirectCount+" direct / "+baseline.LockCount+" locked");
             if(!string.IsNullOrEmpty(notice))EditorGUILayout.HelpBox(notice,MessageType.None);
