@@ -155,3 +155,16 @@ def test_practice_check_is_not_just_absence_of_findings():
     assert '78390e416b02bf1aa7abb424b96bdcb10cbf02ef5e3915c304904d1931a10b18' in stage
     assert 'len(files)==68' in stage and 'len(guids)==40' in stage
     assert 'private candidate 0.1.4' in (V/'README.md').read_text()
+
+def test_manual_practice_witness_observes_native_edits_not_repair_api():
+    s=(Q/'qa/WorkshopManualPracticeQa.cs').read_text()
+    for token in ('Selection.activeObject==expected','expected.conditions.Length==1',
+                  'AnimatorConditionMode.If','actual GUI condition edit',
+                  'only saved Problem controller changed','only Problem material changed',
+                  'exact two saved edits','HPR_WORKSHOP_MANUAL_NATIVE_GUI_PASS',
+                  'baseline.SequenceEqual(Hashes())','afterMaterial.SequenceEqual(Hashes())'):
+        assert token in s,token
+    for forbidden in ('SaveAssetIfDirty(', 'SaveAssets(', 'SetDirty(', 'RemoveCondition(',
+                      'AssetDatabase.DeleteAsset('):
+        assert forbidden not in s,forbidden
+    assert not re.search(r'\.\s*(?:conditions|shader)\s*=(?!=)',s)

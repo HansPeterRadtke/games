@@ -227,3 +227,34 @@ Native qualification and seller review are separate requirements. No
 new SKU or commercial rights.
 
 The first native graphical completion displayed a redundant warning beside a successful repair result. The final private 0.1.4 window uses one informational completion message only for a current, complete, successful practice review. Historical or incomplete reviews retain their warning/error behavior. The repair predicates and other buyer files are unchanged.
+
+### Exact 0.1.4 native manual-repair witness
+
+The final private archive (SHA256 d92b6ae0d630082b6fc91d04eea08e37a3fdc7e319a26e9f2a3fb748df792dc6)
+was imported into a new Unity 2022.3.22f1 Built-in project. The separate
+qa/WorkshopManualPracticeQa.cs harness creates a fresh disposable pair,
+observes real Workshop review and asset-selection actions, and checks
+saved results. It does not repair or save either asset. In a private
+graphical Editor, actual mouse clicks selected the Problem controller,
+opened the Waiting-to-Ready arrow, selected the Ready=false condition
+and removed it using the native Conditions-list minus button. The
+floating Inspector showed a blank body; the ordinary main docked
+Inspector displayed the two actual conditions. File > Save Project
+persisted the controller change. A new review recognized only the
+animation repair. Actual Material Inspector clicks selected Standard
+from the shader dropdown, followed by File > Save Project and a new
+Workshop review. Both practice checks passed.
+
+The three saved hash inventories compare exactly 87 files: the first
+repair changed only the generated Problem controller, the second only
+the generated Problem material. All vendor assets, .meta files,
+Reference assets and checked project settings remained byte-identical.
+The exact archive/import verification passed before and after the
+graphical session and the Editor exited normally. This is actual native
+GUI interaction by the test operator, not an independent human learner
+study, measured productivity comparison, general runtime certification,
+or separate graphical URP acceptance. Use the main docked Inspector if
+the floating Inspector is blank. The static sample's no-motion preview
+warning is expected. The separate illustrated private guide uses only
+unaltered crops of the actual screenshots. The existing final buyer
+archive, private licence, commercial holds and version remain unchanged.
