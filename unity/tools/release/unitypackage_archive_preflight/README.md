@@ -94,3 +94,11 @@ fixture export calls deliberately retain the common installed 2022/6.6 API
 with a narrowly scoped warning suppression. This does not select an
 organization, sign a package, or grant publisher authority. Actual local
 export compatibility still requires the licensed native test.
+
+## December 15 — private source revision 0.3.2
+
+Independent-package coexistence no longer treats exact shared GUID/path/source
+identity as a clean no-overlap result. It returns REVIEW_SHARED_IDENTITIES so
+separately distributed products must coordinate ownership and lifecycle of
+shared assets. No archive bytes are changed by the scanner. Native acceptance
+and independent buyer verification remain required before release.

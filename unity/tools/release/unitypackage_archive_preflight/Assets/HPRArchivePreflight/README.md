@@ -176,3 +176,22 @@ first; expand technical identifiers and per-file coverage when needed. Changing
 the archive or the baseline option invalidates the displayed result. No scanner
 logic, original sample archives or GUID identities changed. The new visual
 revision requires its own native acceptance; old archives are not overwritten.
+
+## Private source revision 0.3.2 — shared identity ownership is no longer green
+
+For independent products, byte-identical shared GUID/path assets now produce
+REVIEW_SHARED_IDENTITIES instead of the clean no-overlap status. Exact shared
+bytes avoid an immediate byte mismatch, but two separately distributed tools
+still need explicit ownership for updates, removal and future divergence of
+the shared content. Stronger different-path GUID reuse, path collisions,
+different bytes/import settings and hierarchy conflicts remain collision
+findings. NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES now requires no shared
+asset identities and no detected collision classes in the two archives.
+
+This correction follows a private first-party portfolio test in which two
+separately packaged tools inherited one reusable module. The exact product
+names and private evidence are not shipped here. The scanner still does not
+import, mutate, re-GUID, merge or delete either archive, and a shared-identity
+warning does not claim that Unity itself will reject the import. Native
+acceptance and an independent buyer archive are required before this revision
+replaces private 0.3.1.

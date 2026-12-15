@@ -192,7 +192,9 @@ namespace HPR.ArchivePreflight
             result.status = result.incomplete ? "INCOMPLETE" :
                 (result.guidCollisions > 0 || result.pathCollisions > 0 ||
                  result.caseOnlyPathCollisions > 0 || result.hierarchyCollisions > 0 || result.overwriteRisks > 0) ?
-                "REVIEW_INDEPENDENT_PACKAGE_COLLISIONS" : "NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES";
+                "REVIEW_INDEPENDENT_PACKAGE_COLLISIONS" :
+                result.identicalSharedAssets > 0 ? "REVIEW_SHARED_IDENTITIES" :
+                "NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES";
             return result;
         }
 

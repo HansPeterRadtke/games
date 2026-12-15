@@ -78,6 +78,7 @@ def test_distinct_first_party_sources_and_metadata():
                      'SHARED_GUID_PATH_DIFFERENT_BYTES',
                      'NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES',
                      'REVIEW_INDEPENDENT_PACKAGE_COLLISIONS',
+                  'REVIEW_SHARED_IDENTITIES',
                      'FileMode.CreateNew',
                      'result.incomplete = true',
                      'report.pathsChecked != report.assets.Length'):

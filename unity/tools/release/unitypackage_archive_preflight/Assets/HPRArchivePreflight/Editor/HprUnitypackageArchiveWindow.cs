@@ -324,6 +324,8 @@ namespace HPR.ArchivePreflight
             if (coexistencePreview.incomplete)
                 EditorGUILayout.HelpBox("INCOMPLETE — do not infer that simultaneous installation is safe.",
                     MessageType.Error);
+            else if (coexistencePreview.status == "REVIEW_SHARED_IDENTITIES")
+                EditorGUILayout.HelpBox("The archives contain exactly shared asset identities. This is not a clean independent-package result: coordinate ownership, updates and removal of the shared content before distributing them as separate products.", MessageType.Warning);
             EditorGUI.BeginDisabledGroup(scanning);
             if (GUILayout.Button("Export coexistence review to a NEW JSON file"))
             {

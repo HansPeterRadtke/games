@@ -120,7 +120,7 @@ public static class HprArchivePreflightNativeQa
             "actual_unity_export_with_path_moved_guid_preserved_parses");
         var coexistSafe=HprArchiveCoexistence.Compare(sampleBefore,sampleAdd);
         Check(!coexistSafe.incomplete &&
-            coexistSafe.status=="NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES" &&
+            coexistSafe.status=="REVIEW_SHARED_IDENTITIES" &&
             coexistSafe.identicalSharedAssets==3 && coexistSafe.guidCollisions==0 &&
             coexistSafe.pathCollisions==0 && coexistSafe.overwriteRisks==0,
             "same_identity_and_bytes_are_not_false_independent_collisions");

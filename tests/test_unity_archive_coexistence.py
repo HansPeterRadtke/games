@@ -47,6 +47,7 @@ def test_comparison_only_counts_distinct_collision_classes_and_fails_closed():
                   'caseOnlyPathCollisions', 'CASE_ONLY_ASSET_PATH_COLLISION',
                   'NO_OVERLAP_CONFLICTS_IN_CHECKED_ARCHIVES',
                   'REVIEW_INDEPENDENT_PACKAGE_COLLISIONS',
+                  'REVIEW_SHARED_IDENTITIES',
                   'result.incomplete = true', 'FileMode.CreateNew'):
         assert token in s
     for token in ('AssetDatabase.ImportPackage(', 'AssetDatabase.DeleteAsset(',
