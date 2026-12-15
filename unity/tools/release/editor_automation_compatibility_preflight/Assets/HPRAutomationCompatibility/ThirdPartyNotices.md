@@ -1,0 +1,1 @@
+Original first-party Editor C# and documentation created with OpenAI Codex assistance and independently reviewed/tested by the producer. No third-party source, art, model, binary library or runtime dependency is bundled.

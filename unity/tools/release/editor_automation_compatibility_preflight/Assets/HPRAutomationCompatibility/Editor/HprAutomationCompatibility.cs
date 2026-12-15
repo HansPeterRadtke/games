@@ -1,0 +1,14 @@
+#if UNITY_EDITOR
+using System;using System.Collections.Generic;using System.IO;using UnityEditor;using UnityEngine;
+namespace HPR.AutomationCompatibility {
+[Serializable] public sealed class Finding{public string severity,code,detail;}
+[Serializable] public sealed class Report{public string unityVersion,pipelineVersion;public Finding[] findings;}
+public static class Scanner{
+ const string Pipeline="com.unity.pipeline";
+ static string Resolved(string json){string key="\""+Pipeline+"\"";int k=json.IndexOf(key,StringComparison.Ordinal);if(k<0)return "";int v=json.IndexOf("\"version\"",k,StringComparison.Ordinal);if(v<0)return "";int c=json.IndexOf(':',v),q1=c<0?-1:json.IndexOf('"',c+1),q2=q1<0?-1:json.IndexOf('"',q1+1);return q1>=0&&q2>q1?json.Substring(q1+1,q2-q1-1):"";}
+ static int Major(string v){int i=v.IndexOf('.'),n;return int.TryParse(i<0?v:v.Substring(0,i),out n)?n:-1;}
+ public static Report Scan(string manifest,string lockJson,string unity){var f=new List<Finding>();string pv=Resolved(lockJson);if(string.IsNullOrEmpty(pv)&&manifest.Contains("\""+Pipeline+"\""))f.Add(new Finding{severity="REVIEW",code="PIPELINE_UNRESOLVED",detail="Pipeline is declared but its resolved version was not read from the lock file."});if(!string.IsNullOrEmpty(pv)){if(Major(pv)<1)f.Add(new Finding{severity="REVIEW",code="PRE_1_PIPELINE",detail="Pipeline "+pv+" predates the 1.x command-stability policy. Check obsolete command names and update CLI/agent skills before automation."});else f.Add(new Finding{severity="INFO",code="STABLE_1X_POLICY",detail="Pipeline "+pv+" is in the 1.x command-stability generation. Still verify the installed CLI, agent skills and project extensions."});}else f.Add(new Finding{severity="INFO",code="NO_RESOLVED_PIPELINE",detail="No resolved com.unity.pipeline package was found."});return new Report{unityVersion=unity,pipelineVersion=pv,findings=f.ToArray()};}
+}
+public sealed class Window:EditorWindow{[MenuItem("Tools/HPR/Automation Compatibility Preflight")]static void Open()=>GetWindow<Window>("Automation Preflight");Report r;void OnGUI(){GUILayout.Label("EDITOR AUTOMATION COMPATIBILITY PREFLIGHT",EditorStyles.boldLabel);EditorGUILayout.HelpBox("Read-only local diagnostic. It does not install, upgrade, run or contact Unity CLI/Pipeline.",MessageType.Info);if(GUILayout.Button("Review saved project state"))Review();if(r!=null){EditorGUILayout.LabelField("Unity",r.unityVersion);EditorGUILayout.LabelField("Pipeline",string.IsNullOrEmpty(r.pipelineVersion)?"not resolved":r.pipelineVersion);foreach(var x in r.findings)EditorGUILayout.HelpBox(x.code+": "+x.detail,x.severity=="REVIEW"?MessageType.Warning:MessageType.Info);}}void Review(){string m=File.ReadAllText("Packages/manifest.json"),l=File.Exists("Packages/packages-lock.json")?File.ReadAllText("Packages/packages-lock.json"):"{}";r=Scanner.Scan(m,l,Application.unityVersion);}}
+}
+#endif
