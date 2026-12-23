@@ -1,4 +1,4 @@
-# LOD Group Assignment Review — private candidate 0.1.0
+# LOD Group Assignment Review — private candidate 0.1.1
 
 Open **Tools > HPR > LOD Group Assignment Review**. Select one loaded scene
 hierarchy or prefab asset. Review assignments. The first tab lists observations;
@@ -6,6 +6,16 @@ the second shows each group's exact native thresholds, slots and fade settings.
 Use hierarchy sibling indices to distinguish repeated names. Filter and page
 through findings. Export a complete matching snapshot to a fresh ordinary
 directory outside the project. Changed assignments require a fresh review.
+
+## Buyer quick start
+
+After importing the package, open **Tools > HPR > LOD Group Assignment Review**, select the hierarchy or prefab you want to inspect, and press **Review assignments**. The report is read-only: it does not rewrite the scene, change LOD settings, load another scene, or repair anything automatically.
+
+For a handoff, first save the project state you want reviewed, run a fresh review after any assignment change, and use **Export fresh matching review outside project** to create the JSON snapshot in a normal directory outside the Unity project. Existing export files are never overwritten, and exporting an unsaved or stale review is refused.
+
+## Tested editor compatibility
+
+The private candidate has been exercised against Unity **2022.3.22f1** and **6000.6.8f1** with the native fixture and fresh-project import checks recorded in the accompanying private seller evidence. The package is still a private candidate; those tests do not constitute Asset Store approval, redistribution rights, runtime performance certification, or a guarantee for every project configuration.
 
 The review checks native LODGroup renderer slots against their current
 serialized references. It separates null/unresolved slots, duplicate slots,
