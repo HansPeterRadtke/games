@@ -1,4 +1,4 @@
-# HPR Clip Binding Matrix 0.1.3 — private evaluation only
+# HPR Clip Binding Matrix 0.1.4 — private evaluation only
 
 Open Tools > HPR > Clip Binding Matrix. Choose one saved animation clip and
 two to six distinct saved prefab assets under Assets, each with an Animator
@@ -20,6 +20,17 @@ is indexed once with ordinal name matching; a repeated intermediate
 name is ambiguous even if only one branch contains the final child. Results are a capture;
 inspect again after changes. Private evaluation only, no commercial rights.
 
+
+## Buyer quick start — 0.1.4
+
+Historical 0.1.3 qualification: the exact prior revision had real Unity 2022.3.22f1 and 6000.6.8f1 buyer imports, Unity 6.6 practice interaction and all 34 local Asset Store Tools checks.
+
+1. Import only `Assets/HPRClipBindingMatrix` and its root metadata. The `qa/` directory is producer-only.
+2. Open **Tools > HPR > Clip Binding Matrix**, select the saved clip and two to six saved prefab roots, then inspect. The tool is read-only.
+3. For the included practice example, open `Examples/ClipBindingPractice.unity` and follow the documented matching-root and rename exercise.
+4. Re-run comparisons after changes; stale or mismatched baselines are refused rather than silently reused.
+
+The 0.1.4 revision changes consumer documentation only. Editor implementation, GUIDs and example assets are unchanged. This revision itself has not received a new native import or GUI run; the cited Unity and seller evidence belongs to the unchanged 0.1.3 revision.
 
 Before / after comparison: save intended changes, inspect the chosen clip
 and prefabs, then expand the comparison panel and capture a baseline. Inspect
