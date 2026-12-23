@@ -177,3 +177,38 @@ def test_native_signed_identity_and_director_separation():
     assert "Saved track-to-receiver bindings are inspected" in source
     assert "negative persistent native-compatible IDs accepted" in (QA/"ScanContractTests.cs").read_text()
     assert "same-name separate directors cannot conceal" in (QA/"ContractTests.cs").read_text()
+
+
+def test_exact_receipt_archive_verifier_external_manifest_and_tamper(tmp_path):
+    """The seller receipt stores its manifest separately from the buyer payload."""
+    import zipfile
+    import pytest
+    import sys
+
+    receipt=Path('/data/var/marketplace-account-setup/unity-producer-current/receipt-CALTASK_b26cbc1005b0b8580d42')
+    source_zip=receipt/'HPR_TIMELINE_SIGNAL_012_PRIVATE_SOURCE.zip'
+    manifest=receipt/'candidate/SOURCE_MANIFEST.json'
+    archive=receipt/'native/HPR_Timeline_Signal_Contract_012_PRIVATE.unitypackage'
+    if not (source_zip.exists() and manifest.exists() and archive.exists()):
+        pytest.skip('Original private receipt not mounted')
+    stage=tmp_path/'stage'
+    stage.mkdir()
+    with zipfile.ZipFile(source_zip) as z:
+        for member in z.infolist():
+            target=stage/member.filename
+            if not target.resolve().is_relative_to(stage.resolve()):
+                raise AssertionError('unsafe source ZIP member')
+            if member.is_dir():
+                target.mkdir(parents=True,exist_ok=True)
+            else:
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(z.read(member))
+    sys.path.insert(0,str(QA))
+    from verify_timeline_archive import verify
+    result=verify(stage,archive,manifest=manifest)
+    assert result['result']=='PASS' and result['files']==12 and result['guid_groups']==7
+    assert result['sha256']=='ab128ea83c564bb7e519a253cecd1dccae5c782d37966e34ec4b8123d9123e76'
+    tamper=stage/'Assets/HPRTimelineSignalContract/README.md'
+    tamper.write_bytes(tamper.read_bytes()+b'\nUNAUTHORIZED_CHANGE')
+    with pytest.raises(AssertionError):
+        verify(stage,archive,manifest=manifest)
