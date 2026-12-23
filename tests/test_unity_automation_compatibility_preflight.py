@@ -6,3 +6,10 @@ def test_policy_states():
  assert all(x in s for x in ('PRE_1_PIPELINE','STABLE_1X_POLICY','PIPELINE_UNRESOLVED'))
 def test_no_false_compat_claim():
  assert 'Still verify the installed CLI, agent skills and project extensions.' in s
+
+
+def test_exact_pipeline_entry_is_used():
+ assert 'FindMatchingObject' in s
+
+def test_string_scanner_handles_escaped_quotes():
+ assert 'SkipString' in s
