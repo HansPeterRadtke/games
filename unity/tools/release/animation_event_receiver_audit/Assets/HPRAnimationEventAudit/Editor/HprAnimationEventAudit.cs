@@ -154,10 +154,6 @@ namespace HPR.AnimationEventAudit
                                     Add(report, "REVIEW", "ANIMATOR_DISABLED_SAVED", path, hierarchyState,
                                         clipAssetPath, clip.name, "", -1, -1,
                                         "Animator component is disabled in this saved prefab. Runtime code may enable it later; receiver findings remain latent configuration checks.");
-                                if (!animator.fireEvents)
-                                    Add(report, "REVIEW", "ANIMATION_EVENTS_DISABLED", path, hierarchyState,
-                                        clipAssetPath, clip.name, "", -1, -1,
-                                        "Animator.fireEvents is disabled in this saved prefab. Unity will not send AnimationEvent callbacks from this Animator until fireEvents is enabled.");
                                 bool inactive = false;
                                 for (var t = animator.transform; t != null; t = t.parent)
                                 {

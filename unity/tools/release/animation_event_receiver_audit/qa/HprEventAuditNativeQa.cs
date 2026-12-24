@@ -34,7 +34,7 @@ public static class HprEventAuditNativeQa
     }
 
     private static void Make(string label, string function, string secondFunction = null,
-        bool requireReceiver = true, bool fireEvents = true)
+        bool requireReceiver = true)
     {
         var clip = new AnimationClip { name = label, frameRate = 60f };
         clip.SetCurve("", typeof(Transform), "m_LocalPosition.x",
@@ -57,7 +57,6 @@ public static class HprEventAuditNativeQa
         {
             var animator = go.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
-            animator.fireEvents = fireEvents;
             go.AddComponent<HprEventAuditFixtureReceiver>();
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, Root + "/" + label + ".prefab");
             Require(prefab != null, "Actual prefab save failed");
@@ -105,7 +104,6 @@ public static class HprEventAuditNativeQa
         // A named function exists, but its two-argument method cannot receive
         // native Animation Events. DontRequireReceiver still suppresses errors.
         Make("OptionalBadSignature", "TwoArguments", requireReceiver: false);
-        Make("FireEventsDisabled", "OnStep", fireEvents: false);
         AssetDatabase.SaveAssets();
         // Verify Unity saved the send-message option in real clip assets,
         // instead of proving only that the C# initializer accepted it.
@@ -126,15 +124,15 @@ public static class HprEventAuditNativeQa
         string[] protectedPaths = Directory.GetFiles(Root, "*", SearchOption.TopDirectoryOnly)
             .Where(p => p.EndsWith(".anim") || p.EndsWith(".prefab") ||
                 p.EndsWith(".controller")).OrderBy(p => p).ToArray();
-        Require(protectedPaths.Length == 27, "Expected nine real prefabs, clips and controllers");
+        Require(protectedPaths.Length == 24, "Expected eight real prefabs, clips and controllers");
         string[] before = protectedPaths.Select(Hash).ToArray();
         string manifestBefore = Hash("Packages/manifest.json");
         var report = HprEventReceiverScanner.Scan();
-        Require(report.status == "FAIL" && report.prefabsInspected == 9 &&
-            report.animatorsWithControllers == 9 && report.animationEventsInspected == 11,
+        Require(report.status == "FAIL" && report.prefabsInspected == 8 &&
+            report.animatorsWithControllers == 8 && report.animationEventsInspected == 10,
             "Actual native scan failed to cover eight saved prefab/controller/event fixtures");
         var folderReport = HprEventReceiverScanner.Scan(Root);
-        Require(folderReport.status == report.status && folderReport.prefabsInspected == 9 &&
+        Require(folderReport.status == report.status && folderReport.prefabsInspected == 8 &&
             folderReport.findings.Count == report.findings.Count &&
             folderReport.scope.Contains(Root),
             "Folder-scoped native scan failed to match project-wide real prefab results");
@@ -161,11 +159,8 @@ public static class HprEventAuditNativeQa
                  x.prefabPath.EndsWith("/OptionalEmpty.prefab") ||
                  x.prefabPath.EndsWith("/OptionalBadSignature.prefab"))),
             "Unity DontRequireReceiver optional events falsely classified as definite failures");
-        Require(report.findings.Count == 9 && report.failures == 3 && report.reviews == 6,
+        Require(report.findings.Count == 8 && report.failures == 3 && report.reviews == 5,
             "Actual real prefab finding classification/count incorrect");
-        Require(report.findings.Count(x => x.code == "ANIMATION_EVENTS_DISABLED") == 1 &&
-            report.findings.Single(x => x.code == "ANIMATION_EVENTS_DISABLED").prefabPath.EndsWith("/FireEventsDisabled.prefab"),
-            "Saved Animator.fireEvents=false was not surfaced");
         var reportPath = Path.ChangeExtension(ExpectedReceipt, ".json");
         HprEventReceiverScanner.ExportNewJson(reportPath, report);
         string reportText = File.ReadAllText(reportPath);
