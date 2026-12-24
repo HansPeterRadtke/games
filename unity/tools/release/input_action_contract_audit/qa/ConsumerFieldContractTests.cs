@@ -75,6 +75,14 @@ public static class ConsumerFieldContractTests
         return prefab;
     }
     static InputActionAsset OutsideAsset()=>(InputActionAsset)AssetDatabase.Assets["Assets/Outside/Actions.inputactions"][0];
+    static UnityEngine.InputSystem.PlayerInput PlayerInputFor(UnityEngine.InputSystem.InputActionAsset asset)
+    {
+        var p=new UnityEngine.InputSystem.PlayerInput();
+        p.Fields["m_Actions"]=new SerializedProperty{propertyType=SerializedPropertyType.ObjectReference,objectReferenceValue=asset};
+        p.Fields["m_DefaultActionMap"]=new SerializedProperty{propertyType=SerializedPropertyType.String,stringValue="Gameplay"};
+        p.Fields["m_DefaultControlScheme"]=new SerializedProperty{propertyType=SerializedPropertyType.String,stringValue="Keyboard"};
+        return p;
+    }
     static void Main()
     {
         var c=new Consumer();
@@ -112,6 +120,20 @@ public static class ConsumerFieldContractTests
         c.Fields["privateField"]=Field(Ref(OutsideAsset(),Valid.ToString()));
         r=Scan(true);
         Check(r.status=="CLEAR_WITH_LIMITS"&&r.findings.Count==0&&Count(r,"consumerFieldsInspected")==3,"all direct saved fields valid without indexed standalone assets");
+        var playerAsset=new InputActionAsset{name="PlayerActions",guid="33333333333333333333333333333333",localId=30};
+        playerAsset.Items.Add(new InputAction{id=Valid,name="Move"});
+        var player=PlayerInputFor(playerAsset);
+        c.Fields["direct"]=Field(Ref(OutsideAsset(),Valid.ToString()));
+        c.Fields["privateField"]=Field(Ref(OutsideAsset(),Valid.ToString()));
+        var withPlayer=Setup(c);
+        withPlayer.Components=new Component[]{player,c};
+        r=Scan(true);
+        Check(r.findings.Count(f=>f.code=="CONSUMER_REFERENCE_ASSET_MISMATCH")==3,"direct references from a different action asset are explicitly reviewed");
+        c.Fields["direct"]=Field(Ref(playerAsset,Valid.ToString()));
+        c.Fields["privateField"]=Field(Ref(playerAsset,Valid.ToString()));
+        c.Fields["inherited"]=Field(Ref(playerAsset,Valid.ToString()));
+        r=Scan(true);
+        Check(!r.findings.Any(f=>f.code=="CONSUMER_REFERENCE_ASSET_MISMATCH"),"matching PlayerInput action asset does not produce false mismatch");
         c.Fields.Remove("privateField");
         r=Scan(true);
         Check(r.status=="INCOMPLETE"&&r.unverified==1,"declared field absent from saved API fails closed");

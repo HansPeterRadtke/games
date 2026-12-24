@@ -300,10 +300,22 @@ namespace HPR.InputActionContracts
             }
             catch(Exception){return null;}
         }
+        static Object ReferenceAsset(Api api,Object reference)
+        {
+            if(reference==null||!api.reference.IsInstanceOfType(reference))return null;
+            using(var s=new SerializedObject(reference))return ObjectField(s,"m_Asset");
+        }
+        static Object PlayerInputAsset(Api api,Component player)
+        {
+            if(player==null||!api.player.IsInstanceOfType(player))return null;
+            using(var s=new SerializedObject(player))return ObjectField(s,"m_Actions");
+        }
         static void ConsumerFields(Report r,Api api,GameObject prefab,string path,Action checkCancel)
         {
             var components=prefab.GetComponentsInChildren(typeof(MonoBehaviour),true);
             if(components==null)throw new InvalidOperationException("Saved prefab component enumeration unavailable.");
+            var playerAssets=components.Where(c=>c!=null&&api.player.IsInstanceOfType(c))
+                .Select(c=>PlayerInputAsset(api,c)).Where(a=>a!=null).Distinct().ToArray();
             int index=0;
             foreach(var c in components)
             {
@@ -358,6 +370,11 @@ namespace HPR.InputActionContracts
                         }
                         if(!api.reference.IsInstanceOfType(target))
                             throw new InvalidOperationException("Unexpected direct input field object type: "+path+" / "+fieldLoc);
+                        var referenceAsset=ReferenceAsset(api,target);
+                        if(playerAssets.Length>0 && referenceAsset!=null && !playerAssets.Contains(referenceAsset))
+                            Add(r,"REVIEW","CONSUMER_REFERENCE_ASSET_MISMATCH",path,fieldLoc,
+                                "This direct InputActionReference resolves from a different InputActionAsset than every saved PlayerInput on this prefab. Review the intended asset relationship; PlayerInput may use its own asset instance at runtime.",
+                                prefab,"prefab");
                         ReferenceContract(r,api,target,path,fieldLoc,prefab,"prefab","CONSUMER_");
                     }
                 }
