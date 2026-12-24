@@ -69,10 +69,11 @@ public static class HprDispatchProbe
  public static void Corrected()
  {
   var r=Scan();
-  Check(r.failures==2&&r.reviews==3,"corrected scoped counts: "+r.failures+" "+r.reviews);
+  Check(r.failures==2&&r.reviews==4,"corrected scoped counts: "+r.failures+" "+r.reviews);
   Check(r.findings.Count(x=>x.code=="ANIMATOR_DISABLED_SAVED")==2&&r.findings.Count(x=>x.code=="ANIMATOR_INACTIVE_SAVED")==1,"once per Animator across two clips");
+  Check(r.findings.Count(x=>x.code=="ANIMATION_EVENTS_DISABLED")==1&&r.findings.Single(x=>x.code=="ANIMATION_EVENTS_DISABLED").prefabPath.EndsWith("/FireEventsProbe.prefab"),"saved fireEvents=false is surfaced once");
   Check(r.findings.Single(x=>x.code=="ANIMATOR_INACTIVE_SAVED").animatorPath=="Inactive container/Animated child","nested saved ancestor");
-  Check(!r.findings.Any(x=>x.prefabPath.EndsWith("/NoEvents.prefab")||x.prefabPath.EndsWith("/Active.prefab")||x.prefabPath.EndsWith("/FireEventsProbe.prefab")),"negative and runtime-only controls");
+  Check(!r.findings.Any(x=>x.prefabPath.EndsWith("/NoEvents.prefab")||x.prefabPath.EndsWith("/Active.prefab")),"negative and runtime-only controls");
   Check(r.findings.Count(x=>x.prefabPath.EndsWith("/DisabledMissing.prefab")&&x.code=="NO_RECEIVER_METHOD")==2,"latent receiver checks not suppressed");
   var prior=HprEventReceiverScanner.Scan("Assets/HPRPrivateEventAuditQA");Check(prior.failures==3&&prior.reviews==5&&prior.animationEventsInspected==10,"eight original native regressions preserved");
   Record("new-dispatch.json",JsonUtility.ToJson(r,true));Record("new-dispatch.txt","HPR_EVENT_DISPATCH_SAVED_STATE_PASS");

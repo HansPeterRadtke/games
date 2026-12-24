@@ -25,7 +25,7 @@ claim or final platform certification follows.
 The December 4 revision adds separate review observations for saved disabled
 Animator components and inactive GameObjects or ancestors, once per Animator
 with events. Receiver defects are still reported because runtime activation
-can change dispatch. It does not certify runtime Animator.fireEvents,
+can change dispatch. It now reports a saved Animator.fireEvents == false setting as a review finding when that Animator has events, but this still does not certify runtime delivery.
 selected payload compatibility or actual event delivery. Existing asset
 GUIDs are unchanged. The earlier native and fast Play Mode receipts above
 belong to the previously tested package, not this source revision.
