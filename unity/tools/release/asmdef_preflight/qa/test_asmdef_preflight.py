@@ -42,13 +42,13 @@ class AssemblyPreflightTest(unittest.TestCase):
         self.asset("Consumer.asmdef", {"name": "HPR.Consumer", "references": ["HPR.Core", "GUID:" + "a" * 32]}, "b" * 32)
         self.asset("Bridge.asmref", {"reference": "GUID:" + "a" * 32}, "c" * 32)
 
-    def test_real_local_reference_graph_is_clean_with_limits(self):
+    def test_real_local_reference_graph_reports_mixed_name_and_guid_reference(self):
         self.basics()
         d = mod.inspect(self.project)
-        self.assertEqual(d["status"], "CLEAR_WITH_LIMITS")
-        self.assertEqual(d["asmdef_count"], 2)
-        self.assertEqual(d["asmref_count"], 1)
-        self.assertEqual(d["findings"], [])
+        self.assertEqual(d["status"], "REVIEW")
+        finding = next(x for x in d["findings"] if x["code"] == "MIXED_NAME_AND_GUID_REFERENCE")
+        self.assertEqual(finding["path"], "Assets/Components/Consumer.asmdef")
+        self.assertIn("HPR.Core", finding["explanation"])
 
     def test_duplicate_name_is_definite_local_failure(self):
         self.asset("A.asmdef", {"name": "HPR.Shared"}, "a" * 32)
@@ -206,8 +206,8 @@ class AssemblyPreflightTest(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             status = mod.main([str(self.project)])
-        self.assertEqual(status, 0)
-        self.assertEqual(json.loads(out.getvalue())["status"], "CLEAR_WITH_LIMITS")
+        self.assertEqual(status, 1)
+        self.assertEqual(json.loads(out.getvalue())["status"], "REVIEW")
         self.asset("Again.asmdef", {"name": "HPR.Core"}, "d" * 32)
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             status = mod.main([str(self.project)])

@@ -215,6 +215,25 @@ def inspect(project_path: Path) -> dict:
             for path in paths:
                 add("FAIL", "DUPLICATE_ASSEMBLY_NAME", path,
                     "Assembly '" + name + "' occurs in multiple local saved definitions: " + ", ".join(paths))
+
+    # A local assembly may be referenced by either its name or its GUID.
+    # Persisting both spellings for the same target is a concrete review case:
+    # current Unity user reports show corrupted/generated asmdefs containing
+    # both forms alongside duplicate-reference errors. Keep this conservative
+    # and emit REVIEW rather than FAIL because migration tooling may temporarily
+    # retain both spellings intentionally.
+    local_guid_by_name = {row["name"]: row["guid"] for row in assemblies if row["guid"]}
+    for row in assemblies:
+        seen_names = set(row["references"])
+        seen_guids = {ref[5:].lower() for ref in row["references"]
+                      if GUID_REF.fullmatch(ref)}
+        mixed = sorted(name for name, guid in local_guid_by_name.items()
+                       if name in seen_names and guid in seen_guids)
+        if mixed:
+            add("REVIEW", "MIXED_NAME_AND_GUID_REFERENCE", row["path"],
+                "Assembly reference includes both a local assembly name and its GUID: " +
+                ", ".join(mixed) + ". Keep one logical reference unless the duplicate spelling is intentional.")
+
     for guid, paths in sorted(guids.items()):
         if len(paths) > 1:
             for path in paths:
