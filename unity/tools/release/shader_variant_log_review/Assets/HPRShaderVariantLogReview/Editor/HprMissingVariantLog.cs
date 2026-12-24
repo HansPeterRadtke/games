@@ -74,6 +74,10 @@ namespace HPR.ShaderVariantLogReview
 
         private static MissingVariant Parse(string line)
         {
+            // The documented terminal full stop follows "not found"; it is
+            // not a shader keyword character. Do not normalize punctuation
+            // inside the keyword list.
+            if (line.EndsWith("not found.", StringComparison.Ordinal)) line = line.Substring(0, line.Length - 1);
             var match = Pattern.Match(line);
             if (!match.Success) return null;
             int sub, pass;

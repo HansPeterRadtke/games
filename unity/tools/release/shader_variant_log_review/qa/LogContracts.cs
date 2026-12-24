@@ -34,6 +34,8 @@ public static class LogContracts
         Check(scan("Shader Foo, subshader 99999999999, pass 1, stage vertex: variant A not found").incomplete,"overflow refused");
         Check(scan("[timestamp] Shader Foo, subshader 0, pass 1, stage vertex: variant A not found").unclassifiedCandidates==1,"unsupported prefix visible");
         Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant A-B not found").incomplete,"unsupported keyword");
+        Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant A not found.").status=="MISSING_VARIANTS_OBSERVED","terminal punctuation is accepted");
+        Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant A. not found").incomplete,"keyword punctuation remains unsupported");
         Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant <no keywords> not found\nShader Foo, subshader 0, pass 2, stage vertex: variant <no keywords> not found").distinctSignatures==2,"pass index preserved");
         Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant A not found\nShader foo, subshader 0, pass 1, stage vertex: variant A not found").distinctSignatures==2,"shader name case preserved");
         Check(scan("Shader Foo, subshader 0, pass 1, stage vertex: variant A not found\nShader Foo, subshader 0, pass 1, stage vertex: variant a not found").distinctSignatures==2,"keyword case preserved");
