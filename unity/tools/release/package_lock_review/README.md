@@ -117,3 +117,6 @@ All checked buyer files were unchanged. In four post-capture screenshots
 per version, the path field interior matched its empty reference exactly.
 This verifies the typed alternative, not the native folder picker.
 The private illustrated guide uses path-free Unity 2022 screenshots.
+
+## 0.1.4 dependency-cycle review
+The saved lock inspection now also surfaces `DEPENDENCY_CYCLE_REVIEW` when recorded dependency edges form a cycle. This is review-only evidence about the saved lock graph; it does not claim that Unity Package Manager itself is broken and it does not attempt repair.
