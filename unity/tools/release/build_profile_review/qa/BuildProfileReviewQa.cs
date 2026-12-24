@@ -51,7 +51,9 @@ public static class BuildProfileReviewQa
     static string Active()=>BuildProfile.GetActiveBuildProfile()==null?"none":AssetDatabase.GetAssetPath(BuildProfile.GetActiveBuildProfile());
     static void Result(ProfileReview.Result r)
     {
-        Check(r.Reference.Scenes.Source=="Inherits global scenes"&&r.Compared.Scenes.Source=="Overrides global scenes","correct inherited and override");
+        Check(r.Reference.Scenes.Source.StartsWith("Inherits global scenes",StringComparison.Ordinal)&&
+            r.Reference.Scenes.Source.Contains("saved profile scene list ignored"),"ignored saved profile scenes surfaced");
+        Check(r.Compared.Scenes.Source=="Overrides global scenes","correct inherited and override");
         Check(r.Reference.Scenes.EnabledCount==2&&r.Compared.Scenes.EnabledCount==2,"two enabled scenes each");
         Check(r.Reference.Scenes.First==Fixture+"/Boot.unity"&&r.Compared.Scenes.First==Fixture+"/Level.unity","correct first scenes");
         Check(r.SceneChanges==2&&r.SceneWarnings==0&&r.Declared.Positions.Count==2,"both changed enabled indices and declared positions");

@@ -111,3 +111,5 @@ The two native archives and illustrated guide are also available as
 one private evaluation ZIP, preserving exact member bytes. No new SKU
 or commercial authorization. Previous full regression admission refusal
 remains outstanding; no full-suite pass claimed or request replayed.
+
+When a saved Build Profile contains its own scene list but `overrideGlobalScenes` is false, the review now calls out that the saved profile list is ignored and the effective global scene list is used.

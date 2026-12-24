@@ -63,8 +63,10 @@ namespace HPR.BuildProfileReview
                 guid!="00000000000000000000000000000000" &&
                 AssetDatabase.GUIDToAssetPath(guid)==path && AssetDatabase.LoadAssetAtPath<BuildProfile>(path)==asset,
                 "The selected profile must be an ordinary persistent project asset.");
-            var s=new HprSceneProfile{Id=guid,AssetPath=path,Title=asset.name,Active=BuildProfile.GetActiveBuildProfile()==asset,
-                Source=asset.overrideGlobalScenes?"Overrides global scenes":"Inherits global scenes"};
+            string source=asset.overrideGlobalScenes?"Overrides global scenes":"Inherits global scenes";
+            if(!asset.overrideGlobalScenes&&asset.scenes!=null&&asset.scenes.Length>0)
+                source += " — saved profile scene list ignored ("+asset.scenes.Length.ToString(CultureInfo.InvariantCulture)+" entries)";
+            var s=new HprSceneProfile{Id=guid,AssetPath=path,Title=asset.name,Active=BuildProfile.GetActiveBuildProfile()==asset,Source=source};
             var d=new DefineProfile{Id=guid,Path=path,Name=asset.name,IsActive=s.Active};
             var scenes=asset.GetScenesForBuild();
             Require(scenes!=null && scenes.Length<=MaxScenes,"Scene list unavailable or exceeds the supported bound.");
