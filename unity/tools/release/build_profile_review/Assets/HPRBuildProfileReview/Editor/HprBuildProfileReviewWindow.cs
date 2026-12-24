@@ -38,6 +38,7 @@ namespace HPR.BuildProfileReview
             public int SceneChanges => SceneRows.Count(r => r.Different);
             public int SceneWarnings => SceneRows.Count(r => r.Warning);
             public int SymbolChanges => DefineRows.Count(r => r.Left != r.Right);
+            public bool ActiveMismatch => Reference.Scenes.Active != Compared.Scenes.Active;
         }
         static void Require(bool okay, string message)
         { if (!okay) throw new InvalidOperationException(message); }
@@ -94,6 +95,8 @@ namespace HPR.BuildProfileReview
             void Line(string x)=>b.AppendLine(x);
             Line("Reference: "+r.Reference.Scenes.Title+" | "+r.Reference.Scenes.AssetPath);
             Line("Compared: "+r.Compared.Scenes.Title+" | "+r.Compared.Scenes.AssetPath);
+            if(r.Reference.Scenes.Active!=r.Compared.Scenes.Active)
+                Line("ACTIVE PROFILE REVIEW | Reference active="+r.Reference.Scenes.Active.ToString()+" / Compared active="+r.Compared.Scenes.Active.ToString()+" | Comparing profiles does not activate either profile.");
             Line("Scene sources: "+r.Reference.Scenes.Source+" / "+r.Compared.Scenes.Source);
             Line("Enabled scenes: "+r.Reference.Scenes.EnabledCount+" / "+r.Compared.Scenes.EnabledCount);
             Line("First enabled: "+r.Reference.Scenes.First+" / "+r.Compared.Scenes.First);
