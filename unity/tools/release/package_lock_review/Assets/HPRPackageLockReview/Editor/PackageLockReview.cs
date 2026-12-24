@@ -171,6 +171,24 @@ namespace HPR.PackageLockReview
                 foreach(var n in Sorted(l.Dependencies.Keys))
                     if(!p.Locked.ContainsKey(n))add(k,"EDGE_NOT_IN_LOCK","Referenced dependency absent from saved lock: "+n);
             }
+            // The lock file is a resolved dependency graph. A cycle cannot be
+            // established merely by package ordering, so surface a typed review
+            // when the recorded dependency edges form one. Keep this review-only:
+            // malformed/stale lock snapshots may be the cause and the tool does
+            // not claim to resolve Package Manager behavior.
+            var visiting=new HashSet<string>(StringComparer.Ordinal);
+            var visited=new HashSet<string>(StringComparer.Ordinal);
+            Action<string,string> visit=null;
+            visit=(node,origin)=>
+            {
+                if(visiting.Contains(node)){add(node,"DEPENDENCY_CYCLE_REVIEW","Saved lock dependency graph contains a cycle involving "+origin+".");return;}
+                if(visited.Contains(node)||!p.Locked.TryGetValue(node,out var locked))return;
+                visiting.Add(node);
+                foreach(var dep in Sorted(locked.Dependencies.Keys))visit(dep,node);
+                visiting.Remove(node); visited.Add(node);
+            };
+            foreach(var node in Sorted(p.Locked.Keys))visit(node,node);
+
             if(p.Embedded!=null)
             {
                 if(!p.Embedded.Complete)

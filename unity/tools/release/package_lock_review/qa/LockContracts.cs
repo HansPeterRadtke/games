@@ -35,6 +35,9 @@ static class LockContracts
         var p0=Parse(Req(A,"1.0.0"),Entry(A,"1.0.0","registry",0,Req(B,"1.0.0"))+","+Entry(B,"1.2.0","registry",1));
         Check(p0.DirectCount==1&&p0.LockCount==2,"valid graph");
         Check(LockReview.Inspect(p0).Count==0,"transitive upgrade is valid observation");
+        var cyc=Parse(Req(A,"1.0.0")+","+Req(B,"1.0.0"),Entry(A,"1.0.0","registry",0,Req(B,"1.0.0"))+","+Entry(B,"1.0.0","registry",1,Req(A,"1.0.0")));
+        var cycFindings=LockReview.Inspect(cyc);
+        Check(Has(cycFindings,A,"DEPENDENCY_CYCLE_REVIEW")||Has(cycFindings,B,"DEPENDENCY_CYCLE_REVIEW"),"dependency cycle is surfaced as review");
         var p1=Parse(Req(A,"1.0.0")+","+Req(C,"1.0.0"),Entry(A,"1.1.0","registry",0,Req(B,"1.0.0")));
         var f=LockReview.Inspect(p1);
         Check(Has(f,A,"REQUEST_DIFFERS")&&Has(f,C,"DIRECT_NOT_IN_LOCK")&&Has(f,A,"EDGE_NOT_IN_LOCK"),"exact three separate observations");
