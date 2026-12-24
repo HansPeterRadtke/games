@@ -96,6 +96,18 @@ class AssemblyPreflightTest(unittest.TestCase):
         self.assertEqual(d['asmdef_count'], 1)
         self.assertEqual(d['embedded_csharp_scripts_checked'], 1)
 
+    def test_embedded_upm_linked_runtime_subtree_cannot_be_falsely_clean(self):
+        embedded = self.project / "Packages" / "com.hpr.linked-runtime"
+        embedded.mkdir(parents=True)
+        (embedded / "package.json").write_text('{"name":"com.hpr.linked-runtime"}')
+        outside = self.project / "hidden-source"
+        outside.mkdir()
+        (outside / "Unbound.cs").write_text("public class Unbound {}")
+        (embedded / "Runtime").symlink_to(outside, target_is_directory=True)
+        self.asset("Core.asmdef", {"name":"HPR.Core"}, "a" * 32)
+        with self.assertRaisesRegex(mod.Incomplete, "Linked directory under source root"):
+            mod.inspect(self.project)
+
     def test_embedded_upm_runtime_script_with_ancestor_asmdef_is_not_flagged(self):
         embedded = self.project / "Packages" / "com.hpr.runtime-test"
         (embedded / "Runtime/Sub").mkdir(parents=True)
