@@ -124,3 +124,5 @@ For the active profile only, the review also compares saved profile `scriptingDe
 The review now also compares each saved Build Profile target platform. A different target is surfaced as BUILD TARGET DRIFT; the tool does not switch the active target or claim that a Player build was tested.
 
 The fresh native buyer QA correctly expects both saved profiles to be inactive. Active-profile mismatch is only reported when exactly one observed profile is active; a fresh buyer does not activate either profile.
+
+The review also observes Unity's current active Editor build target. A saved profile whose target differs from the active target is reported as ACTIVE BUILD TARGET DRIFT; the review never switches the active target.

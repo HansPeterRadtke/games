@@ -58,7 +58,9 @@ public static class BuildProfileReviewQa
         Check(r.Reference.Scenes.First==Fixture+"/Boot.unity"&&r.Compared.Scenes.First==Fixture+"/Level.unity","correct first scenes");
         Check(!r.ActiveMismatch&&!r.Reference.Scenes.Active&&!r.Compared.Scenes.Active,"fresh buyer has two inactive saved profiles");
         Check(r.Reference.Target==BuildTarget.StandaloneLinux64&&r.Compared.Target==BuildTarget.StandaloneLinux64,"native target identity is read");
-        Check(!r.Report.Contains("BUILD TARGET DRIFT"),"same-target pair has no target drift");
+        Check(r.ActiveTarget!=BuildTarget.NoTarget&&r.Report.Contains("Active Editor build target:"),"active Editor target is observed");
+        Check(r.ReferenceActiveTargetMismatch==(r.Reference.Target!=r.ActiveTarget)&&r.ComparedActiveTargetMismatch==(r.Compared.Target!=r.ActiveTarget),"active target drift semantics are exact");
+        Check(!r.Report.Contains("BUILD TARGET DRIFT"),"same-target pair has no saved-profile target drift");
         Check(r.Compared.Defines.Warnings.Any(x=>x.Contains("Saved scripting defines are inactive")),"inactive profile scripting defines are explicitly reviewed");
         Check(r.Reference.Defines.Warnings.All(x=>!x.Contains("ACTIVE_PROFILE_DEFINE_DRIFT")||x.Contains("activeScriptCompilationDefines")),"active define drift warning remains scoped");
         Check(r.SceneChanges==2&&r.SceneWarnings==0&&r.Declared.Positions.Count==2,"both changed enabled indices and declared positions");
@@ -97,6 +99,7 @@ public static class BuildProfileReviewQa
         var targetDrift=ProfileReview.Compare(a,android);
         Check(targetDrift.Reference.Target!=targetDrift.Compared.Target&&targetDrift.Report.Contains("BUILD TARGET DRIFT")&&
             targetDrift.Report.Contains("Build target: StandaloneLinux64 / Android"),"different build target is explicitly surfaced");
+        Check(targetDrift.Report.Contains("ACTIVE BUILD TARGET DRIFT") == (targetDrift.ReferenceActiveTargetMismatch || targetDrift.ComparedActiveTargetMismatch),"active target drift report matches observed target relation");
         var moved=ProfileReview.Compare(a,c);
         Check(moved.SceneChanges==0&&moved.Declared.Positions.Count==2&&moved.SymbolChanges==0,"disabled-only positions not hidden");
         Refuse(()=>ProfileReview.Compare(a,a),"same profile rejected");

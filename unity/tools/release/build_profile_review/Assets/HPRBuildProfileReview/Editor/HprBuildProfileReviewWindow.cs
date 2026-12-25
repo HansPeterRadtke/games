@@ -36,10 +36,13 @@ namespace HPR.BuildProfileReview
             public HprDeclaredListDelta Declared;
             public List<DefineDifference> DefineRows;
             public string Report;
+            public BuildTarget ActiveTarget;
             public int SceneChanges => SceneRows.Count(r => r.Different);
             public int SceneWarnings => SceneRows.Count(r => r.Warning);
             public int SymbolChanges => DefineRows.Count(r => r.Left != r.Right);
             public bool ActiveMismatch => Reference.Scenes.Active != Compared.Scenes.Active;
+            public bool ReferenceActiveTargetMismatch => ActiveTarget != BuildTarget.NoTarget && Reference.Target != ActiveTarget;
+            public bool ComparedActiveTargetMismatch => ActiveTarget != BuildTarget.NoTarget && Compared.Target != ActiveTarget;
         }
         static void Require(bool okay, string message)
         { if (!okay) throw new InvalidOperationException(message); }
@@ -108,6 +111,9 @@ namespace HPR.BuildProfileReview
             if(r.Reference.Scenes.Active!=r.Compared.Scenes.Active)
                 Line("ACTIVE PROFILE REVIEW | Reference active="+r.Reference.Scenes.Active.ToString()+" / Compared active="+r.Compared.Scenes.Active.ToString()+" | Comparing profiles does not activate either profile.");
             Line("Build target: "+r.Reference.Target+" / "+r.Compared.Target);
+            Line("Active Editor build target: "+r.ActiveTarget);
+            if(r.ReferenceActiveTargetMismatch) Line("ACTIVE BUILD TARGET DRIFT | Reference="+r.Reference.Target+" / Active="+r.ActiveTarget+" | Current Editor target differs from the reference profile target.");
+            if(r.ComparedActiveTargetMismatch) Line("ACTIVE BUILD TARGET DRIFT | Compared="+r.Compared.Target+" / Active="+r.ActiveTarget+" | Current Editor target differs from the compared profile target.");
             if(r.Reference.Target!=r.Compared.Target)
                 Line("BUILD TARGET DRIFT | Reference="+r.Reference.Target+" / Compared="+r.Compared.Target+" | Profiles target different platforms.");
             Line("Scene sources: "+r.Reference.Scenes.Source+" / "+r.Compared.Scenes.Source);
@@ -134,7 +140,7 @@ namespace HPR.BuildProfileReview
             // Recheck both observations; never claim an atomic cross-file transaction.
             Require(Read(left).Identity==a.Identity&&Read(right).Identity==b.Identity,
                 "Observed profiles changed while comparing; rescan.");
-            var r=new Result{Reference=a,Compared=b,SceneRows=HprSceneMatrix.Compare(a.Scenes,b.Scenes),
+            var r=new Result{Reference=a,Compared=b,ActiveTarget=EditorUserBuildSettings.activeBuildTarget,SceneRows=HprSceneMatrix.Compare(a.Scenes,b.Scenes),
                 Declared=HprSceneMatrix.CompareDeclaredLists(a.Scenes,b.Scenes),DefineRows=HprDefineMatrix.Compare(a.Defines,b.Defines)};
             r.Report=Text(r);return r;
         }
