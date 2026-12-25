@@ -79,12 +79,15 @@ namespace HPR.InputActionContracts
             }
             return api;
         }
-        static bool InputSystemVersionIsAtLeast(Report r,int major,int minor)
+        // A missing/unparseable package version is unknown, not proof that
+        // the installed package contains a historical fix.
+        public static string InputSystemVersionRisk(string version)
         {
-            if(string.IsNullOrEmpty(r.inputSystemPackageVersion)) return true;
-            var parts=r.inputSystemPackageVersion.Split('.');
-            if(parts.Length<2||!int.TryParse(parts[0],out var a)||!int.TryParse(parts[1],out var b)) return true;
-            return a>major || (a==major && b>=minor);
+            if(string.IsNullOrEmpty(version)) return "UNKNOWN";
+            var parts=version.Split('.');
+            if(parts.Length<2||!int.TryParse(parts[0],out var major)||
+                !int.TryParse(parts[1],out var minor)||major<0||minor<0) return "UNKNOWN";
+            return major>1||(major==1&&minor>=18)?"CURRENT":"OLDER";
         }
         static void Add(Report r,string severity,string code,string path,string loc,string msg,
             Object source=null,string kind=null)
@@ -488,9 +491,16 @@ namespace HPR.InputActionContracts
                 // This is a package-level historical review, not a per-prefab
                 // defect. Emit it once only when a direct reference consumer
                 // field was actually observed in the requested scan scope.
-                if(inspectConsumerFields&&r.consumerFieldsInspected>0&&!InputSystemVersionIsAtLeast(r,1,18))
-                    Add(r,"REVIEW","INPUT_ACTION_REFERENCE_PACKAGE_RISK",folder,"InputActionReference consumer fields",
-                        "Installed Input System "+r.inputSystemPackageVersion+" predates Unity's 1.18.0 fix for saved InputActionReference assignments. Verify the inspected prefab fields after editing; this does not prove a lost assignment.");
+                if(inspectConsumerFields&&r.consumerFieldsInspected>0)
+                {
+                    var risk=InputSystemVersionRisk(r.inputSystemPackageVersion);
+                    if(risk=="OLDER")
+                        Add(r,"REVIEW","INPUT_ACTION_REFERENCE_PACKAGE_RISK",folder,"InputActionReference consumer fields",
+                            "Installed Input System "+r.inputSystemPackageVersion+" predates Unity's 1.18.0 fix for saved InputActionReference assignments. Verify the inspected prefab fields after editing; this does not prove a lost assignment.");
+                    else if(risk=="UNKNOWN")
+                        Add(r,"REVIEW","INPUT_SYSTEM_PACKAGE_VERSION_UNKNOWN",folder,"InputActionReference consumer fields",
+                            "Installed Input System package version could not be established; the historical 1.18.0 persistence-fix status is unverified.");
+                }
                 if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected+r.consumerFieldsInspected==0)
                     Add(r,"REVIEW","NO_INPUT_CONFIGURATION_IN_SCOPE",folder,"","No indexed saved action asset, reference or PlayerInput inspected. This does not establish project input health.");
                 r.status=r.errors>0?"ISSUES_FOUND":r.reviews>0?"REVIEW_REQUIRED":"CLEAR_WITH_LIMITS";
