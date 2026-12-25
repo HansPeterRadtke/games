@@ -38,6 +38,7 @@ static class LockContracts
         var cyc=Parse(Req(A,"1.0.0")+","+Req(B,"1.0.0"),Entry(A,"1.0.0","registry",0,Req(B,"1.0.0"))+","+Entry(B,"1.0.0","registry",1,Req(A,"1.0.0")));
         var cycFindings=LockReview.Inspect(cyc);
         Check(Has(cycFindings,A,"DEPENDENCY_CYCLE_REVIEW")||Has(cycFindings,B,"DEPENDENCY_CYCLE_REVIEW"),"dependency cycle is surfaced as review");
+        Check(cycFindings.Count(x=>x.Code=="DEPENDENCY_CYCLE_REVIEW")==1,"one cycle produces one bounded review finding");
         var p1=Parse(Req(A,"1.0.0")+","+Req(C,"1.0.0"),Entry(A,"1.1.0","registry",0,Req(B,"1.0.0")));
         var f=LockReview.Inspect(p1);
         Check(Has(f,A,"REQUEST_DIFFERS")&&Has(f,C,"DIRECT_NOT_IN_LOCK")&&Has(f,A,"EDGE_NOT_IN_LOCK"),"exact three separate observations");
