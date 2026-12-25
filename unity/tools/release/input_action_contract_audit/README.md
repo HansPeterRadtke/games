@@ -47,4 +47,4 @@ revision requires its own native acceptance and separate seller review.
 
 ## Current private source revision — package-version persistence risk
 
-The optional consumer-field scan now records the installed Input System package version and emits `INPUT_ACTION_REFERENCE_PACKAGE_RISK` as a REVIEW finding when the package is older than 1.18.0. Unity's 1.18 release explicitly lists the fix for `InputActionReference` not being set on Prefabs and ScriptableObjects. This does not claim that a particular project is affected; it asks the buyer to verify saved references after editing.
+The optional consumer-field scan now records the installed Input System package version and emits one scan-level `INPUT_ACTION_REFERENCE_PACKAGE_RISK` REVIEW finding only when at least one direct consumer field is observed and the package is older than 1.18.0. Unity's 1.18 release explicitly lists the fix for `InputActionReference` not being set on Prefabs and ScriptableObjects. This does not claim that a particular project is affected; it asks the buyer to verify saved references after editing.

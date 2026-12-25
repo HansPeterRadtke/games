@@ -322,9 +322,6 @@ namespace HPR.InputActionContracts
         {
             var components=prefab.GetComponentsInChildren(typeof(MonoBehaviour),true);
             if(components==null)throw new InvalidOperationException("Saved prefab component enumeration unavailable.");
-            if(!InputSystemVersionIsAtLeast(r,1,18))
-                Add(r,"REVIEW","INPUT_ACTION_REFERENCE_PACKAGE_RISK",path,"InputActionReference consumer fields",
-                    "This project uses Input System "+r.inputSystemPackageVersion+", older than 1.18.0, which predates Unity's published fix for InputActionReference assignments not persisting on Prefabs or ScriptableObjects. Verify saved references after editing before relying on them.");
             var playerAssets=components.Where(c=>c!=null&&api.player.IsInstanceOfType(c))
                 .Select(c=>PlayerInputAsset(api,c)).Where(a=>a!=null).Distinct().ToArray();
             int index=0;
@@ -488,6 +485,12 @@ namespace HPR.InputActionContracts
                     if(inspectConsumerFields)
                         ConsumerFields(r,api,prefab,path,()=>Tick(stop,done-1,total));
                 }
+                // This is a package-level historical review, not a per-prefab
+                // defect. Emit it once only when a direct reference consumer
+                // field was actually observed in the requested scan scope.
+                if(inspectConsumerFields&&r.consumerFieldsInspected>0&&!InputSystemVersionIsAtLeast(r,1,18))
+                    Add(r,"REVIEW","INPUT_ACTION_REFERENCE_PACKAGE_RISK",folder,"InputActionReference consumer fields",
+                        "Installed Input System "+r.inputSystemPackageVersion+" predates Unity's 1.18.0 fix for saved InputActionReference assignments. Verify the inspected prefab fields after editing; this does not prove a lost assignment.");
                 if(r.inputAssetsInspected+r.referencesInspected+r.playersInspected+r.consumerFieldsInspected==0)
                     Add(r,"REVIEW","NO_INPUT_CONFIGURATION_IN_SCOPE",folder,"","No indexed saved action asset, reference or PlayerInput inspected. This does not establish project input health.");
                 r.status=r.errors>0?"ISSUES_FOUND":r.reviews>0?"REVIEW_REQUIRED":"CLEAR_WITH_LIMITS";
