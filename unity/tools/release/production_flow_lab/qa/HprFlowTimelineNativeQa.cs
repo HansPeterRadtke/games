@@ -57,17 +57,26 @@ public static class HprFlowTimelineNativeQa
         Check(pair.scenario==FlowScenarioCodec.Encode(input,1,7,2,2)&&original==JsonUtility.ToJson(input,true),"Exact source scenario unchanged");
         var selected=new FlowIntervalSelection {
             scenario=pair.scenario,changedStationId=pair.changedStationId,stationId=pair.baseline.summary.stations[1].id,
-            intervalIndex=2,startTick=pair.baseline.intervals[2].startTick,endTick=pair.baseline.intervals[2].endTick,
+            requestedIntervals=pair.requestedIntervals,intervalIndex=2,startTick=pair.baseline.intervals[2].startTick,endTick=pair.baseline.intervals[2].endTick,
             baseline=pair.baseline.intervals[2],variant=pair.variant.intervals[2]
         };
         var selectedRound=JsonUtility.FromJson<FlowIntervalSelection>(JsonUtility.ToJson(selected,true));
         Check(selectedRound.schema=="hpr-production-flow-interval-v1"&&selectedRound.scenario==pair.scenario&&
               selectedRound.changedStationId==pair.changedStationId&&selectedRound.stationId=="Inspect"&&
-              selectedRound.intervalIndex==2&&selectedRound.startTick==pair.baseline.intervals[2].startTick&&
+              selectedRound.requestedIntervals==pair.requestedIntervals&&selectedRound.intervalIndex==2&&selectedRound.startTick==pair.baseline.intervals[2].startTick&&
               selectedRound.endTick==pair.baseline.intervals[2].endTick&&
               JsonUtility.ToJson(selectedRound.baseline)==JsonUtility.ToJson(pair.baseline.intervals[2])&&
               JsonUtility.ToJson(selectedRound.variant)==JsonUtility.ToJson(pair.variant.intervals[2]),
               "Selected interval export preserves exact scenario and paired interval data");
+        var selectedScenario=FlowScenarioCodec.Decode(selectedRound.scenario);
+        var reproduced=FlowSimulator.CompareTimeline(selectedScenario.line,selectedScenario.stationIndex,
+            selectedScenario.processingTicks,selectedScenario.machines,selectedScenario.waitingSlots,
+            selectedRound.requestedIntervals);
+        Check(JsonUtility.ToJson(reproduced.baseline.intervals[selectedRound.intervalIndex])==
+              JsonUtility.ToJson(selectedRound.baseline)&&
+              JsonUtility.ToJson(reproduced.variant.intervals[selectedRound.intervalIndex])==
+              JsonUtility.ToJson(selectedRound.variant),
+              "Selected interval is independently reproducible from exported scenario and partition count");
         var round=JsonUtility.FromJson<FlowTimelineComparison>(JsonUtility.ToJson(pair,true));
         Same(round,pair,"Native JSON exact roundtrip");
         var decoded=FlowScenarioCodec.Decode(round.scenario);

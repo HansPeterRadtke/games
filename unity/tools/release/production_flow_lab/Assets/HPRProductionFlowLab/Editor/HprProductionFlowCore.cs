@@ -98,7 +98,7 @@ namespace HPR.ProductionFlowLab
     {
         public string schema = "hpr-production-flow-interval-v1";
         public string scenario, changedStationId, stationId;
-        public int intervalIndex, startTick, endTick;
+        public int requestedIntervals, intervalIndex, startTick, endTick;
         public FlowInterval baseline, variant;
     }
 

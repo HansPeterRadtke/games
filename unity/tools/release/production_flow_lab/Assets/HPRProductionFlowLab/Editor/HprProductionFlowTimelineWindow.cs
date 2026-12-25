@@ -118,7 +118,7 @@ namespace HPR.ProductionFlowLab
                 var picked=b.intervals[selected];
                 var selection=new FlowIntervalSelection {
                     scenario=study.scenario, changedStationId=study.changedStationId,
-                    stationId=b.summary.stations[station].id, intervalIndex=selected,
+                    stationId=b.summary.stations[station].id, requestedIntervals=study.requestedIntervals, intervalIndex=selected,
                     startTick=picked.startTick, endTick=picked.endTick,
                     baseline=picked, variant=v.intervals[selected]
                 };

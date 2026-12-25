@@ -63,3 +63,5 @@ is the same product identity, not a second paid SKU or actual factory claim.
 ## Private v0.1.4 selected-interval export
 
 The timeline window now copies a bounded JSON record for the selected interval and station, including the exact scenario identity, changed station, interval bounds, and paired baseline/variant measurements. This is a reporting convenience only; it does not change simulation state or claim factory measurements.
+
+The selected-interval JSON includes requestedIntervals, which is required to reproduce the exact partition. The original scenario alone does not encode timeline binning.
