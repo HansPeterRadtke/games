@@ -25,6 +25,7 @@ namespace HPR.ImportPresetReview
         public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
         public List<PresetDifference> differences = new List<PresetDifference>();
         public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
+        public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
     }
 
     [Serializable] public sealed class PresetCopyReport
@@ -34,6 +35,7 @@ namespace HPR.ImportPresetReview
         public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
         public int totalDifferences, includedDifferences;
         public List<PresetDifference> differences = new List<PresetDifference>();
+        public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
     }
 
     // Inspect existing imported texture settings, never apply a preset.
@@ -190,13 +192,13 @@ namespace HPR.ImportPresetReview
                 activeTarget=fresh.activeTarget, filter=filter??"", inspectedTextures=fresh.inspectedTextures,
                 matchedTextures=fresh.matchedTextures, unmatchedTextures=fresh.unmatchedTextures,
                 comparedFields=fresh.comparedFields, unexaminedFields=fresh.unexaminedFields,
-                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows
+                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows, warnings=fresh.warnings
             };
             string text = JsonUtility.ToJson(payload, true);
             if (text.Length > MaxCopyCharacters)
             { reason = "Report exceeds the clipboard text limit; narrow the filter or folder. Nothing copied."; return false; }
             output = text;
-            reason = "Copied "+rows.Count+" of "+fresh.differences.Count+" differences as JSON.";
+            reason = "Copied "+rows.Count+" of "+fresh.differences.Count+" differences and "+fresh.warnings.Count+" review warnings as JSON.";
             return true;
         }
 

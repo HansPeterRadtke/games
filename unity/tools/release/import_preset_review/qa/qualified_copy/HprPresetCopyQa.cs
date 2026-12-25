@@ -49,6 +49,7 @@ public static class HprPresetCopyQa
   Check(full.schema=="hpr.import-preset-review.v1"&&full.folder==r.folder&&full.activeTarget==r.activeTarget&&full.unityVersion==r.unityVersion&&full.status==r.status,"native copy identity");
   Check(full.inspectedTextures==r.inspectedTextures&&full.matchedTextures==r.matchedTextures&&full.unmatchedTextures==r.unmatchedTextures&&full.comparedFields==r.comparedFields&&full.unexaminedFields==r.unexaminedFields,"whole-scan counts remain exact");
   Check(full.totalDifferences==3&&full.includedDifferences==3&&full.differences.Count==3,"all three rows included");
+  Check(full.warnings.Count==r.warnings.Count&&full.warnings.Count>0&&JsonUtility.ToJson(full.warnings[0])==JsonUtility.ToJson(r.warnings[0]),"review warnings preserved in copied JSON");
   Check(full.differences.Zip(r.differences,(a,b)=>JsonUtility.ToJson(a)==JsonUtility.ToJson(b)).All(v=>v),"every copied row exact");
   Check(HprPresetReview.TryBuildCopy(r,"M_FILTERMODE",out string filtered,out reason),"case insensitive property filter");
   var one=JsonUtility.FromJson<PresetCopyReport>(filtered);

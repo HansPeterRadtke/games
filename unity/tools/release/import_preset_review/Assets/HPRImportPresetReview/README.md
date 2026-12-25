@@ -76,3 +76,5 @@ submission is approved. No package content is automatically created.
 
 
 When multiple matching default presets assign different scalar values to the same property, the review now emits a visible warning showing the first assignment and the native winning assignment. It does not change Unity's precedence or apply any preset.
+
+Copied JSON reports now include the same review warnings shown in the Editor, so preset-conflict evidence is preserved when a report is exported for a teammate or release review.
