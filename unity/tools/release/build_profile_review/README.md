@@ -117,3 +117,6 @@ When a saved Build Profile contains its own scene list but `overrideGlobalScenes
 When the two compared profiles differ in which one is currently active, the report now emits `ACTIVE PROFILE REVIEW`. The comparison remains read-only and does not activate either profile; the finding makes the currently selected build configuration explicit before scene or scripting-define differences are interpreted.
 
 Inactive Build Profiles can contain saved scripting defines, but Unity only applies those profile-specific defines when that profile is active. The review now surfaces this as a warning when a non-active profile contains explicit symbols.
+
+
+For the active profile only, the review also compares saved profile `scriptingDefines` with Unity's current `EditorUserBuildSettings.activeScriptCompilationDefines`. Missing saved symbols are reported as `ACTIVE_PROFILE_DEFINE_DRIFT` review findings; this is a configuration-drift warning, not proof of a failed build or a replacement for a real build.

@@ -84,6 +84,13 @@ namespace HPR.BuildProfileReview
             }
             HprDefineMatrix.ParseDeclared(d,asset.scriptingDefines);
             if(!d.IsActive && d.Symbols.Count>0) d.Warnings.Add("Saved scripting defines are inactive because this Build Profile is not the active profile; they apply only when the profile is active.");
+            if(d.IsActive && d.Symbols.Count>0)
+            {
+                var activeDefines=new HashSet<string>(EditorUserBuildSettings.activeScriptCompilationDefines??Array.Empty<string>(),StringComparer.Ordinal);
+                foreach(var symbol in d.Symbols)
+                    if(!activeDefines.Contains(symbol))
+                        d.Warnings.Add("ACTIVE_PROFILE_DEFINE_DRIFT: saved profile define "+symbol+" is not present in the Editor's current activeScriptCompilationDefines; rescan after confirming the intended active build profile and target.");
+            }
             Require(Stable&&!EditorUtility.IsDirty(asset)&&AssetDatabase.GetAssetPath(asset)==path&&
                 AssetDatabase.AssetPathToGUID(path)==guid,"Profile changed during review.");
             var p=new Profile{Scenes=s,Defines=d};p.Identity=Stamp(p);

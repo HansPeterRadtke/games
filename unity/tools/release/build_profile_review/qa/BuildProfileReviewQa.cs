@@ -58,6 +58,7 @@ public static class BuildProfileReviewQa
         Check(r.Reference.Scenes.First==Fixture+"/Boot.unity"&&r.Compared.Scenes.First==Fixture+"/Level.unity","correct first scenes");
         Check(r.ActiveMismatch,"active profile mismatch is surfaced as review state");
         Check(r.Compared.Defines.Warnings.Any(x=>x.Contains("Saved scripting defines are inactive")),"inactive profile scripting defines are explicitly reviewed");
+        Check(r.Reference.Defines.Warnings.All(x=>!x.Contains("ACTIVE_PROFILE_DEFINE_DRIFT")||x.Contains("activeScriptCompilationDefines")),"active define drift warning remains scoped");
         Check(r.SceneChanges==2&&r.SceneWarnings==0&&r.Declared.Positions.Count==2,"both changed enabled indices and declared positions");
         Check(r.SymbolChanges==2&&r.DefineRows.Count==3&&r.DefineRows.Any(x=>x.Symbol=="RELEASE_BUILD"&&x.Left&&!x.Right)&&
             r.DefineRows.Any(x=>x.Symbol=="DEMO_BUILD"&&!x.Left&&x.Right),"exact two unique explicit symbols");
