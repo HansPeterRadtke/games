@@ -80,6 +80,7 @@ public static class HprImportPresetQa
   Write("report-"+phase+".json",JsonUtility.ToJson(report,true));
   Check(report.status=="DIFFERENCES"&&report.inspectedTextures==4&&report.matchedTextures==4&&report.unmatchedTextures==0,"native report "+report.status+" "+report.reason+" "+report.inspectedTextures+" "+report.matchedTextures);
   Check(report.comparedFields>0&&report.unexaminedFields>0,"compared and excluded scope visible");
+  Check(report.warnings.Count>=1&&report.warnings.Any(x=>x.property==paths[2]&&x.message.Contains("Multiple matching default presets")),"overlapping preset conflict is surfaced without changing native winner");
   foreach(string p in new[]{NormalOld,SpecialOld}){
    var rows=report.differences.Where(x=>x.asset==p).ToArray();
    Check(rows.Single(x=>x.property==paths[0]).actual=="0"&&rows.Single(x=>x.property==paths[0]).expected=="1"&&rows.Single(x=>x.property==paths[0]).preset==BasePath,"readable difference correct");

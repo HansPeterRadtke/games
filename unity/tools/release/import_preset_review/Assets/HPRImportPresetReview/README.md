@@ -73,3 +73,6 @@ Player, memory or complete importer compatibility guarantee.
 
 Private evaluation only. No commercial distribution or storefront
 submission is approved. No package content is automatically created.
+
+
+When multiple matching default presets assign different scalar values to the same property, the review now emits a visible warning showing the first assignment and the native winning assignment. It does not change Unity's precedence or apply any preset.

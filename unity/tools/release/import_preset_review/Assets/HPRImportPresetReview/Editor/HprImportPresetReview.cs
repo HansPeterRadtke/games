@@ -14,12 +14,17 @@ namespace HPR.ImportPresetReview
         public string asset, guid, property, label, actual, expected, preset;
         public int matchedPresets;
     }
+    [Serializable] public sealed class PresetReviewWarning
+    {
+        public string asset, property, firstPreset, firstValue, winningPreset, winningValue, message;
+    }
 
     [Serializable] public sealed class PresetReviewReport
     {
         public string status = "INCOMPLETE", reason, folder, unityVersion, activeTarget;
         public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
         public List<PresetDifference> differences = new List<PresetDifference>();
+        public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
     }
 
     [Serializable] public sealed class PresetCopyReport
@@ -102,6 +107,7 @@ namespace HPR.ImportPresetReview
             report.matchedTextures++;
             if (presets.Length > 256) throw new InvalidOperationException("Too many matching presets for one texture.");
             var expected = new Dictionary<string, Expected>(StringComparer.Ordinal);
+            var firstSeen = new Dictionary<string, Expected>(StringComparer.Ordinal);
             foreach (var preset in presets)
             {
                 if (preset == null || !preset.IsValid() || !preset.CanBeAppliedTo(importer))
@@ -118,6 +124,17 @@ namespace HPR.ImportPresetReview
                     if (mod == null || string.IsNullOrEmpty(mod.propertyPath) || !seen.Add(mod.propertyPath))
                         throw new InvalidOperationException("Ambiguous native preset property: " + source);
                     if (Excluded(mod.propertyPath, exclusions)) continue;
+                    if (firstSeen.TryGetValue(mod.propertyPath, out var first) &&
+                        first.modification.value != mod.value)
+                    {
+                        report.warnings.Add(new PresetReviewWarning {
+                            asset = path, property = mod.propertyPath, firstPreset = first.preset,
+                            firstValue = first.modification.value, winningPreset = source, winningValue = mod.value,
+                            message = "Multiple matching default presets assign different values. Unity's native matching order still determines the winning preset; review this overlap before assuming the final value is intentional."
+                        });
+                    }
+                    if (!firstSeen.ContainsKey(mod.propertyPath))
+                        firstSeen[mod.propertyPath] = new Expected { modification = mod, preset = source };
                     expected[mod.propertyPath] = new Expected { modification = mod, preset = source };
                 }
             }
@@ -318,8 +335,12 @@ namespace HPR.ImportPresetReview
             if (stale) EditorGUILayout.HelpBox("Historical or incomplete result. Run a fresh inspection.",MessageType.Warning);
             else EditorGUILayout.LabelField("Saved snapshot, not a live monitor. Both copy actions recheck the observed result.",EditorStyles.wordWrappedMiniLabel);
             EditorGUILayout.LabelField(report.status+" — "+report.inspectedTextures+" textures; "+report.matchedTextures+" matched defaults; "+report.unmatchedTextures+" no match",EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(report.comparedFields+" scalar fields compared; "+report.unexaminedFields+" fields outside comparison; "+report.differences.Count+" differences");
+            EditorGUILayout.LabelField(report.comparedFields+" scalar fields compared; "+report.unexaminedFields+" fields outside comparison; "+report.differences.Count+" differences; "+report.warnings.Count+" review warnings");
             EditorGUILayout.LabelField(report.reason,EditorStyles.wordWrappedLabel);
+            foreach(var warning in report.warnings.Take(50))
+                EditorGUILayout.HelpBox(warning.asset+" — "+warning.property+"
+"+warning.message+"
+First: "+warning.firstValue+" ("+warning.firstPreset+")  Winner: "+warning.winningValue+" ("+warning.winningPreset+")",MessageType.Warning);
             if (report.status=="INCOMPLETE") return;
             EditorGUI.BeginChangeCheck(); search=EditorGUILayout.TextField("Filter asset / property / preset",search);
             if (EditorGUI.EndChangeCheck()) { page=0; scroll=Vector2.zero; copyStatus=""; }
