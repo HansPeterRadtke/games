@@ -57,6 +57,8 @@ public static class BuildProfileReviewQa
         Check(r.Reference.Scenes.EnabledCount==2&&r.Compared.Scenes.EnabledCount==2,"two enabled scenes each");
         Check(r.Reference.Scenes.First==Fixture+"/Boot.unity"&&r.Compared.Scenes.First==Fixture+"/Level.unity","correct first scenes");
         Check(r.ActiveMismatch,"active profile mismatch is surfaced as review state");
+        Check(r.Reference.Target==BuildTarget.StandaloneLinux64&&r.Compared.Target==BuildTarget.StandaloneLinux64,"native target identity is read");
+        Check(!r.Report.Contains("BUILD TARGET DRIFT"),"same-target pair has no target drift");
         Check(r.Compared.Defines.Warnings.Any(x=>x.Contains("Saved scripting defines are inactive")),"inactive profile scripting defines are explicitly reviewed");
         Check(r.Reference.Defines.Warnings.All(x=>!x.Contains("ACTIVE_PROFILE_DEFINE_DRIFT")||x.Contains("activeScriptCompilationDefines")),"active define drift warning remains scoped");
         Check(r.SceneChanges==2&&r.SceneWarnings==0&&r.Declared.Positions.Count==2,"both changed enabled indices and declared positions");
@@ -75,17 +77,26 @@ public static class BuildProfileReviewQa
         Profile("Release",false,new[]{new EditorBuildSettingsScene(optional,true)},new[]{"FEATURE_SHARED","RELEASE_BUILD"});
         Profile("Demo",true,new[]{new EditorBuildSettingsScene(level,true),new EditorBuildSettingsScene(optional,false),new EditorBuildSettingsScene(boot,true)},new[]{"FEATURE_SHARED","DEMO_BUILD"});
         Profile("DisabledMoved",true,new[]{new EditorBuildSettingsScene(boot,true),new EditorBuildSettingsScene(level,true),new EditorBuildSettingsScene(optional,false)},new[]{"FEATURE_SHARED","RELEASE_BUILD"});
+        var factory=typeof(BuildProfile).GetMethod("CreateInstance",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic,null,new[]{typeof(BuildTarget),typeof(StandaloneBuildSubtarget)},null);
+        Check(factory!=null,"native alternate target profile factory");
+        var android=(BuildProfile)factory.Invoke(null,new object[]{BuildTarget.Android,StandaloneBuildSubtarget.Player});
+        Check(android!=null,"native Android profile fixture");
+        android.name="AndroidRelease";android.overrideGlobalScenes=true;android.scenes=new[]{new EditorBuildSettingsScene(level,true)};android.scriptingDefines=new[]{"FEATURE_SHARED","RELEASE_BUILD"};
+        AssetDatabase.CreateAsset(android,Fixture+"/AndroidRelease.asset");
         AssetDatabase.SaveAssets();AssetDatabase.Refresh();
         Write("prepare-result.txt","HPR_BUILD_REVIEW_FIXTURES_PASS");
     }
     public static void Verify()
     {
         Guard();Check(Application.isBatchMode,"native batch");
-        var a=Load("Release");var b=Load("Demo");var c=Load("DisabledMoved");
-        Check(a!=null&&b!=null&&c!=null,"persistent native profiles");
+        var a=Load("Release");var b=Load("Demo");var c=Load("DisabledMoved");var android=Load("AndroidRelease");
+        Check(a!=null&&b!=null&&c!=null&&android!=null,"persistent native profiles");
         var active=Active();var original=Hashes();
         var r=ProfileReview.Compare(a,b);Result(r);
         Check(ProfileReview.Same(r,ProfileReview.Compare(a,b)),"unchanged pair identity");
+        var targetDrift=ProfileReview.Compare(a,android);
+        Check(targetDrift.Reference.Target!=targetDrift.Compared.Target&&targetDrift.Report.Contains("BUILD TARGET DRIFT")&&
+            targetDrift.Report.Contains("Build target: StandaloneLinux64 / Android"),"different build target is explicitly surfaced");
         var moved=ProfileReview.Compare(a,c);
         Check(moved.SceneChanges==0&&moved.Declared.Positions.Count==2&&moved.SymbolChanges==0,"disabled-only positions not hidden");
         Refuse(()=>ProfileReview.Compare(a,a),"same profile rejected");

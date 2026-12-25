@@ -120,3 +120,5 @@ Inactive Build Profiles can contain saved scripting defines, but Unity only appl
 
 
 For the active profile only, the review also compares saved profile `scriptingDefines` with Unity's current `EditorUserBuildSettings.activeScriptCompilationDefines`. Missing saved symbols are reported as `ACTIVE_PROFILE_DEFINE_DRIFT` review findings; this is a configuration-drift warning, not proof of a failed build or a replacement for a real build.
+
+The review now also compares each saved Build Profile target platform. A different target is surfaced as BUILD TARGET DRIFT; the tool does not switch the active target or claim that a Player build was tested.

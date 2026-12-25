@@ -26,6 +26,7 @@ namespace HPR.BuildProfileReview
         {
             public HprSceneProfile Scenes;
             public DefineProfile Defines;
+            public BuildTarget Target;
             internal string Identity;
         }
         public sealed class Result
@@ -52,6 +53,7 @@ namespace HPR.BuildProfileReview
             foreach(var r in s.Rows){add(r.Guid);add(r.Path);add(r.Name);add(r.Enabled?"1":"0");add(r.Missing?"1":"0");add(r.BuildIndex.ToString(CultureInfo.InvariantCulture));}
             add(d.Symbols.Count.ToString(CultureInfo.InvariantCulture));foreach(var v in d.Symbols)add(v);
             add(d.Warnings.Count.ToString(CultureInfo.InvariantCulture));foreach(var v in d.Warnings)add(v);
+            add(p.Target.ToString());
             return b.ToString();
         }
         static Profile Read(BuildProfile asset)
@@ -93,7 +95,7 @@ namespace HPR.BuildProfileReview
             }
             Require(Stable&&!EditorUtility.IsDirty(asset)&&AssetDatabase.GetAssetPath(asset)==path&&
                 AssetDatabase.AssetPathToGUID(path)==guid,"Profile changed during review.");
-            var p=new Profile{Scenes=s,Defines=d};p.Identity=Stamp(p);
+            var p=new Profile{Scenes=s,Defines=d,Target=asset.buildTarget};p.Identity=Stamp(p);
             Require(p.Identity.Length<=MaxReportChars,"Observed profile exceeds the report bound.");
             return p;
         }
@@ -105,6 +107,9 @@ namespace HPR.BuildProfileReview
             Line("Compared: "+r.Compared.Scenes.Title+" | "+r.Compared.Scenes.AssetPath);
             if(r.Reference.Scenes.Active!=r.Compared.Scenes.Active)
                 Line("ACTIVE PROFILE REVIEW | Reference active="+r.Reference.Scenes.Active.ToString()+" / Compared active="+r.Compared.Scenes.Active.ToString()+" | Comparing profiles does not activate either profile.");
+            Line("Build target: "+r.Reference.Target+" / "+r.Compared.Target);
+            if(r.Reference.Target!=r.Compared.Target)
+                Line("BUILD TARGET DRIFT | Reference="+r.Reference.Target+" / Compared="+r.Compared.Target+" | Profiles target different platforms.");
             Line("Scene sources: "+r.Reference.Scenes.Source+" / "+r.Compared.Scenes.Source);
             Line("Enabled scenes: "+r.Reference.Scenes.EnabledCount+" / "+r.Compared.Scenes.EnabledCount);
             Line("First enabled: "+r.Reference.Scenes.First+" / "+r.Compared.Scenes.First);
