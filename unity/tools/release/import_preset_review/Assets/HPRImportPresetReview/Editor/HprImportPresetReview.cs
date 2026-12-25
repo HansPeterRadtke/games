@@ -25,7 +25,6 @@ namespace HPR.ImportPresetReview
         public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
         public List<PresetDifference> differences = new List<PresetDifference>();
         public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
-        public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
     }
 
     [Serializable] public sealed class PresetCopyReport
@@ -340,9 +339,7 @@ namespace HPR.ImportPresetReview
             EditorGUILayout.LabelField(report.comparedFields+" scalar fields compared; "+report.unexaminedFields+" fields outside comparison; "+report.differences.Count+" differences; "+report.warnings.Count+" review warnings");
             EditorGUILayout.LabelField(report.reason,EditorStyles.wordWrappedLabel);
             foreach(var warning in report.warnings.Take(50))
-                EditorGUILayout.HelpBox(warning.asset+" — "+warning.property+"
-"+warning.message+"
-First: "+warning.firstValue+" ("+warning.firstPreset+")  Winner: "+warning.winningValue+" ("+warning.winningPreset+")",MessageType.Warning);
+                EditorGUILayout.HelpBox(warning.asset+" — "+warning.property+"\n"+warning.message+"\nFirst: "+warning.firstValue+" ("+warning.firstPreset+")  Winner: "+warning.winningValue+" ("+warning.winningPreset+")",MessageType.Warning);
             if (report.status=="INCOMPLETE") return;
             EditorGUI.BeginChangeCheck(); search=EditorGUILayout.TextField("Filter asset / property / preset",search);
             if (EditorGUI.EndChangeCheck()) { page=0; scroll=Vector2.zero; copyStatus=""; }
