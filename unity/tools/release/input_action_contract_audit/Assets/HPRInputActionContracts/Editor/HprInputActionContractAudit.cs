@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEditor;
+using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.Events;
 using Object = UnityEngine.Object;
@@ -23,7 +24,7 @@ namespace HPR.InputActionContracts
     }
     [Serializable] public sealed class Report
     {
-        public string schema="hpr-input-action-contracts-v1", unityVersion, folder, status="INCOMPLETE";
+        public string schema="hpr-input-action-contracts-v1", unityVersion, inputSystemPackageVersion, folder, status="INCOMPLETE";
         public int inputAssetsInspected, referencesInspected, prefabsInspected, playersInspected;
         public int playersUsingUnityEvents, actionEventRoutesInspected, persistentListenerEntriesInspected;
         public int connectedCallbackEntriesInspected;
@@ -77,6 +78,13 @@ namespace HPR.InputActionContracts
                 api.eventName=api.actionEvent.GetProperty("actionName");
             }
             return api;
+        }
+        static bool InputSystemVersionIsAtLeast(Report r,int major,int minor)
+        {
+            if(string.IsNullOrEmpty(r.inputSystemPackageVersion)) return true;
+            var parts=r.inputSystemPackageVersion.Split('.');
+            if(parts.Length<2||!int.TryParse(parts[0],out var a)||!int.TryParse(parts[1],out var b)) return true;
+            return a>major || (a==major && b>=minor);
         }
         static void Add(Report r,string severity,string code,string path,string loc,string msg,
             Object source=null,string kind=null)
@@ -314,6 +322,9 @@ namespace HPR.InputActionContracts
         {
             var components=prefab.GetComponentsInChildren(typeof(MonoBehaviour),true);
             if(components==null)throw new InvalidOperationException("Saved prefab component enumeration unavailable.");
+            if(!InputSystemVersionIsAtLeast(r,1,18))
+                Add(r,"REVIEW","INPUT_ACTION_REFERENCE_PACKAGE_RISK",path,"InputActionReference consumer fields",
+                    "This project uses Input System "+r.inputSystemPackageVersion+", older than 1.18.0, which predates Unity's published fix for InputActionReference assignments not persisting on Prefabs or ScriptableObjects. Verify saved references after editing before relying on them.");
             var playerAssets=components.Where(c=>c!=null&&api.player.IsInstanceOfType(c))
                 .Select(c=>PlayerInputAsset(api,c)).Where(a=>a!=null).Distinct().ToArray();
             int index=0;
@@ -423,6 +434,13 @@ namespace HPR.InputActionContracts
         {
             var r=new Report{unityVersion=Application.unityVersion,folder=folder,
                 consumerFieldsRequested=inspectConsumerFields};
+            try
+            {
+                var asm=AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a=>a.GetName().Name==AssemblyName);
+                var pkg=asm!=null?PackageInfo.FindForAssembly(asm):null;
+                r.inputSystemPackageVersion=pkg!=null?pkg.version:"";
+            }
+            catch { r.inputSystemPackageVersion=""; }
             try
             {
                 if(EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode)
