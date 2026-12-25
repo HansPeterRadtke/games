@@ -11,7 +11,6 @@ public sealed class HprEventAuditFixtureReceiver : MonoBehaviour
 #endif
     public void TwoArguments(int value, int another) { }
     public int ReturnsAValue() { return 42; }
-}
-
     public void OverloadedProbe() { }
     public void OverloadedProbe(float value) { }
+}
