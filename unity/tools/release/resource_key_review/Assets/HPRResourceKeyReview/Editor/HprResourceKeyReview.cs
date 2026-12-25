@@ -208,9 +208,11 @@ namespace HPR.ResourceKeyReview
                 x.unityVersion!=Application.unityVersion || (x.status!="REVIEW" && x.status!="CLEAR_WITH_LIMITS") ||
                 x.assets==null || x.findings==null || x.assets.Count>MaxAssets || x.findings.Count>MaxRows) return false;
             var guids=new HashSet<string>(StringComparer.Ordinal);
+            var paths=new HashSet<string>(StringComparer.Ordinal);
             foreach (var a in x.assets)
             {
                 if (a==null || !ValidGuid(a.guid) || !guids.Add(a.guid) || string.IsNullOrEmpty(a.path) ||
+                    !paths.Add(a.path) ||
                     string.IsNullOrEmpty(a.key) || string.IsNullOrEmpty(a.type) ||
                     a.path.Length>MaxText || a.key.Length>MaxText || a.type.Length>MaxText ||
                     a.path.Any(char.IsControl) || a.key.Any(char.IsControl) || a.type.Any(char.IsControl)) return false;

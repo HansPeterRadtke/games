@@ -103,3 +103,6 @@ scene is an Editor Play Mode illustration, not a built Player certification.
 
 Private evaluation only. No commercial distribution, redistribution,
 marketplace upload or separate paid listing is authorized.
+
+
+Baseline validation also rejects two distinct GUIDs claiming the same saved asset path. Such an inventory cannot be a valid native file-level capture and is never compared as if complete.

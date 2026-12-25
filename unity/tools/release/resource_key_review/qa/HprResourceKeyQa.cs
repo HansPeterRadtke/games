@@ -88,6 +88,12 @@ public static class HprResourceKeyQa
  public static void Run(){
   Guard(true);Build();var baseline=Initial();Write("baseline.json",JsonUtility.ToJson(baseline,true));Change();var x=Observe();var before=Hashes();var d=Verify(baseline,x);
   var canceled=HprResourceKeys.Scan((a,b)=>true);Check(canceled.status=="INCOMPLETE"&&!HprResourceKeys.Usable(canceled)&&HprResourceKeys.Compare(canceled,x).status=="INCOMPLETE","canceled incomplete, cannot compare");
+  var forged=JsonUtility.FromJson<KeyInventory>(JsonUtility.ToJson(baseline));
+  Check(forged.assets.Count>=2,"two baseline candidates for duplicate-path regression");
+  forged.assets[1].path=forged.assets[0].path;
+  forged.assets[1].key=forged.assets[0].key;
+  Check(!HprResourceKeys.Usable(forged)&&HprResourceKeys.Compare(forged,x).status=="INCOMPLETE",
+        "two different GUIDs cannot claim the same saved asset path in a baseline");
   string why;Check(HprResourceKeys.CandidateKey("Assets/StreamingAssets/Resources/Raw.txt",out why)==null&&why=="STREAMING_EXCLUDED","raw streaming path exclusion");
   Check(HprResourceKeys.CandidateKey("Assets/A/Resources/Foo.bar.txt",out why)=="Foo.bar","only final extension removed");
   Check(HprResourceKeys.CandidateKey("Packages/com.example/Resources/Example.txt",out why)==null,"package outside scope");
