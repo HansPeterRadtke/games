@@ -533,6 +533,31 @@ namespace HPR.ProductionFlowLab
                 baseline=Trace(original.line,requestedIntervals),variant=Trace(changed,requestedIntervals)};
         }
 
+        public static FlowIntervalSelection SelectInterval(FlowTimelineComparison study,int stationIndex,int intervalIndex)
+        {
+            if(study==null || study.baseline==null || study.variant==null ||
+               study.baseline.summary==null || study.variant.summary==null ||
+               study.baseline.intervals==null || study.variant.intervals==null ||
+               study.baseline.summary.stations==null ||
+               study.baseline.intervals.Length==0 ||
+               study.baseline.intervals.Length!=study.variant.intervals.Length ||
+               stationIndex<0 || stationIndex>=study.baseline.summary.stations.Length ||
+               intervalIndex<0 || intervalIndex>=study.baseline.intervals.Length)
+                throw new ArgumentException("Valid paired timeline and selection required.");
+            var b=study.baseline.intervals[intervalIndex];
+            var v=study.variant.intervals[intervalIndex];
+            if(b==null || v==null || b.startTick!=v.startTick || b.endTick!=v.endTick ||
+               b.endTick<=b.startTick || study.requestedIntervals<1 ||
+               string.IsNullOrEmpty(study.scenario))
+                throw new ArgumentException("Paired interval boundaries or scenario are invalid.");
+            return new FlowIntervalSelection {
+                scenario=study.scenario,changedStationId=study.changedStationId,
+                stationId=study.baseline.summary.stations[stationIndex].id,
+                requestedIntervals=study.requestedIntervals,intervalIndex=intervalIndex,
+                startTick=b.startTick,endTick=b.endTick,baseline=b,variant=v
+            };
+        }
+
         public static FlowReport Simulate(LineSpec input)=>SimulateInternal(input,null);
 
         static FlowReport SimulateInternal(LineSpec input,TraceCollector trace)

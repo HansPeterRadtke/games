@@ -65,3 +65,5 @@ is the same product identity, not a second paid SKU or actual factory claim.
 The timeline window now copies a bounded JSON record for the selected interval and station, including the exact scenario identity, changed station, interval bounds, and paired baseline/variant measurements. This is a reporting convenience only; it does not change simulation state or claim factory measurements.
 
 The selected-interval JSON includes requestedIntervals, which is required to reproduce the exact partition. The original scenario alone does not encode timeline binning.
+
+The selected-interval copy action uses the same bounded pure selection routine tested against the independent simulation oracle. Invalid interval indexes and inconsistent paired boundaries are refused.

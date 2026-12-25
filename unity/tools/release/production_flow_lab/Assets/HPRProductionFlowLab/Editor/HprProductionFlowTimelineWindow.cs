@@ -115,13 +115,7 @@ namespace HPR.ProductionFlowLab
             EditorGUILayout.HelpBox("Machine occupancy and offers use [start,end). Completions use (start,end] so the horizon completion is counted. Idle includes any lack of work; blockage alone is not proof of a bottleneck.",MessageType.Info);
             if(GUILayout.Button("Copy selected interval JSON"))
             {
-                var picked=b.intervals[selected];
-                var selection=new FlowIntervalSelection {
-                    scenario=study.scenario, changedStationId=study.changedStationId,
-                    stationId=b.summary.stations[station].id, requestedIntervals=study.requestedIntervals, intervalIndex=selected,
-                    startTick=picked.startTick, endTick=picked.endTick,
-                    baseline=picked, variant=v.intervals[selected]
-                };
+                var selection=FlowSimulator.SelectInterval(study,station,selected);
                 EditorGUIUtility.systemCopyBuffer=JsonUtility.ToJson(selection,true);
                 notice="Selected interval, station and exact scenario identity copied.";
             }

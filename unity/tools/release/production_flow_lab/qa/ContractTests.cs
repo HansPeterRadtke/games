@@ -278,6 +278,23 @@ static class ContractTests
         Check(pair.changedStationId=="Inspect"&&pair.requestedIntervals==24&&
               Serialize(pair.baseline.summary)==Serialize(ordinary.baseline)&&Serialize(pair.variant.summary)==Serialize(ordinary.variant),"timeline aggregates equal original comparison");
         Check(pair.scenario==FlowScenarioCodec.Encode(source,1,7,2,2)&&Serialize(source)==original,"timeline snapshot includes exact scenario, no mutation");
+        var selected=FlowSimulator.SelectInterval(pair,1,2);
+        Check(selected.schema=="hpr-production-flow-interval-v1"&&selected.requestedIntervals==pair.requestedIntervals&&
+              selected.stationId=="Inspect"&&selected.intervalIndex==2&&
+              Serialize(selected.baseline)==Serialize(pair.baseline.intervals[2])&&
+              Serialize(selected.variant)==Serialize(pair.variant.intervals[2]),
+              "selected interval export uses exact paired interval and partition identity");
+        var reproducedScenario=FlowScenarioCodec.Decode(selected.scenario);
+        var reproduced=FlowSimulator.CompareTimeline(reproducedScenario.line,reproducedScenario.stationIndex,
+            reproducedScenario.processingTicks,reproducedScenario.machines,reproducedScenario.waitingSlots,
+            selected.requestedIntervals);
+        Check(Serialize(reproduced.baseline.intervals[selected.intervalIndex])==Serialize(selected.baseline)&&
+              Serialize(reproduced.variant.intervals[selected.intervalIndex])==Serialize(selected.variant),
+              "selected interval independently reproducible from copied scenario and bin count");
+        bool badSelection=false;
+        try{FlowSimulator.SelectInterval(pair,1,pair.baseline.intervals.Length);}
+        catch(ArgumentException){badSelection=true;}
+        Check(badSelection,"invalid selected interval refused");
         var restored=FlowScenarioCodec.Decode(pair.scenario);
         Check(Serialize(pair)==Serialize(FlowSimulator.CompareTimeline(restored.line,restored.stationIndex,restored.processingTicks,restored.machines,restored.waitingSlots)),"timeline exact reproducibility");
         source.stations[1].machines=4;
