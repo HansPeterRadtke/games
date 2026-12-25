@@ -172,6 +172,13 @@ namespace HPR.ImportPresetReview
                 (row.asset+" "+row.property+" "+row.label+" "+row.preset).IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
         }
 
+        public static bool MatchesFilter(PresetReviewWarning row, string filter)
+        {
+            return string.IsNullOrEmpty(filter) ||
+                (row.asset+" "+row.property+" "+row.firstPreset+" "+row.firstValue+" "+
+                 row.winningPreset+" "+row.winningValue+" "+row.message).IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
+        }
+
         // The text is a bounded current observation, never a partial or stale
         // clipboard payload. The same predicate serves UI and copied rows.
         public static bool TryBuildCopy(PresetReviewReport snapshot, string filter,
@@ -186,18 +193,19 @@ namespace HPR.ImportPresetReview
             var rows = fresh.differences.Where(r => MatchesFilter(r, filter)).Take(MaxCopyRows+1).ToList();
             if (rows.Count > MaxCopyRows)
             { reason = "More than "+MaxCopyRows+" filtered differences; narrow the filter or folder. Nothing copied."; return false; }
+            var warnings = fresh.warnings.Where(r => MatchesFilter(r, filter)).ToList();
             var payload = new PresetCopyReport {
                 status=fresh.status, reason=fresh.reason, folder=fresh.folder, unityVersion=fresh.unityVersion,
                 activeTarget=fresh.activeTarget, filter=filter??"", inspectedTextures=fresh.inspectedTextures,
                 matchedTextures=fresh.matchedTextures, unmatchedTextures=fresh.unmatchedTextures,
                 comparedFields=fresh.comparedFields, unexaminedFields=fresh.unexaminedFields,
-                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows, warnings=fresh.warnings
+                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows, warnings=warnings
             };
             string text = JsonUtility.ToJson(payload, true);
             if (text.Length > MaxCopyCharacters)
             { reason = "Report exceeds the clipboard text limit; narrow the filter or folder. Nothing copied."; return false; }
             output = text;
-            reason = "Copied "+rows.Count+" of "+fresh.differences.Count+" differences and "+fresh.warnings.Count+" review warnings as JSON.";
+            reason = "Copied "+rows.Count+" of "+fresh.differences.Count+" differences and "+warnings.Count+" filtered review warnings as JSON.";
             return true;
         }
 

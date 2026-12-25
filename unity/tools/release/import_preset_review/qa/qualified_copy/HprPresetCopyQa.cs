@@ -54,6 +54,7 @@ public static class HprPresetCopyQa
   Check(HprPresetReview.TryBuildCopy(r,"M_FILTERMODE",out string filtered,out reason),"case insensitive property filter");
   var one=JsonUtility.FromJson<PresetCopyReport>(filtered);
   Check(one.filter=="M_FILTERMODE"&&one.totalDifferences==3&&one.includedDifferences==1&&one.differences.Single().property=="m_TextureSettings.m_FilterMode","filtered row and original total");
+  Check(one.warnings.All(x=>HprPresetReview.MatchesFilter(x,"M_FILTERMODE")),"filtered copy keeps only matching warnings");
   Check(HprPresetReview.TryBuildCopy(r,"NO_SUCH_PROPERTY_HPR",out string empty,out reason),"zero match copy accepted");
   var zero=JsonUtility.FromJson<PresetCopyReport>(empty);
   Check(zero.status=="DIFFERENCES"&&zero.totalDifferences==3&&zero.includedDifferences==0&&zero.differences.Count==0,"zero filter explicitly not clean");

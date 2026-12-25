@@ -130,3 +130,8 @@ Exact source ZIP SHA-256
 `039c5911b09c522c9130e3797974dd85992df3c6ced9639dff8debfa09606c97`.
 Earlier 0.1.2 native Play Mode evidence applies to unchanged practice
 assets, not a new Player or Play Mode certification for this revision.
+
+
+## Bounded copy filter consistency revision
+
+Filtered JSON copies now apply the same search term to both scalar difference rows and preset-overlap warnings. The clipboard no longer includes unrelated warnings when the user narrows the report to a specific asset, property, preset, or warning text.
