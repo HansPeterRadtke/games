@@ -56,7 +56,7 @@ public static class BuildProfileReviewQa
         Check(r.Compared.Scenes.Source=="Overrides global scenes","correct inherited and override");
         Check(r.Reference.Scenes.EnabledCount==2&&r.Compared.Scenes.EnabledCount==2,"two enabled scenes each");
         Check(r.Reference.Scenes.First==Fixture+"/Boot.unity"&&r.Compared.Scenes.First==Fixture+"/Level.unity","correct first scenes");
-        Check(r.ActiveMismatch,"active profile mismatch is surfaced as review state");
+        Check(!r.ActiveMismatch&&!r.Reference.Scenes.Active&&!r.Compared.Scenes.Active,"fresh buyer has two inactive saved profiles");
         Check(r.Reference.Target==BuildTarget.StandaloneLinux64&&r.Compared.Target==BuildTarget.StandaloneLinux64,"native target identity is read");
         Check(!r.Report.Contains("BUILD TARGET DRIFT"),"same-target pair has no target drift");
         Check(r.Compared.Defines.Warnings.Any(x=>x.Contains("Saved scripting defines are inactive")),"inactive profile scripting defines are explicitly reviewed");
@@ -64,7 +64,7 @@ public static class BuildProfileReviewQa
         Check(r.SceneChanges==2&&r.SceneWarnings==0&&r.Declared.Positions.Count==2,"both changed enabled indices and declared positions");
         Check(r.SymbolChanges==2&&r.DefineRows.Count==3&&r.DefineRows.Any(x=>x.Symbol=="RELEASE_BUILD"&&x.Left&&!x.Right)&&
             r.DefineRows.Any(x=>x.Symbol=="DEMO_BUILD"&&!x.Left&&x.Right),"exact two unique explicit symbols");
-        Check(r.Report.Contains("ACTIVE PROFILE REVIEW")&&r.Report.Contains("DECLARED POSITION")&&r.Report.Contains("SYMBOL | DEMO_BUILD | Right only")&&r.Report.Contains("SYMBOL | RELEASE_BUILD | Left only"),"complete combined report");
+        Check(!r.Report.Contains("ACTIVE PROFILE REVIEW")&&r.Report.Contains("DECLARED POSITION")&&r.Report.Contains("SYMBOL | DEMO_BUILD | Right only")&&r.Report.Contains("SYMBOL | RELEASE_BUILD | Left only"),"complete combined report");
     }
     static void Refuse(Action a,string label){bool refused=false;try{a();}catch(InvalidOperationException){refused=true;}Check(refused,label);}
     public static void Prepare()
