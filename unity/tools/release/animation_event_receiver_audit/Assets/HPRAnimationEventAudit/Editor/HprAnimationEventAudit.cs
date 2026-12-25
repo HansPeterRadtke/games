@@ -83,6 +83,13 @@ namespace HPR.AnimationEventAudit
             return matches.Any(ValidReceiver) ? "FOUND" : "BAD_SIGNATURE";
         }
 
+        public static bool HasReceiverOverloadReview(IEnumerable<MethodInfo> methods, string name)
+        {
+            if (methods == null || string.IsNullOrWhiteSpace(name)) return false;
+            var matches = methods.Where(m => m != null && m.Name == name).ToArray();
+            return matches.Length > 1;
+        }
+
         private static string RelativeTransformPath(Transform item, Transform prefabRoot)
         {
             if (item == prefabRoot) return "(prefab root)";
@@ -192,6 +199,10 @@ namespace HPR.AnimationEventAudit
                                 }
                                 string name = e.functionName ?? "";
                                 string state = ReceiverSignatureStatus(methods, name);
+                                if (HasReceiverOverloadReview(methods, name))
+                                    Add(report, "REVIEW", "OVERLOADED_RECEIVER_METHODS", path, hierarchy, clipAssetPath,
+                                        clip.name, name, e.time, i,
+                                        "More than one attached MonoBehaviour method shares this AnimationEvent function name. Unity documents Animation Events as name-based callbacks supporting zero or one parameter; overloaded names can trigger Unity's overload warning or make callback selection harder to reason about. Inspect the attached components and event payload before relying on this name.");
                                 // Unity's SendMessageOptions.DontRequireReceiver means
                                 // absent callbacks intentionally produce no engine error.
                                 // Review the apparent mismatch; do NOT claim a broken

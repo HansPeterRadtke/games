@@ -90,6 +90,10 @@ public static class HprEventAuditNativeQa
         Require(HprEventReceiverScanner.ReceiverSignatureStatus(receiverMethods, "TakesEventInfo") == "FOUND",
             "Valid current Unity AnimationEventInfo ref struct receiver not recognized");
 #endif
+        Require(HprEventReceiverScanner.HasReceiverOverloadReview(receiverMethods, "OverloadedProbe"),
+            "overloaded receiver names are detected");
+        Require(!HprEventReceiverScanner.HasReceiverOverloadReview(receiverMethods, "OnStep"),
+            "single receiver names do not produce overload review");
         Make("Good", "OnStep");
         Make("Missing", "DoesNotExist");
         Make("Signature", "TwoArguments");

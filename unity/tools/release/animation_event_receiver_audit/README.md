@@ -91,3 +91,6 @@ contain the older main script and guide. Do not infer co-install safety, an
 updated integrated archive or new runtime/Play Mode acceptance. Preserve the
 no-standalone commercial decision, private rights and Workshop priority.
 No commercial authorization or marketplace approval.
+
+
+The scanner also reports `OVERLOADED_RECEIVER_METHODS` when the saved Animator GameObject contains more than one method with the same AnimationEvent function name. This is review-only evidence, not proof of runtime failure; it is intended to expose the name-based overload warning Unity users encounter with Animation Events.
