@@ -96,6 +96,9 @@ public static class BuildProfileReviewQa
         var active=Active();var original=Hashes();
         var r=ProfileReview.Compare(a,b);Result(r);
         Check(ProfileReview.Same(r,ProfileReview.Compare(a,b)),"unchanged pair identity");
+        var forgedTarget=new ProfileReview.Result{Reference=r.Reference,Compared=r.Compared,
+            ActiveTarget=r.ActiveTarget==BuildTarget.Android?BuildTarget.StandaloneLinux64:BuildTarget.Android};
+        Check(!ProfileReview.Same(r,forgedTarget),"active target change invalidates copy snapshot identity");
         var targetDrift=ProfileReview.Compare(a,android);
         Check(targetDrift.Reference.Target!=targetDrift.Compared.Target&&targetDrift.Report.Contains("BUILD TARGET DRIFT")&&
             targetDrift.Report.Contains("Build target: StandaloneLinux64 / Android"),"different build target is explicitly surfaced");

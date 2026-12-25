@@ -135,17 +135,20 @@ namespace HPR.BuildProfileReview
         }
         public static Result Compare(BuildProfile left,BuildProfile right)
         {
+            var activeTarget=EditorUserBuildSettings.activeBuildTarget;
             var a=Read(left);var b=Read(right);
             Require(a.Scenes.Id!=b.Scenes.Id,"Choose two distinct saved Build Profiles.");
             // Recheck both observations; never claim an atomic cross-file transaction.
-            Require(Read(left).Identity==a.Identity&&Read(right).Identity==b.Identity,
-                "Observed profiles changed while comparing; rescan.");
-            var r=new Result{Reference=a,Compared=b,ActiveTarget=EditorUserBuildSettings.activeBuildTarget,SceneRows=HprSceneMatrix.Compare(a.Scenes,b.Scenes),
+            Require(Read(left).Identity==a.Identity&&Read(right).Identity==b.Identity&&
+                EditorUserBuildSettings.activeBuildTarget==activeTarget,
+                "Observed profiles or active Editor build target changed while comparing; rescan.");
+            var r=new Result{Reference=a,Compared=b,ActiveTarget=activeTarget,SceneRows=HprSceneMatrix.Compare(a.Scenes,b.Scenes),
                 Declared=HprSceneMatrix.CompareDeclaredLists(a.Scenes,b.Scenes),DefineRows=HprDefineMatrix.Compare(a.Defines,b.Defines)};
             r.Report=Text(r);return r;
         }
         public static bool Same(Result a,Result b)=>a!=null&&b!=null&&
-            a.Reference.Identity==b.Reference.Identity&&a.Compared.Identity==b.Compared.Identity;
+            a.Reference.Identity==b.Reference.Identity&&a.Compared.Identity==b.Compared.Identity&&
+            a.ActiveTarget==b.ActiveTarget;
     }
 #endif
     public sealed class HprBuildProfileReviewWindow:EditorWindow

@@ -126,3 +126,5 @@ The review now also compares each saved Build Profile target platform. A differe
 The fresh native buyer QA correctly expects both saved profiles to be inactive. Active-profile mismatch is only reported when exactly one observed profile is active; a fresh buyer does not activate either profile.
 
 The review also observes Unity's current active Editor build target. A saved profile whose target differs from the active target is reported as ACTIVE BUILD TARGET DRIFT; the review never switches the active target.
+
+The active Editor build target is included in the copy freshness identity; a target switch invalidates an earlier comparison instead of copying stale drift warnings.
