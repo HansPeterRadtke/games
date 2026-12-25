@@ -58,3 +58,8 @@ The same existing full-report and scenario formats remain unchanged.
 Independent per-tick reference checks compare every interval field. See the
 receipt-specific native import and real graphical evidence separately. This
 is the same product identity, not a second paid SKU or actual factory claim.
+
+
+## Private v0.1.4 selected-interval export
+
+The timeline window now copies a bounded JSON record for the selected interval and station, including the exact scenario identity, changed station, interval bounds, and paired baseline/variant measurements. This is a reporting convenience only; it does not change simulation state or claim factory measurements.

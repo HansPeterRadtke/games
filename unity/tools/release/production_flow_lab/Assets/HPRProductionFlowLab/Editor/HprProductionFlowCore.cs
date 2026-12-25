@@ -94,6 +94,15 @@ namespace HPR.ProductionFlowLab
     }
 
     [Serializable]
+    public sealed class FlowIntervalSelection
+    {
+        public string schema = "hpr-production-flow-interval-v1";
+        public string scenario, changedStationId, stationId;
+        public int intervalIndex, startTick, endTick;
+        public FlowInterval baseline, variant;
+    }
+
+    [Serializable]
     public sealed class MachineUpgrade
     {
         public int stationIndex;

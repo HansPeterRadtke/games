@@ -113,6 +113,18 @@ namespace HPR.ProductionFlowLab
             GUILayout.Label("Interval "+(selected+1)+" of "+count+"  |  ticks "+interval.startTick+" to "+interval.endTick,EditorStyles.boldLabel);
             Details("Base interval",interval,station);Details("Variant interval",v.intervals[selected],station);
             EditorGUILayout.HelpBox("Machine occupancy and offers use [start,end). Completions use (start,end] so the horizon completion is counted. Idle includes any lack of work; blockage alone is not proof of a bottleneck.",MessageType.Info);
+            if(GUILayout.Button("Copy selected interval JSON"))
+            {
+                var picked=b.intervals[selected];
+                var selection=new FlowIntervalSelection {
+                    scenario=study.scenario, changedStationId=study.changedStationId,
+                    stationId=b.summary.stations[station].id, intervalIndex=selected,
+                    startTick=picked.startTick, endTick=picked.endTick,
+                    baseline=picked, variant=v.intervals[selected]
+                };
+                EditorGUIUtility.systemCopyBuffer=JsonUtility.ToJson(selection,true);
+                notice="Selected interval, station and exact scenario identity copied.";
+            }
             if(GUILayout.Button("Copy complete timeline JSON"))
             {EditorGUIUtility.systemCopyBuffer=JsonUtility.ToJson(study,true);notice="Full timeline and exact reproducible scenario copied.";}
             if(!string.IsNullOrEmpty(notice))EditorGUILayout.LabelField(notice,EditorStyles.wordWrappedLabel);
