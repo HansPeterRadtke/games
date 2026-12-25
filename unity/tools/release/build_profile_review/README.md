@@ -115,3 +115,5 @@ remains outstanding; no full-suite pass claimed or request replayed.
 When a saved Build Profile contains its own scene list but `overrideGlobalScenes` is false, the review now calls out that the saved profile list is ignored and the effective global scene list is used.
 
 When the two compared profiles differ in which one is currently active, the report now emits `ACTIVE PROFILE REVIEW`. The comparison remains read-only and does not activate either profile; the finding makes the currently selected build configuration explicit before scene or scripting-define differences are interpreted.
+
+Inactive Build Profiles can contain saved scripting defines, but Unity only applies those profile-specific defines when that profile is active. The review now surfaces this as a warning when a non-active profile contains explicit symbols.

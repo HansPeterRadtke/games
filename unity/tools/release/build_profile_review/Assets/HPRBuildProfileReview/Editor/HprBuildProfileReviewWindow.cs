@@ -83,6 +83,7 @@ namespace HPR.BuildProfileReview
                     Missing=missing,ListIndex=i,BuildIndex=row.enabled?enabled++:-1});
             }
             HprDefineMatrix.ParseDeclared(d,asset.scriptingDefines);
+            if(!d.IsActive && d.Symbols.Count>0) d.Warnings.Add("Saved scripting defines are inactive because this Build Profile is not the active profile; they apply only when the profile is active.");
             Require(Stable&&!EditorUtility.IsDirty(asset)&&AssetDatabase.GetAssetPath(asset)==path&&
                 AssetDatabase.AssetPathToGUID(path)==guid,"Profile changed during review.");
             var p=new Profile{Scenes=s,Defines=d};p.Identity=Stamp(p);
