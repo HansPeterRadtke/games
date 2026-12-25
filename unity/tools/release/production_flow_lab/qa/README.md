@@ -73,3 +73,5 @@ from the buyer Assets root. HprFlowTimelineGuiQa uses actual GUI buttons in
 an isolated private X session to open the timeline, select a station and
 interval, copy exact JSON and exercise the narrow layout. No physical
 simulation or production system measurement follows.
+
+The installed-Editor compile harness also compiles the timeline native QA source, including its selected-interval export assertions. This is a compilation check, not execution of Unity native buyer acceptance.
