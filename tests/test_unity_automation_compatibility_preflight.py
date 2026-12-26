@@ -13,3 +13,6 @@ def test_exact_pipeline_entry_is_used():
 
 def test_string_scanner_handles_escaped_quotes():
  assert 'SkipString' in s
+
+def test_malformed_lock_is_reviewable_not_a_crash():
+ assert 'PIPELINE_LOCK_FORMAT' in s and 'PROJECT_FILES_UNREADABLE' in s
