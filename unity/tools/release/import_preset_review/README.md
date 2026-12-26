@@ -135,3 +135,5 @@ assets, not a new Player or Play Mode certification for this revision.
 ## Bounded copy filter consistency revision
 
 Filtered JSON copies now apply the same search term to both scalar difference rows and preset-overlap warnings. The clipboard no longer includes unrelated warnings when the user narrows the report to a specific asset, property, preset, or warning text.
+
+The JSON copy schema now reports both totalWarnings and includedWarnings, so a filter with zero matching warnings is distinguishable from a scan that contained no warnings at all.

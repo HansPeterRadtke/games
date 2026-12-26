@@ -32,7 +32,7 @@ namespace HPR.ImportPresetReview
         public string schema = "hpr.import-preset-review.v1";
         public string status, reason, folder, unityVersion, activeTarget, filter;
         public int inspectedTextures, matchedTextures, unmatchedTextures, comparedFields, unexaminedFields;
-        public int totalDifferences, includedDifferences;
+        public int totalDifferences, includedDifferences, totalWarnings, includedWarnings;
         public List<PresetDifference> differences = new List<PresetDifference>();
         public List<PresetReviewWarning> warnings = new List<PresetReviewWarning>();
     }
@@ -199,7 +199,9 @@ namespace HPR.ImportPresetReview
                 activeTarget=fresh.activeTarget, filter=filter??"", inspectedTextures=fresh.inspectedTextures,
                 matchedTextures=fresh.matchedTextures, unmatchedTextures=fresh.unmatchedTextures,
                 comparedFields=fresh.comparedFields, unexaminedFields=fresh.unexaminedFields,
-                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count, differences=rows, warnings=warnings
+                totalDifferences=fresh.differences.Count, includedDifferences=rows.Count,
+                totalWarnings=fresh.warnings.Count, includedWarnings=warnings.Count,
+                differences=rows, warnings=warnings
             };
             string text = JsonUtility.ToJson(payload, true);
             if (text.Length > MaxCopyCharacters)
