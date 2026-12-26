@@ -16,3 +16,6 @@ def test_string_scanner_handles_escaped_quotes():
 
 def test_malformed_lock_is_reviewable_not_a_crash():
  assert 'PIPELINE_LOCK_FORMAT' in s and 'PROJECT_FILES_UNREADABLE' in s
+
+def test_non_numeric_pipeline_version_is_not_classified_pre_one():
+ assert 'PIPELINE_VERSION_INVALID' in s
