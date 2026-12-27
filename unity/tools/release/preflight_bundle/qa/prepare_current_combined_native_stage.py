@@ -13,7 +13,7 @@ from prepare_single_root_buyer_docs import HERE_GUID
 
 ROOT = 'Assets/HPRProjectPreflightSuite'
 APPROVED = Path('/data/var/marketplace-account-setup/unity-producer-current')
-GUIDE = '''# HPR Project Preflight Suite — buyer quick start\n\nOpen Tools > HPR > Project Preflight Bundle and run the combined read-only scan.\nThe Input, Animator, Rendering and Pipeline compatibility findings appear together.\nThe Pipeline check reads the saved manifest and lock file, never installs or updates packages.\nA clean finding covers only the inspected contracts, not all Editor, CLI or agent integrations.\nThis combined package is a commercial-review candidate, not an accepted or published listing.\nSee HPRProjectPreflight/LICENSE.md and ThirdPartyNotices.md for license and AI assistance.\n'''
+GUIDE = '''# HPR Project Preflight Suite — buyer quick start\n\nOpen Tools > HPR > Project Preflight Bundle and run the combined read-only scan.\nThe Input, Animator, Rendering and Pipeline compatibility findings appear together.\nThe Pipeline check reads the saved manifest and lock file, never installs or updates packages.\nA clean finding covers only the inspected contracts, not all Editor, CLI or agent integrations.\nThis is a read-only commercial Editor extension distributed under the suite buyer terms.\nSee HPRProjectPreflight/LICENSE.md and ThirdPartyNotices.md for license and AI assistance.\n'''
 META = ('fileFormatVersion: 2\nguid: '+HERE_GUID+'\nTextScriptImporter:\n  externalObjects: {}\n  userData:\n  assetBundleName:\n  assetBundleVariant:\n').encode()
 def sha(data): return hashlib.sha256(data).hexdigest()
 def prepare(source, dest):
