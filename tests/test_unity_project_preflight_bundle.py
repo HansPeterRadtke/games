@@ -127,3 +127,12 @@ def test_combined_preflight_includes_pipeline_compatibility_feature_in_existing_
  assert 'PIPELINE_LOCK_FORMAT' in source and 'PRE_1_PIPELINE' in source and 'STABLE_1X_POLICY' in source
  assert 'Classify(report.input, report.animator, report.rendering, report.pipeline)' in source
  assert 'Pipeline compatibility' in readme
+
+
+def test_four_module_classification_does_not_recurse_into_itself():
+    src=(BUNDLE/'Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs').read_text()
+    start=src.index('internal static string Classify(InputAuditReport input, AnimatorContractReport animator,\n            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline)')
+    end=src.index('private static bool IsReviewSeverity',start)
+    body=src[start:end]
+    assert 'string previous = Classify(input, animator);' in body
+    assert 'string previous = Classify(input, animator, rendering);' not in body

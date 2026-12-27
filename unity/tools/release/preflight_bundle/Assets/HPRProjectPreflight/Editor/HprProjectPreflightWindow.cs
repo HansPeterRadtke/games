@@ -283,7 +283,7 @@ namespace HPR.ProjectPreflight
         internal static string Classify(InputAuditReport input, AnimatorContractReport animator,
             HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline)
         {
-            string previous = Classify(input, animator, rendering);
+            string previous = Classify(input, animator);
             if (previous == "INCOMPLETE" || rendering == null ||
                 rendering.status == "INCOMPLETE" || rendering.status == "NOT_SCANNED" ||
                 rendering.unverified != 0 || rendering.definiteFailures < 0 ||
