@@ -136,3 +136,16 @@ def test_four_module_classification_does_not_recurse_into_itself():
     body=src[start:end]
     assert 'string previous = Classify(input, animator);' in body
     assert 'string previous = Classify(input, animator, rendering);' not in body
+
+
+def test_commercial_rights_are_consistent_across_included_module_notices():
+    base=ROOT/'unity/tools/release'
+    render=(base/'render_readiness_audit/Assets/HPRRenderReadiness/LICENSE.md').read_text()
+    product=(base/'preflight_bundle/Assets/HPRProjectPreflight/LICENSE.md').read_text()
+    notices=(base/'preflight_bundle/Assets/HPRProjectPreflight/ThirdPartyNotices.md').read_text()
+    render_notice=(base/'render_readiness_audit/Assets/HPRRenderReadiness/ThirdPartyNotices.md').read_text()
+    assert 'private evaluation only' not in render.lower()
+    assert 'HPRProjectPreflight/LICENSE.md' in render
+    assert 'Extension license type' in product
+    assert 'OpenAI Codex' in notices and 'OpenAI Codex' in render_notice
+    assert 'No outside paid shader' in notices

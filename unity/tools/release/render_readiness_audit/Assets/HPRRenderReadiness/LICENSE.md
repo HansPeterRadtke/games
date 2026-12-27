@@ -1,5 +1,7 @@
-# Private evaluation only — no public sale or distribution rights granted
-Copyright (c) Multiverse. All rights reserved.
-Original private first-party Unity Editor implementation. Commercial licensing,
-third-party/AI disclosures and publisher authorization remain unverified.
-No redistribution or Asset Store upload is approved by this file.
+# HPR Project Preflight Suite — module rights notice
+
+This module is distributed only as part of the HPR Project Preflight Suite. Buyer rights for a valid Asset Store purchase are governed by the suite's `HPRProjectPreflight/LICENSE.md`, which follows Unity's standard Asset Store End User License Agreement and the applicable Extension seat model.
+
+This file does not create a separate private-evaluation-only restriction and does not grant rights beyond the applicable Asset Store EULA. Publisher copyright remains with Hans-Peter Radtke, Multiverse.
+
+Official terms: https://assetstore.unity.com/browse/eula-faq

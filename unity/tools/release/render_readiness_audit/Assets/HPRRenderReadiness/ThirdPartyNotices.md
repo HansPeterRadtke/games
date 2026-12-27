@@ -1,6 +1,7 @@
-# Third-party and AI provenance
-The product uses only publicly documented Unity Editor APIs in the buyer's
-Unity Editor. No third-party source, art, textures, models, trademarks, font,
-network runtime or dependencies are bundled. AI-assisted original code and
-writing were used and must be accurately disclosed in any later authorized
-commercial marketplace submission.
+# Third-party, AI-assisted provenance and buyer notices
+
+This module contains first-party Unity Editor C# code and documentation. No third-party source code, artwork, shader library, texture, model, font, audio, network runtime or external dependency is bundled.
+
+OpenAI Codex assisted development and documentation of this module. The producer reviewed and modified the code and customer-facing documentation, including the bounded material/shader inspection logic, real-saved-asset QA coverage, package metadata and stated limitations. The Asset Store submission must disclose this AI-assisted development in plain language in its marketing data.
+
+Unity Editor APIs and Unity trademarks remain subject to the customer's own Unity license. Private QA fixtures, synthetic test assets and QA receipts are not buyer assets.
