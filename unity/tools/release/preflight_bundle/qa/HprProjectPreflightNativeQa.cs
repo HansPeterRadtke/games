@@ -24,11 +24,12 @@ public static class HprProjectPreflightNativeQa
         Directory.CreateDirectory(output);
         var report = HprProjectPreflightWindow.ScanBoth();
         Check(report != null && report.input != null && report.animator != null &&
-              report.rendering != null, "three original safety checks missing");
+              report.rendering != null && report.pipeline != null, "combined safety checks missing");
         Check(report.unityVersion == Application.unityVersion &&
             report.input.editorVersion == Application.unityVersion &&
             report.animator.unityVersion == Application.unityVersion &&
-            report.rendering.unityVersion == Application.unityVersion, "wrong editor version");
+            report.rendering.unityVersion == Application.unityVersion &&
+            report.pipeline.unityVersion == Application.unityVersion, "wrong editor version");
         Check(report.animator.controllersChecked >= 1, "real Animator assets were not scanned");
         Check(report.input.scriptsRead >= 1, "real runtime source was not scanned");
         // The exact four-module independent buyer must first save a real
@@ -59,7 +60,7 @@ public static class HprProjectPreflightNativeQa
               "Unsupported material folder was wrongly reported complete despite Animator errors");
 
         Check(report.status == HprProjectPreflightWindow.Classify(report.input, report.animator,
-              report.rendering),
+              report.rendering, report.pipeline),
             "live combined status disagrees with independent classification");
         Check(HprProjectPreflightWindow.Classify(new InputAuditReport { result = "INCOMPLETE" },
                    new AnimatorContractReport { status = "NO_ISSUES_IN_CHECKED_CONTRACTS" }) == "INCOMPLETE",
@@ -89,7 +90,7 @@ public static class HprProjectPreflightNativeQa
         HprProjectPreflightWindow.SaveReportFresh(report, target);
         string first = File.ReadAllText(target);
         Check(first.Contains("inputHandling") && first.Contains("controllersChecked") &&
-              first.Contains("unityVersion") && first.Contains("rendering") &&
+              first.Contains("unityVersion") && first.Contains("rendering") && first.Contains("pipeline") &&
               first.Contains("BROKEN_SHADER_REFERENCE") &&
               first.Contains("EMPTY_RENDERER_MATERIAL_SLOT"),
               "Combined JSON lost real rendering problems or original scanner evidence");

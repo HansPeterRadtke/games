@@ -1,15 +1,11 @@
-# Private engineering evaluation only — no commercial licence granted
+# Asset Store buyer license notice — HPR Project Preflight
 
-Copyright (c) Multiverse. All rights reserved.
+Copyright 2026 Hans-Peter Radtke, Multiverse. All rights reserved.
 
-The first-party HPR Project Preflight bundle and its four bundled Editor
-modules are private prerelease material. No public Asset Store publication,
-redistribution, resale, sublicensing or commercial buyer grant is permitted
-without separately approved owner authorization, a suitable commercial
-licence and current publisher terms. Earlier internal source integration
-and private Unity native tests do not create publication or customer rights.
+The package includes the first-party `HPRInputReadiness`, `HPRAnimatorContract`, `HPRRenderReadiness`, and `HPRProjectPreflight` modules.
 
-The supplied `HPRInputReadiness`, `HPRAnimatorContract`, `HPRRenderReadiness`
-and `HPRProjectPreflight` modules are original first-party software; no
-upstream third-party package or private QA fixture is included in the
-buyer package. See `ThirdPartyNotices.md` for provenance and disclosures.
+For a valid purchase of this Editor extension through the Unity Asset Store, buyer use is governed by Unity's standard Asset Store End User License Agreement and the Asset Store Terms of Service. The publisher must configure and verify the correct Extension license type in the Publisher Portal. Unity's current EULA FAQ states that an Extension asset requires a seat to be purchased and assigned for each person who installs it in a project. No custom buyer EULA is created by this notice.
+
+The publisher retains all copyright and ownership not expressly granted by the applicable Asset Store EULA. No standalone redistribution, resale, sublicensing or repackaging rights are granted beyond that EULA. No buyer rights arise from pre-release evaluation copies; rights arise only after a valid Asset Store purchase.
+
+Official terms: https://assetstore.unity.com/browse/eula-faq

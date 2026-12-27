@@ -22,6 +22,127 @@ namespace HPR.ProjectPreflight
         public InputAuditReport input;
         public AnimatorContractReport animator;
         public HprRenderReadinessReport rendering;
+        public HprPipelineCompatibilityReport pipeline;
+    }
+
+    [Serializable]
+    public sealed class HprPipelineCompatibilityReport
+    {
+        public string unityVersion;
+        public string pipelineVersion;
+        public string status;
+        public Finding[] findings;
+    }
+
+    [Serializable]
+    public sealed class Finding
+    {
+        public string severity, code, detail;
+    }
+
+    public static class HprPipelineCompatibilityScanner
+    {
+        private const string Pipeline = "com.unity.pipeline";
+        private static int SkipString(string json, int i)
+        {
+            for (i++; i < json.Length; i++)
+            {
+                if (json[i] == '\\' && i + 1 < json.Length) { i++; continue; }
+                if (json[i] == '\"') return i;
+            }
+            return -1;
+        }
+        private static int FindMatchingObject(string json, int open)
+        {
+            int depth = 0;
+            for (int i = open; i < json.Length; i++)
+            {
+                char ch = json[i];
+                if (ch == '\"') { i = SkipString(json, i); if (i < 0) return -1; continue; }
+                if (ch == '{') depth++; else if (ch == '}' && --depth == 0) return i;
+            }
+            return -1;
+        }
+        private static string FieldString(string json, string field)
+        {
+            string key = "\"" + field + "\"";
+            int depth = 0;
+            for (int i = 0; i < json.Length; i++)
+            {
+                char ch = json[i];
+                if (ch == '\"')
+                {
+                    int end = SkipString(json, i); if (end < 0) return "";
+                    if (depth == 1 && json.Substring(i, end - i + 1) == key)
+                    {
+                        for (int j = end + 1; j < json.Length; j++)
+                        {
+                            if (char.IsWhiteSpace(json[j])) continue;
+                            if (json[j] != ':') return "";
+                            for (j++; j < json.Length; j++)
+                            {
+                                if (char.IsWhiteSpace(json[j])) continue;
+                                if (json[j] != '\"') return "";
+                                int valueEnd = SkipString(json, j);
+                                return valueEnd > j ? json.Substring(j + 1, valueEnd - j - 1) : "";
+                            }
+                            return "";
+                        }
+                        return "";
+                    }
+                    i = end; continue;
+                }
+                if (ch == '{') depth++; else if (ch == '}') depth--;
+                if (depth == 0 && i > 0) break;
+            }
+            return "";
+        }
+        private static string Resolved(string json)
+        {
+            string key = "\"" + Pipeline + "\"";
+            int k = json.IndexOf(key, StringComparison.Ordinal);
+            if (k < 0) return "";
+            int open = json.IndexOf('{', k + key.Length);
+            if (open < 0) return "";
+            int close = FindMatchingObject(json, open);
+            if (close < 0) return "";
+            return FieldString(json.Substring(open, close - open + 1), "version");
+        }
+        private static int Major(string v)
+        {
+            int dot = v.IndexOf('.');
+            int n;
+            return int.TryParse(dot < 0 ? v : v.Substring(0, dot), out n) ? n : -1;
+        }
+        public static HprPipelineCompatibilityReport Scan(string project, string unityVersion)
+        {
+            var findings = new List<Finding>();
+            try
+            {
+                string manifest = File.ReadAllText(Path.Combine(project, "Packages/manifest.json"));
+                string lockJson = File.Exists(Path.Combine(project, "Packages/packages-lock.json")) ?
+                    File.ReadAllText(Path.Combine(project, "Packages/packages-lock.json")) : "{}";
+                bool declared = manifest.IndexOf("\"" + Pipeline + "\"", StringComparison.Ordinal) >= 0;
+                bool hasDeps = lockJson.IndexOf("\"dependencies\"", StringComparison.Ordinal) >= 0;
+                string pv = hasDeps ? Resolved(lockJson) : "";
+                if (!hasDeps && declared) findings.Add(new Finding { severity = "REVIEW", code = "PIPELINE_LOCK_FORMAT", detail = "Packages lock file has no dependencies object; the resolved Pipeline version cannot be trusted." });
+                else if (string.IsNullOrEmpty(pv) && declared) findings.Add(new Finding { severity = "REVIEW", code = "PIPELINE_UNRESOLVED", detail = "Pipeline is declared but its resolved version was not read from the lock file." });
+                if (!string.IsNullOrEmpty(pv))
+                {
+                    int major = Major(pv);
+                    if (major < 0) findings.Add(new Finding { severity = "REVIEW", code = "PIPELINE_VERSION_INVALID", detail = "The resolved Pipeline version is not a numeric major version; verify the saved lock file." });
+                    else if (major < 1) findings.Add(new Finding { severity = "REVIEW", code = "PRE_1_PIPELINE", detail = "Pipeline " + pv + " predates the 1.x command-stability policy. Check obsolete command names and update CLI/agent skills before automation." });
+                    else findings.Add(new Finding { severity = "INFO", code = "STABLE_1X_POLICY", detail = "Pipeline " + pv + " is in the 1.x command-stability generation. Still verify the installed CLI, agent skills and project extensions." });
+                }
+                else if (!declared) findings.Add(new Finding { severity = "INFO", code = "NO_RESOLVED_PIPELINE", detail = "No resolved com.unity.pipeline package was declared." });
+                return new HprPipelineCompatibilityReport { unityVersion = unityVersion, pipelineVersion = pv, status = findings.Any(f => f.severity == "REVIEW") ? "REVIEW_REQUIRED" : "NO_ISSUES_IN_CHECKED_CONTRACTS", findings = findings.ToArray() };
+            }
+            catch (Exception e)
+            {
+                findings.Add(new Finding { severity = "REVIEW", code = "PROJECT_FILES_UNREADABLE", detail = e.GetType().Name + ": " + e.Message });
+                return new HprPipelineCompatibilityReport { unityVersion = unityVersion, pipelineVersion = "", status = "REVIEW_REQUIRED", findings = findings.ToArray() };
+            }
+        }
     }
 
     public sealed class HprProjectPreflightWindow : EditorWindow
@@ -38,7 +159,7 @@ namespace HPR.ProjectPreflight
         private TriageGroup selectedGroup;
         private GUIStyle heading, section, readable;
         private const int GroupPageSize = 6, DetailPageSize = 8;
-        private static readonly string[] Categories = { "All checks", "Input", "Animator", "Rendering" };
+        private static readonly string[] Categories = { "All checks", "Input", "Animator", "Rendering", "Pipeline" };
         private static readonly string[] Severities = { "All findings", "Definite risks", "Incomplete coverage", "Review and other" };
         private const int MaximumCombinedJsonBytes = 4 * 1024 * 1024;
         private string message = "No project preflight has run.";
@@ -116,9 +237,10 @@ namespace HPR.ProjectPreflight
                 unityVersion = Application.unityVersion,
                 input = HprInputReadinessAudit.Analyze(project),
                 animator = HprAnimatorContractAudit.ScanProject(),
-                rendering = HprRenderReadinessScanner.Scan(renderingFolder)
+                rendering = HprRenderReadinessScanner.Scan(renderingFolder),
+                pipeline = HprPipelineCompatibilityScanner.Scan(project, Application.unityVersion)
             };
-            report.status = Classify(report.input, report.animator, report.rendering);
+            report.status = Classify(report.input, report.animator, report.rendering, report.pipeline);
             return report;
         }
 
@@ -155,7 +277,13 @@ namespace HPR.ProjectPreflight
         internal static string Classify(InputAuditReport input, AnimatorContractReport animator,
             HprRenderReadinessReport rendering)
         {
-            string previous = Classify(input, animator);
+            return Classify(input, animator, rendering, null);
+        }
+
+        internal static string Classify(InputAuditReport input, AnimatorContractReport animator,
+            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline)
+        {
+            string previous = Classify(input, animator, rendering);
             if (previous == "INCOMPLETE" || rendering == null ||
                 rendering.status == "INCOMPLETE" || rendering.status == "NOT_SCANNED" ||
                 rendering.unverified != 0 || rendering.definiteFailures < 0 ||
@@ -172,6 +300,17 @@ namespace HPR.ProjectPreflight
             if (previous == "REVIEW_REQUIRED" || rendering.reviews > 0 ||
                 rendering.status == "REVIEW_REQUIRED" || severities.Any(IsReviewSeverity))
                 return "REVIEW_REQUIRED";
+            if (pipeline != null)
+            {
+                if (pipeline.findings == null ||
+                    (pipeline.status != "NO_ISSUES_IN_CHECKED_CONTRACTS" && pipeline.status != "REVIEW_REQUIRED"))
+                    return "INCOMPLETE";
+                if (pipeline.findings.Any(f => f == null || string.IsNullOrEmpty(f.severity) ||
+                    (f.severity != "INFO" && f.severity != "REVIEW" && f.severity != "WARNING")))
+                    return "INCOMPLETE";
+                if (pipeline.status == "REVIEW_REQUIRED" || pipeline.findings.Any(f => f.severity == "REVIEW" || f.severity == "WARNING"))
+                    return "REVIEW_REQUIRED";
+            }
             return rendering.status == "CLEAR_WITH_LIMITS" ?
                 "NO_ISSUES_IN_CHECKED_CONTRACTS" : "INCOMPLETE";
         }
@@ -183,7 +322,7 @@ namespace HPR.ProjectPreflight
         private static string EffectiveStatus(HprProjectPreflightReport report)
         {
             if (report==null) return "INCOMPLETE";
-            string actual=Classify(report.input,report.animator,report.rendering);
+            string actual=Classify(report.input,report.animator,report.rendering,report.pipeline);
             string declared=report.status;
             if (actual=="INCOMPLETE" || (declared!="ISSUES_FOUND" &&
                 declared!="REVIEW_REQUIRED" && declared!="NO_ISSUES_IN_CHECKED_CONTRACTS"))
@@ -210,7 +349,7 @@ namespace HPR.ProjectPreflight
         {
             if (string.IsNullOrEmpty(path) ||
                 !path.StartsWith("Assets/", StringComparison.Ordinal) ||
-                path.IndexOf('\\') >= 0 || path.IndexOf('\0') >= 0)
+                path.IndexOf('\') >= 0 || path.IndexOf('\0') >= 0)
                 return false;
             var segments = path.Substring("Assets/".Length).Split('/');
             foreach (var segment in segments)
@@ -349,6 +488,13 @@ namespace HPR.ProjectPreflight
                 case "NEW_API_WITHOUT_PACKAGE": return "Input System call without the package";
                 case "SCAN_INCOMPLETE": return "Part of the scan could not be verified";
                 case "SCAN_LIMIT": return "Scan limit reached";
+                case "PIPELINE_LOCK_FORMAT": return "Saved Pipeline lock data is incomplete";
+                case "PIPELINE_UNRESOLVED": return "Saved Pipeline version could not be resolved";
+                case "PIPELINE_VERSION_INVALID": return "Saved Pipeline version is invalid";
+                case "PRE_1_PIPELINE": return "Pre-1.x Pipeline package requires review";
+                case "STABLE_1X_POLICY": return "Pipeline is in the 1.x command-stability generation";
+                case "NO_RESOLVED_PIPELINE": return "No resolved Pipeline package was declared";
+                case "PROJECT_FILES_UNREADABLE": return "Project package files could not be read";
                 case "UNREADABLE_CONTROLLER": return "Animator Controller could not be inspected";
                 default:
                     if (string.IsNullOrWhiteSpace(rule)) return "Unspecified source finding";
@@ -383,6 +529,9 @@ namespace HPR.ProjectPreflight
                 foreach (var f in report.rendering.findings)
                     if (f != null) add(3,f.severity,f.code,f.assetPath,
                         (f.host ?? "") + (string.IsNullOrEmpty(f.shader) ? "" : " | Shader: "+f.shader),f.explanation);
+            if (report?.pipeline?.findings != null)
+                foreach (var f in report.pipeline.findings)
+                    if (f != null) add(4,f.severity,f.code,"", "", f.detail);
             return map.Values.OrderBy(g=>SeverityRank(g.Severity)).ThenBy(g=>g.Category)
                 .ThenBy(g=>g.Rule,StringComparer.Ordinal).ThenBy(g=>g.Asset,StringComparer.Ordinal)
                 .ThenBy(g=>g.Severity,StringComparer.Ordinal).ToList();
@@ -610,9 +759,11 @@ namespace HPR.ProjectPreflight
                 last.input.definiteRisks+" risks, "+last.input.uncertainRisks+" reviews")+
                 "     Animator: "+(last.animator==null?"unavailable":last.animator.definiteFindings+" findings")+
                 "     Rendering: "+(last.rendering==null?"unavailable":
-                last.rendering.definiteFailures+" broken, "+last.rendering.reviews+" reviews"),readable);
+                last.rendering.definiteFailures+" broken, "+last.rendering.reviews+" reviews")+
+                "     Pipeline: "+(last.pipeline==null?"unavailable":(last.pipeline.pipelineVersion??"not resolved")),readable);
             EditorGUILayout.LabelField("Input and Animator are project-wide. Rendering scope: "+(last.rendering==null?"unavailable":last.rendering.folder??"Assets")+
-                " | Pipeline: "+(last.rendering?.pipeline??"unknown"),readable);
+                " | Rendering Pipeline: "+(last.rendering?.pipeline??"unknown")+
+                " | Compatibility: "+(last.pipeline?.status??"unavailable"),readable);
             GUILayout.Space(5);
             GUILayout.Label("Issue triage",section);
             searchText=EditorGUILayout.TextField("Search findings",searchText??"");

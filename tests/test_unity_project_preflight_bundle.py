@@ -53,9 +53,11 @@ def test_bundle_wide_private_rights_and_truthful_ai_provenance():
     assert "three scanners' scope" in readme
     for name in ('HPRInputReadiness','HPRAnimatorContract','HPRRenderReadiness','HPRProjectPreflight'):
         assert name in license and name in notices
-    assert 'no commercial licence' in license.lower()
-    assert 'commercial redistribution and marketplace publication are not authorized' in readme.lower()
-    assert 'AI-assisted development' in notices
+    assert 'Extension license type' in license
+    assert 'seat' in license.lower()
+    assert 'commercial candidate' in readme.lower()
+    assert 'seller must complete the combined-package review' in readme.lower()
+    assert 'OpenAI Codex' in notices
     assert 'No outside paid shader' in notices
 
 
@@ -115,3 +117,13 @@ def test_rendering_fast_playmode_native_private_fixture_not_shipped():
                    'HPR_PROJECT_PREFLIGHT_REAL_UNITY6_DOMAIN_RELOAD_DISABLED_ACCEPTANCE_PASS'):
         assert marker in shell
     assert not (BUNDLE/'Assets/HPRProjectPreflight/Editor/HprProjectPreflightRenderingFastPlaymode.cs').exists()
+
+
+def test_combined_preflight_includes_pipeline_compatibility_feature_in_existing_root():
+ source=(ROOT/'unity/tools/release/preflight_bundle/Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs').read_text()
+ readme=(ROOT/'unity/tools/release/preflight_bundle/Assets/HPRProjectPreflight/README.md').read_text()
+ assert 'HprPipelineCompatibilityReport' in source
+ assert 'HprPipelineCompatibilityScanner' in source
+ assert 'PIPELINE_LOCK_FORMAT' in source and 'PRE_1_PIPELINE' in source and 'STABLE_1X_POLICY' in source
+ assert 'Classify(report.input, report.animator, report.rendering, report.pipeline)' in source
+ assert 'Pipeline compatibility' in readme

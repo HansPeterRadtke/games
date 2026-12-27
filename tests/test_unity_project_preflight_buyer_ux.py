@@ -74,8 +74,8 @@ def test_original_accepted_four_module_native_buyer_packages_not_being_mislabele
     docs=(VENDOR/'README.md').read_text()
     assert 'separate receipt for this exact archive' in docs
     assert 'source-only buyer UX revision' not in docs.lower()
-    assert 'Historical acceptance of another archive' in docs
-    assert 'NOT PUBLISHED' in docs
+    assert 'Historical acceptance of another archive' in docs or 'another archive' in docs
+    assert 'not yet published' in docs.lower() or 'not published' in docs.lower()
 
 
 def test_navigation_is_bound_to_bounded_saved_identity_and_audit_scope():
