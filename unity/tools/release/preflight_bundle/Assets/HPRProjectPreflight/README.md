@@ -1,12 +1,16 @@
 # HPR Project Preflight
 
-Read-only Unity Editor diagnostics for Input Readiness, Animator Controllers, saved rendering assets, and the resolved com.unity.pipeline package state used by automation workflows. Open **Tools > HPR > Project Preflight Bundle**, then select **Run Input + Animator + Rendering audits (read only)**. The separate Input, Animator and Rendering auditor windows remain available.
+Read-only Unity Editor diagnostics for Input Readiness, Animator Controllers, saved rendering assets, plus Unity 7 CoreCLR migration risks and the resolved com.unity.pipeline package state. Open **Tools > HPR > Project Preflight Bundle**, then select **Run Input + Animator + Rendering audits (read only)**. The separate Input, Animator and Rendering auditor windows remain available.
 
-The package contains one `Assets/HPRProjectPreflightSuite/` root with four first-party modules: `HPRInputReadiness`, `HPRAnimatorContract`, `HPRRenderReadiness`, and the combined `HPRProjectPreflight` window. Results must be interpreted with all three scanners' scope and safety limits.
+The package contains one Assets/HPRProjectPreflightSuite/ root with four first-party audit modules and a Unity 7/CoreCLR migration audit: HPRInputReadiness, HPRAnimatorContract, HPRRenderReadiness, the combined HPRProjectPreflight window, and the Unity 7 migration scanner. Results must be interpreted with each audit's scope and safety limits.
 
 ## Pipeline compatibility
 
 The combined audit also reads the saved project package manifest and lock file without writing them. It reports whether `com.unity.pipeline` is absent, unresolved, malformed, invalid, pre-1.x, or in the 1.x command-stability generation. A 1.x result is a compatibility signal only; it does not certify every CLI, agent skill, or project extension.
+
+## Unity 7 / CoreCLR migration review
+
+The combined audit includes a conservative source-pattern scan for documented Unity 7/CoreCLR migration risks. A match is a **REVIEW_REQUIRED** finding, not proof that the project will fail after upgrade; no automatic code or project changes are made. The scan is bounded to supported source/configuration file types and safe file-count and size limits. A clean result means no covered pattern was found in the checked files, not that the project is fully compatible with Unity 7 or CoreCLR.
 
 ## Review the results
 

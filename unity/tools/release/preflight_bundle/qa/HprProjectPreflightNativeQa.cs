@@ -60,7 +60,7 @@ public static class HprProjectPreflightNativeQa
               "Unsupported material folder was wrongly reported complete despite Animator errors");
 
         Check(report.status == HprProjectPreflightWindow.Classify(report.input, report.animator,
-              report.rendering, report.pipeline),
+              report.rendering, report.pipeline, report.unity7),
             "live combined status disagrees with independent classification");
         Check(HprProjectPreflightWindow.Classify(new InputAuditReport { result = "INCOMPLETE" },
                    new AnimatorContractReport { status = "NO_ISSUES_IN_CHECKED_CONTRACTS" }) == "INCOMPLETE",

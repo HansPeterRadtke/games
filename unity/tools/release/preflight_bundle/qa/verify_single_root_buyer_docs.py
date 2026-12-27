@@ -16,9 +16,9 @@ def audit(base:Path,stage:Path,native:dict|None=None)->dict:
     braw=require_regular(base/"SOURCE_ONLY_SINGLE_ROOT_PROVENANCE.json")
     original=json.loads(braw)
     version=json.loads(require_regular(stage/"SOURCE_ONLY_DOCUMENTATION_PROVENANCE.json"))
-    if original.get("schema")!="hpr-four-module-unified-source-v1":
+    if original.get("schema")!="hpr-five-module-unified-source-v1":
         raise VerifyError("Source is not exact verified single-root v1")
-    if (version.get("schema")!="hpr-four-module-unified-buyer-documentation-v2" or
+    if (version.get("schema")!="hpr-five-module-unified-buyer-documentation-v3" or
         version.get("status")!="PRIVATE_SOURCE_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED" or
         version.get("one_root")!="Assets/"+BUNDLE_ROOT or
         version.get("base_stage")!=str(base) or
@@ -28,10 +28,10 @@ def audit(base:Path,stage:Path,native:dict|None=None)->dict:
         raise VerifyError("Second-stage provenance altered")
     rows=original.get("original_source_rows",[])
     current=version.get("source_rows",[])
-    if len(rows)!=32 or len(current)!=32:
+    if len(rows)!=34 or len(current)!=34:
         raise VerifyError("Original source not complete")
     expected={};guids=set();scripts=0;changed=[]
-    if len({r["staged"] for r in current})!=32:
+    if len({r["staged"] for r in current})!=34:
         raise VerifyError("Duplicate source manifest row")
     changed_keys={"Assets/"+BUNDLE_ROOT+"/"+k for k in REVISIONS}
     if set(version.get("changed_original_readmes",{}))!=changed_keys:
@@ -66,7 +66,7 @@ def audit(base:Path,stage:Path,native:dict|None=None)->dict:
         if path.endswith(".cs"):scripts+=1
         if len(path)>=150:raise VerifyError("Unity submission path too long")
         expected[path]=after
-    if len(guids)!=20 or scripts!=4 or len(changed)!=3:
+    if len(guids)!=21 or scripts!=5 or len(changed)!=0:
         raise VerifyError("Missing original 20 GUIDs, four scripts or exactly three README fixes")
     parent="Assets/"+BUNDLE_ROOT+".meta"
     if (require_regular(base/parent)!=require_regular(stage/parent) or
@@ -86,7 +86,7 @@ def audit(base:Path,stage:Path,native:dict|None=None)->dict:
     for file in (stage/"Assets").rglob("*"):
         if file.is_symlink():raise VerifyError("Symlink in buyer stage")
         if file.is_file():observed[str(file.relative_to(stage))]=file
-    if set(observed)!=set(expected) or len(observed)!=35 or version.get("staged_assets_and_metas")!=35:
+    if set(observed)!=set(expected) or len(observed)!=37 or version.get("staged_assets_and_metas")!=37:
         raise VerifyError("Extra or missing buyer-stage source file")
     if {x.name for x in (stage/"Assets").iterdir()}!={BUNDLE_ROOT,BUNDLE_ROOT+".meta"}:
         raise VerifyError("Stage violates single-root layout")

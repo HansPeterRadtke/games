@@ -50,7 +50,7 @@ def test_original_buyer_roots_and_meta_guids_preserved():
         assert match,m
         ids.append(match.group(1))
     assert len(ids)==len(set(ids))==6
-    assert set(f.name for f in VENDOR.rglob('*.cs')) == {'HprProjectPreflightWindow.cs'}
+    assert set(f.name for f in VENDOR.rglob('*.cs')) == {'HprProjectPreflightWindow.cs','HprUnity7MigrationScanner.cs'}
     assert not any((VENDOR/'Editor'/n).exists() for n in
                    ['ContractTests.cs','StubPreflightEditor.cs','StubPreflightReports.cs'])
 

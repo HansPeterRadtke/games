@@ -50,7 +50,7 @@ def test_bundle_wide_private_rights_and_truthful_ai_provenance():
     readme=(bundle/'README.md').read_text()
     license=(bundle/'LICENSE.md').read_text()
     notices=(bundle/'ThirdPartyNotices.md').read_text()
-    assert "three scanners' scope" in readme
+    assert "each audit's scope and safety limits" in readme
     for name in ('HPRInputReadiness','HPRAnimatorContract','HPRRenderReadiness','HPRProjectPreflight'):
         assert name in license and name in notices
     assert 'Extension license type' in license
@@ -127,14 +127,14 @@ def test_combined_preflight_includes_pipeline_compatibility_feature_in_existing_
  assert 'HprPipelineCompatibilityReport' in source
  assert 'HprPipelineCompatibilityScanner' in source
  assert 'PIPELINE_LOCK_FORMAT' in source and 'PRE_1_PIPELINE' in source and 'STABLE_1X_POLICY' in source
- assert 'Classify(report.input, report.animator, report.rendering, report.pipeline)' in source
+ assert 'Classify(report.input, report.animator, report.rendering, report.pipeline, report.unity7)' in source
  assert 'Pipeline compatibility' in readme
 
 
-def test_four_module_classification_does_not_recurse_into_itself():
-    src=(BUNDLE/'Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs').read_text()
-    start=src.index('internal static string Classify(InputAuditReport input, AnimatorContractReport animator,\n            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline)')
-    end=src.index('private static bool IsReviewSeverity',start)
+def test_unity7_classification_does_not_recurse_into_itself():
+    src=(BUNDLE/"Assets/HPRProjectPreflight/Editor/HprProjectPreflightWindow.cs").read_text()
+    start=src.index("internal static string Classify(InputAuditReport input, AnimatorContractReport animator,\n            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline, HprUnity7MigrationReport unity7)")
+    end=src.index("private static bool IsReviewSeverity",start)
     body=src[start:end]
     assert 'string previous = Classify(input, animator);' in body
     assert 'string previous = Classify(input, animator, rendering);' not in body

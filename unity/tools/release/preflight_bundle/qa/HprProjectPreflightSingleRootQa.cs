@@ -21,6 +21,7 @@ public static class HprProjectPreflightSingleRootQa
             Check(!AssetDatabase.IsValidFolder("Assets/"+name),"unexpected old standalone folder "+name);
         }
         Check(AssetDatabase.LoadMainAssetAtPath(Root+"/START_HERE.md")!=null,"private installation guide imported");
+        Check(File.Exists(Root+"/HPRProjectPreflight/Editor/HprUnity7MigrationScanner.cs"),"Unity 7 migration scanner imported");
     }
     public static void Export()
     {
@@ -44,6 +45,10 @@ public static class HprProjectPreflightSingleRootQa
         b.status="NO_ISSUES_IN_CHECKED_CONTRACTS";a.result="RISKS_FOUND";c.status="UNRECOGNIZED_RENDER_STATUS";
         Check(HprProjectPreflightWindow.Classify(a,b,c)=="INCOMPLETE","unknown rendering with input risk must not pass");
         c.status="CLEAR_WITH_LIMITS";a.result="NO_OBVIOUS_RISK_DETECTED";
+        var u=new HprUnity7MigrationReport { status="NO_ISSUES_IN_CHECKED_CONTRACTS", findings=new HprUnity7Finding[0] };
+        Check(HprProjectPreflightWindow.Classify(a,b,c,null,u)=="NO_ISSUES_IN_CHECKED_CONTRACTS","Unity 7 clean report passes");
+        u.status="REVIEW_REQUIRED"; u.findings=new[]{new HprUnity7Finding { severity="REVIEW", code="CORECLR_BINARYFORMATTER" }};
+        Check(HprProjectPreflightWindow.Classify(a,b,c,null,u)=="REVIEW_REQUIRED","Unity 7 review finding propagates");
         Check(HprProjectPreflightWindow.Classify(a,b,c)=="NO_ISSUES_IN_CHECKED_CONTRACTS","known good reports pass");
         HprProjectPreflightNativeQa.Run();
         Debug.Log("HPR_SINGLE_ROOT_NATIVE_BUYER_PASS");

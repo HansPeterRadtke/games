@@ -15,11 +15,6 @@ from stage_single_root_source import (
     require_regular, check_ordinary_directory,
 )
 HERE_GUID=hashlib.sha256(b"hpr-project-preflight-suite-original-start-here-v1").hexdigest()[:32]
-README_PATCHES={
-    "HPRAnimatorContract/README.md": [
-        ("1. Import the HPR Animator Contract Audit .unitypackage",None),
-    ],
-}
 # Exact source strings, deliberately verified with one_match.
 ANIMATOR_OLD="1. Import the HPR Animator Contract Audit "+chr(96)+".unitypackage"+chr(96)+" into a Unity project. The tool adds only this "+chr(96)+"Assets/HPRAnimatorContract"+chr(96)+" folder."
 ANIMATOR_NEW="1. After separately approved Unity Editor packaging and clean buyer acceptance, import the HPR Project Preflight Suite as ONE package. The bundled Animator module is inside Assets/HPRProjectPreflightSuite/HPRAnimatorContract, alongside Input, Rendering and the combined Editor window. Do not install the historical four-root private package alongside the new suite."
@@ -27,11 +22,7 @@ RENDER_OLD="Only files in "+chr(96)+"Assets/HPRRenderReadiness"+chr(96)+" are bu
 RENDER_NEW="In the unified Suite, only this module at Assets/HPRProjectPreflightSuite/HPRRenderReadiness is intended as future buyer source"
 COMBINED_OLD="The package contains exactly four namespaced first-party vendor folders: "+", ".join(chr(96)+"Assets/"+v+"/"+chr(96) for v in ("HPRInputReadiness","HPRAnimatorContract","HPRRenderReadiness"))+", and "+chr(96)+"Assets/HPRProjectPreflight/"+chr(96)+"."
 COMBINED_NEW="The proposed single-root source candidate contains ONE Assets/HPRProjectPreflightSuite folder, with the four original namespaced first-party modules beneath it: HPRInputReadiness, HPRAnimatorContract, HPRRenderReadiness and HPRProjectPreflight. Do not install the historical four-root package alongside this suite; original Unity GUIDs would then appear at different paths."
-REVISIONS={
-    "HPRAnimatorContract/README.md":(ANIMATOR_OLD,ANIMATOR_NEW),
-    "HPRRenderReadiness/README.md":(RENDER_OLD,RENDER_NEW),
-    "HPRProjectPreflight/README.md":(COMBINED_OLD,COMBINED_NEW),
-}
+REVISIONS={}
 START_HERE="""# HPR Project Preflight Suite — original first-party source guide
 
 PRIVATE EVALUATION ONLY. This single-root source has NOT been exported from
@@ -41,8 +32,7 @@ Unity as a new package, accepted in a clean buyer project or licensed for sale.
 After lawful commercial rights and independently tested native Editor export,
 import the ONE approved Project Preflight Suite package into a clean Unity
 project. The complete source lives under Assets/HPRProjectPreflightSuite.
-Four module folders are HPRInputReadiness, HPRAnimatorContract,
-HPRRenderReadiness and HPRProjectPreflight. All original source asset GUIDs
+Five module areas are HPRInputReadiness, HPRAnimatorContract, HPRRenderReadiness, HPRProjectPreflight and Unity 7 migration/CoreCLR review.
 and module Editor scripts are preserved. Do not install the old four-root
 private package alongside this new suite: GUID/path collisions or unexpected
 moves can occur. Back up a project before attempting any future migration.
@@ -103,13 +93,13 @@ def create_stage(
     verify_direct_child(output,approved_root,False)
     raw=require_regular(base/"SOURCE_ONLY_SINGLE_ROOT_PROVENANCE.json")
     v1=json.loads(raw)
-    if (v1.get("schema")!="hpr-four-module-unified-source-v1" or
+    if (v1.get("schema")!="hpr-five-module-unified-source-v1" or
         v1.get("status")!="SOURCE_ONLY_STAGE_NOT_NATIVE_TESTED_NOT_PUBLISHED" or
         v1.get("one_package_root")!="Assets/"+BUNDLE_ROOT or
-        v1.get("original_meta_files")!=20 or
-        v1.get("original_asset_files")!=12 or
+        v1.get("original_meta_files")!=21 or
+        v1.get("original_asset_files")!=13 or
         v1.get("added_one_root_guid")!=NEW_ROOT_GUID or
-        len(v1.get("original_source_rows",[]))!=32):
+        len(v1.get("original_source_rows",[]))!=34):
         raise StageError("Unrecognized original one-root source stage")
     approved={}
     revisions={}
@@ -140,7 +130,7 @@ def create_stage(
                                 "new_sha256":hash_bytes(newcontent)}
                 content=newcontent
         approved[rel]=content
-    if len(original_guid)!=20 or len(original_sha)!=12 or len(revisions)!=3:
+    if len(original_guid)!=21 or len(original_sha)!=13 or len(revisions)!=0:
         raise StageError("Original roots/GUIDs or required README changes incomplete")
     root_meta=require_regular(base/("Assets/"+BUNDLE_ROOT+".meta"))
     if GUID_RE.findall(root_meta)!=[NEW_ROOT_GUID.encode()]:
@@ -176,12 +166,12 @@ def create_stage(
             with file.open("xb") as handle:handle.write(data)
             if require_regular(file)!=data:raise StageError("Source changed while writing new stage")
         manifest={
-            "schema":"hpr-four-module-unified-buyer-documentation-v2",
+            "schema":"hpr-five-module-unified-buyer-documentation-v3",
             "status":"PRIVATE_SOURCE_NOT_NATIVE_ACCEPTED_NOT_PUBLISHED",
             "one_root":"Assets/"+BUNDLE_ROOT,
             "base_stage":str(base),
             "base_manifest_sha256":hash_bytes(raw),
-            "original_guids_unchanged":20,
+            "original_guids_unchanged":21,
             "new_root_guid":NEW_ROOT_GUID,
             "new_guide_guid":HERE_GUID,
             "new_guide_sha256":hash_bytes(approved[guide]),

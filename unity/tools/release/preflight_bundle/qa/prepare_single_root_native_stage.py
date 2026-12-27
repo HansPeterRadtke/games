@@ -52,20 +52,9 @@ def prepare(base, docs, output, approved=APPROVED):
     if not output.is_absolute() or ".." in output.parts or approved not in output.parents or output.exists() or output.is_symlink():
         raise ValueError("Use a new output below the private producer root")
     original = audit_docs(base, docs)
-    if original["actual_staged_file_count"] != 35:
+    if original["actual_staged_file_count"] != 37:
         raise ValueError("Incorrect exact source scope")
-    updates = {
-        ROOT + "/START_HERE.md": (START_HERE, guide()),
-        ROOT + "/HPRAnimatorContract/README.md": (
-            ANIMATOR_NEW,
-            "1. For private evaluation, import only the exact Project Preflight Suite package identified in its native acceptance receipt. The Animator module is inside Assets/HPRProjectPreflightSuite/HPRAnimatorContract. Do not install the historical four-root package alongside it."),
-        ROOT + "/HPRRenderReadiness/README.md": (
-            RENDER_NEW,
-            "In this private unified Suite, the Rendering module resides at Assets/HPRProjectPreflightSuite/HPRRenderReadiness"),
-        ROOT + "/HPRProjectPreflight/README.md": (
-            COMBINED_NEW,
-            COMBINED_NEW.replace("The proposed single-root source candidate", "This private single-root package")),
-    }
+    updates = {ROOT + "/START_HERE.md": (START_HERE, guide())}
     files = {}
     for f in sorted((docs / "Assets").rglob("*")):
         if f.is_symlink():
@@ -78,7 +67,7 @@ def prepare(base, docs, output, approved=APPROVED):
                 old,new = updates[rel]
                 after = replace_once(before.decode("utf-8"), old, new).encode("utf-8")
             files[rel] = (before,after)
-    if len(files) != 35 or set(updates) - set(files):
+    if len(files) != 37 or set(updates) - set(files):
         raise ValueError("Incomplete exact staging inputs")
     created=False
     try:
@@ -112,7 +101,7 @@ def verify_package(stage, archive, buyer):
         raise ValueError("Unexpected private author input manifest")
     assets={}
     rows=record["files"]
-    if len(rows)!=35 or len({x["path"] for x in rows})!=35:
+    if len(rows)!=37 or len({x["path"] for x in rows})!=37:
         raise ValueError("Expected 35 exact staged files")
     for row in rows:
         rel=row["path"]
@@ -127,7 +116,7 @@ def verify_package(stage, archive, buyer):
                 raise ValueError("Missing original GUID")
             assets[target]={"guid":matches[0].decode(),"meta":raw,
                             "payload":None if (stage/target).is_dir() else require_regular(stage/target)}
-    if len(assets)!=22 or len({x["guid"] for x in assets.values()})!=22:
+    if len(assets)!=23 or len({x["guid"] for x in assets.values()})!=23:
         raise ValueError("Wrong exact one-root asset identities")
     expected_files={x["path"] for x in rows}
     observed={str(f.relative_to(stage)) for f in (stage/"Assets").rglob("*") if f.is_file()}

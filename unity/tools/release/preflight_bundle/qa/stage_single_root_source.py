@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a PRIVATE single-root Unity source staging tree from four original HPR modules.
+"""Create a PRIVATE single-root Unity source staging tree from five original HPR modules.
 
 This is NOT Unity ExportPackage, an imported Unity project, a buyer package,
 an Asset Store submission, a validated commercial license or a scene render.
@@ -29,8 +29,8 @@ GUID_RE = re.compile(rb"(?m)^guid:\s*([0-9a-f]{32})\s*$")
 MAX_FILES = 160
 MAX_PER_FILE = 4 * 1024 * 1024
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
-EXPECTED_ORIGINAL_FILE_PAYLOADS = 12
-EXPECTED_ORIGINAL_META_FILES = 20
+EXPECTED_ORIGINAL_FILE_PAYLOADS = 13
+EXPECTED_ORIGINAL_META_FILES = 21
 
 class StageError(ValueError):
     pass
@@ -147,7 +147,7 @@ def stage_source(
             })
     if original_meta != EXPECTED_ORIGINAL_META_FILES or original_files != EXPECTED_ORIGINAL_FILE_PAYLOADS:
         # Folder Assets are counted as .meta, not as physical directories.
-        # Four original roots, four original Editor folders and 12 authored files.
+        # Four original roots, four original Editor folders and 13 authored files.
         raise StageError(
             f"Unexpected original module file layout: {original_meta} meta, {original_files} files")
     if NEW_ROOT_GUID in guids:
@@ -182,7 +182,7 @@ def stage_source(
             if require_regular(target) != data:
                 raise StageError("Staged source differs from original")
         evidence={
-            "schema":"hpr-four-module-unified-source-v1",
+            "schema":"hpr-five-module-unified-source-v1",
             "status":"SOURCE_ONLY_STAGE_NOT_NATIVE_TESTED_NOT_PUBLISHED",
             "one_package_root":f"Assets/{BUNDLE_ROOT}",
             "added_one_root_guid":NEW_ROOT_GUID,

@@ -107,7 +107,7 @@ def verify(stage: Path, native_packages: dict[str,Path]) -> dict[str,Any]:
     if parsed.get("status")!="SOURCE_ONLY_STAGE_NOT_NATIVE_TESTED_NOT_PUBLISHED":
         raise LineageError("Unexpected stage provenance status")
     rows=parsed.get("original_source_rows")
-    if not isinstance(rows,list) or len(rows)!=32:
+    if not isinstance(rows,list) or len(rows)!=34:
         raise LineageError("Missing 32 original file/meta byte provenance entries")
     by_original={}
     current_guids=set()

@@ -22,13 +22,13 @@ def prepare(source, dest):
         raise ValueError('Require distinct fresh direct-child producer stage')
     check_ordinary_directory(source)
     manifest=json.loads(require_regular(source/'SOURCE_ONLY_SINGLE_ROOT_PROVENANCE.json'))
-    if manifest.get('schema') != 'hpr-four-module-unified-source-v1' or manifest.get('staged_file_total') != 33 or manifest.get('original_meta_files') != 20 or manifest.get('added_one_root_guid') != NEW_ROOT_GUID:
+    if manifest.get('schema') != 'hpr-five-module-unified-source-v1' or manifest.get('staged_file_total') != 35 or manifest.get('original_meta_files') != 21 or manifest.get('added_one_root_guid') != NEW_ROOT_GUID:
         raise ValueError('Unexpected source-only stage provenance')
     rows=manifest['original_source_rows']
     expected={r['staged']:r['sha256_original_and_staged'] for r in rows}
     expected[ROOT+'.meta']=manifest['root_folder_meta_sha256']
     observed={str(p.relative_to(source)):p for p in (source/'Assets').rglob('*') if p.is_file()}
-    if set(expected)!=set(observed) or len(observed)!=33 or any(p.is_symlink() for p in (source/'Assets').rglob('*')):
+    if set(expected)!=set(observed) or len(observed)!=35 or any(p.is_symlink() for p in (source/'Assets').rglob('*')):
         raise ValueError('Unverified source-only stage')
     for rel,path in observed.items():
         if sha(require_regular(path))!=expected[rel]: raise ValueError('Stage content differs: '+rel)
@@ -41,7 +41,7 @@ def prepare(source, dest):
             raw=require_regular(path); target=dest/rel; target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw);files[rel]={'sha256':sha(raw),'bytes':len(raw)}
         for rel,raw in ((ROOT+'/START_HERE.md',GUIDE.encode()),(ROOT+'/START_HERE.md.meta',META)):
             target=dest/rel;target.write_bytes(raw);files[rel]={'sha256':sha(raw),'bytes':len(raw)}
-        assert len(files)==35
+        assert len(files)==37
         record={'schema':'hpr-current-combined-native-author-stage-v1','source_stage':str(source),'source_manifest_sha256':sha(require_regular(source/'SOURCE_ONLY_SINGLE_ROOT_PROVENANCE.json')),'root':ROOT,'files':files,'original_guids':20,'root_guid':NEW_ROOT_GUID,'guide_guid':HERE_GUID,'status':'PRIVATE_NATIVE_AUTHOR_INPUT_NOT_ACCEPTANCE'}
         (dest/'NATIVE_AUTHOR_STAGE_MANIFEST.json').write_text(json.dumps(record,indent=2)+'\n')
         return record

@@ -40,7 +40,7 @@ def write_archive(stage,path,extra=None):
 
 def test_exact_version_neutral_guide_and_meta_preservation(candidate):
     _,base,docs,stage,result=candidate
-    assert len(result["files"])==35 and len(result["changed_docs"])==4
+    assert len(result["files"])==37 and len(result["changed_docs"])==1
     for row in result["files"]:
         p=row["path"]
         if not p.endswith(".md"):
@@ -57,7 +57,7 @@ def test_exact_version_neutral_guide_and_meta_preservation(candidate):
                          "default animator section displays no more than twelve"):
             assert obsolete not in text, (readme, obsolete)
     combined=(stage/N.ROOT/"HPRProjectPreflight/README.md").read_text()
-    assert "separate receipt for this exact archive" in combined
+    assert "Commercial Editor extension" in combined
     assert "same conservative overall result" in combined
     assert "Search findings" in combined
 
@@ -73,7 +73,7 @@ def test_exact_archive_identity_and_reject_extra_buyer_file(candidate):
     buyer=private/"buyer";shutil.copytree(stage/"Assets",buyer/"Assets")
     package=private/"fixture.unitypackage";write_archive(stage,package)
     report=N.verify_package(stage,package,buyer)
-    assert report["native_asset_identities"]==22 and report["exact_payloads"]==13
+    assert report["native_asset_identities"]==22 and report["exact_payloads"]==14
     rogue=buyer/N.ROOT/"unreviewed.cs";rogue.write_text("wrong")
     with pytest.raises(ValueError,match="Buyer root"):N.verify_package(stage,package,buyer)
 

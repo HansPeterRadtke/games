@@ -23,6 +23,7 @@ namespace HPR.ProjectPreflight
         public AnimatorContractReport animator;
         public HprRenderReadinessReport rendering;
         public HprPipelineCompatibilityReport pipeline;
+        public HprUnity7MigrationReport unity7;
     }
 
     [Serializable]
@@ -159,7 +160,7 @@ namespace HPR.ProjectPreflight
         private TriageGroup selectedGroup;
         private GUIStyle heading, section, readable;
         private const int GroupPageSize = 6, DetailPageSize = 8;
-        private static readonly string[] Categories = { "All checks", "Input", "Animator", "Rendering", "Pipeline" };
+        private static readonly string[] Categories = { "All checks", "Input", "Animator", "Rendering", "Pipeline", "Unity 7" };
         private static readonly string[] Severities = { "All findings", "Definite risks", "Incomplete coverage", "Review and other" };
         private const int MaximumCombinedJsonBytes = 4 * 1024 * 1024;
         private string message = "No project preflight has run.";
@@ -238,9 +239,10 @@ namespace HPR.ProjectPreflight
                 input = HprInputReadinessAudit.Analyze(project),
                 animator = HprAnimatorContractAudit.ScanProject(),
                 rendering = HprRenderReadinessScanner.Scan(renderingFolder),
-                pipeline = HprPipelineCompatibilityScanner.Scan(project, Application.unityVersion)
+                pipeline = HprPipelineCompatibilityScanner.Scan(project, Application.unityVersion),
+                unity7 = HprUnity7MigrationScanner.Scan(project)
             };
-            report.status = Classify(report.input, report.animator, report.rendering, report.pipeline);
+            report.status = Classify(report.input, report.animator, report.rendering, report.pipeline, report.unity7);
             return report;
         }
 
@@ -277,11 +279,11 @@ namespace HPR.ProjectPreflight
         internal static string Classify(InputAuditReport input, AnimatorContractReport animator,
             HprRenderReadinessReport rendering)
         {
-            return Classify(input, animator, rendering, null);
+            return Classify(input, animator, rendering, null, null);
         }
 
         internal static string Classify(InputAuditReport input, AnimatorContractReport animator,
-            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline)
+            HprRenderReadinessReport rendering, HprPipelineCompatibilityReport pipeline, HprUnity7MigrationReport unity7)
         {
             string previous = Classify(input, animator);
             if (previous == "INCOMPLETE" || rendering == null ||
@@ -311,6 +313,16 @@ namespace HPR.ProjectPreflight
                 if (pipeline.status == "REVIEW_REQUIRED" || pipeline.findings.Any(f => f.severity == "REVIEW" || f.severity == "WARNING"))
                     return "REVIEW_REQUIRED";
             }
+            if (unity7 != null)
+            {
+                if (unity7.findings == null ||
+                    (unity7.status != "NO_ISSUES_IN_CHECKED_CONTRACTS" && unity7.status != "REVIEW_REQUIRED"))
+                    return "INCOMPLETE";
+                if (unity7.findings.Any(f => f == null || f.severity != "REVIEW"))
+                    return "INCOMPLETE";
+                if (unity7.status == "REVIEW_REQUIRED" || unity7.findings.Length > 0)
+                    return "REVIEW_REQUIRED";
+            }
             return rendering.status == "CLEAR_WITH_LIMITS" ?
                 "NO_ISSUES_IN_CHECKED_CONTRACTS" : "INCOMPLETE";
         }
@@ -322,7 +334,7 @@ namespace HPR.ProjectPreflight
         private static string EffectiveStatus(HprProjectPreflightReport report)
         {
             if (report==null) return "INCOMPLETE";
-            string actual=Classify(report.input,report.animator,report.rendering,report.pipeline);
+            string actual=Classify(report.input,report.animator,report.rendering,report.pipeline,report.unity7);
             string declared=report.status;
             if (actual=="INCOMPLETE" || (declared!="ISSUES_FOUND" &&
                 declared!="REVIEW_REQUIRED" && declared!="NO_ISSUES_IN_CHECKED_CONTRACTS"))
@@ -494,6 +506,21 @@ namespace HPR.ProjectPreflight
                 case "PRE_1_PIPELINE": return "Pre-1.x Pipeline package requires review";
                 case "STABLE_1X_POLICY": return "Pipeline is in the 1.x command-stability generation";
                 case "NO_RESOLVED_PIPELINE": return "No resolved Pipeline package was declared";
+                case "CORECLR_MANAGED_DEBUGGER": return "ManagedDebugger API is not CoreCLR-compatible";
+                case "CORECLR_APPDOMAIN_GETASSEMBLIES": return "AppDomain assembly enumeration needs CoreCLR review";
+                case "CORECLR_APPDOMAIN_DOMAINUNLOAD": return "AppDomain.DomainUnload no longer fires on code reload";
+                case "CORECLR_BINARYFORMATTER": return "BinaryFormatter is obsolete under Unity 7 CoreCLR";
+                case "CORECLR_MONOPOSIX_PINVOKE": return "MonoPosixHelper P/Invoke may fail under CoreCLR";
+                case "CORECLR_NONCOMMON_ENCODING": return "Non-common text encoding needs CoreCLR review";
+                case "UNITY7_SURFACE_SHADER": return "Surface shader syntax is removed in Unity 7";
+                case "UNITY7_DOTS_JOURNALING": return "Legacy Entities journaling/debug API needs Unity 7 migration";
+                case "UNITY7_DOTS_HIERARCHY_MENU": return "Legacy Entities Hierarchy API is removed in Unity 7";
+                case "UNITY7_SERIALIZE_REFERENCE": return "SerializeReference usage needs Unity 7 serialization review";
+                case "UNITY7_PROGRESSIVE_CPU": return "Progressive CPU lightmapping is removed in Unity 7";
+                case "UNITY7_OPTIX_DENOISER": return "Optix denoiser is removed in Unity 7";
+                case "UNITY7_SCAN_LIMIT": return "Unity 7 migration scan hit its safety limit";
+                case "UNITY7_SCAN_INCOMPLETE": return "Unity 7 migration scan was incomplete";
+                case "UNITY7_ASSETS_UNREADABLE": return "Unity 7 migration scan could not read Assets";
                 case "PROJECT_FILES_UNREADABLE": return "Project package files could not be read";
                 case "UNREADABLE_CONTROLLER": return "Animator Controller could not be inspected";
                 default:
@@ -532,6 +559,9 @@ namespace HPR.ProjectPreflight
             if (report?.pipeline?.findings != null)
                 foreach (var f in report.pipeline.findings)
                     if (f != null) add(4,f.severity,f.code,"", "", f.detail);
+            if (report?.unity7?.findings != null)
+                foreach (var f in report.unity7.findings)
+                    if (f != null) add(5,f.severity,f.code,f.assetPath, f.line > 0 ? "Line "+f.line : "", f.detail);
             return map.Values.OrderBy(g=>SeverityRank(g.Severity)).ThenBy(g=>g.Category)
                 .ThenBy(g=>g.Rule,StringComparer.Ordinal).ThenBy(g=>g.Asset,StringComparer.Ordinal)
                 .ThenBy(g=>g.Severity,StringComparer.Ordinal).ToList();
@@ -763,7 +793,8 @@ namespace HPR.ProjectPreflight
                 "     Pipeline: "+(last.pipeline==null?"unavailable":(last.pipeline.pipelineVersion??"not resolved")),readable);
             EditorGUILayout.LabelField("Input and Animator are project-wide. Rendering scope: "+(last.rendering==null?"unavailable":last.rendering.folder??"Assets")+
                 " | Rendering Pipeline: "+(last.rendering?.pipeline??"unknown")+
-                " | Compatibility: "+(last.pipeline?.status??"unavailable"),readable);
+                " | Compatibility: "+(last.pipeline?.status??"unavailable")+
+                " | Unity 7: "+(last.unity7?.status??"unavailable"),readable);
             GUILayout.Space(5);
             GUILayout.Label("Issue triage",section);
             searchText=EditorGUILayout.TextField("Search findings",searchText??"");
