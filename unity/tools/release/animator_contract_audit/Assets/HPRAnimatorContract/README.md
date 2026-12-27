@@ -4,7 +4,7 @@ An Editor-only, read-only preflight for Unity Animator Controllers. The audit fi
 
 ## Quick start
 
-1. Import the HPR Animator Contract Audit `.unitypackage` into a Unity project. The tool adds only this `Assets/HPRAnimatorContract` folder.
+1. Import the HPR Project Preflight Suite `.unitypackage` into a Unity project. The Animator module is installed at `Assets/HPRProjectPreflightSuite/HPRAnimatorContract` alongside the Input, Rendering, and combined Preflight modules.
 2. Open **Tools > HPR > Animator Contract Audit**.
 3. Choose **Scan Animator Controllers (read only)**. The tool inspects editable `.controller` assets inside `Assets/`; it does not change animations, scenes, parameters, or project settings.
 4. For a finding, read the rule, parameter name, asset path and state or transition scope. Click **Select Controller** to select and highlight the affected Controller in the Project window. Inspect the named transition or state yourself before changing anything.

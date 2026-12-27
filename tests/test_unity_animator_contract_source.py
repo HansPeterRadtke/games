@@ -67,3 +67,10 @@ def test_asset_guids_stable_unique():
         assert m
         found.append(m.group(1))
     assert len(set(found)) == len(paths)
+
+
+def test_commercial_suite_animator_quick_start_uses_exact_one_root():
+    docs=(BASE/"Assets/HPRAnimatorContract/README.md").read_text()
+    assert "Import the HPR Project Preflight Suite" in docs
+    assert "Assets/HPRProjectPreflightSuite/HPRAnimatorContract" in docs
+    assert "Import the HPR Animator Contract Audit" not in docs
