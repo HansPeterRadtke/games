@@ -43,7 +43,18 @@ def test_buyer_readme_matches_verified_private_scope():
  text=(Path(__file__).parents[1]/'unity/tools/release/editor_automation_compatibility_preflight/Assets/HPRAutomationCompatibility/README.md').read_text()
  assert '0.1.2' in text and '2022.3.22f1' in text
  assert 'Tools > HPR > Automation Compatibility Preflight' in text
- assert 'not commercially licensed' in text
+ assert 'valid Asset Store purchase' in text
  for code in ('PIPELINE_LOCK_FORMAT','PIPELINE_UNRESOLVED','PIPELINE_VERSION_INVALID',
               'PRE_1_PIPELINE','STABLE_1X_POLICY','PROJECT_FILES_UNREADABLE','NO_RESOLVED_PIPELINE'):
   assert code in text
+
+
+def test_commercial_buyer_license_uses_asset_store_eula_without_private_only_conflict():
+ base=Path(__file__).parents[1]/'unity/tools/release/editor_automation_compatibility_preflight/Assets/HPRAutomationCompatibility'
+ license_text=(base/'LICENSE.md').read_text()
+ notices=(base/'ThirdPartyNotices.md').read_text()
+ assert 'Unity Asset Store End User License Agreement' in license_text
+ assert 'No commercial distribution or public upload is authorized' not in license_text
+ assert 'valid Asset Store purchase' in license_text
+ assert 'OpenAI Codex assistance' in notices
+ assert 'No third-party source code' in notices
