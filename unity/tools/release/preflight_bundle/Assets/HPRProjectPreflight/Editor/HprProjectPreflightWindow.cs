@@ -349,7 +349,7 @@ namespace HPR.ProjectPreflight
         {
             if (string.IsNullOrEmpty(path) ||
                 !path.StartsWith("Assets/", StringComparison.Ordinal) ||
-                path.IndexOf('\') >= 0 || path.IndexOf('\0') >= 0)
+                path.IndexOf('\\') >= 0 || path.IndexOf('\0') >= 0)
                 return false;
             var segments = path.Substring("Assets/".Length).Split('/');
             foreach (var segment in segments)
