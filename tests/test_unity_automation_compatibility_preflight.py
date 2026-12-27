@@ -37,3 +37,13 @@ def test_stable_unity_meta_guids_for_current_package():
   assert meta.is_file()
   assert re.search(r'(?m)^guid: ([0-9a-f]{32})$',meta.read_text()).group(1)==guid
  assert len(set(expected))==len(expected)
+
+
+def test_buyer_readme_matches_verified_private_scope():
+ text=(Path(__file__).parents[1]/'unity/tools/release/editor_automation_compatibility_preflight/Assets/HPRAutomationCompatibility/README.md').read_text()
+ assert '0.1.2' in text and '2022.3.22f1' in text
+ assert 'Tools > HPR > Automation Compatibility Preflight' in text
+ assert 'not commercially licensed' in text
+ for code in ('PIPELINE_LOCK_FORMAT','PIPELINE_UNRESOLVED','PIPELINE_VERSION_INVALID',
+              'PRE_1_PIPELINE','STABLE_1X_POLICY','PROJECT_FILES_UNREADABLE','NO_RESOLVED_PIPELINE'):
+  assert code in text

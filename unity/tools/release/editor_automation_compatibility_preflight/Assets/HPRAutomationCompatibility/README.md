@@ -5,3 +5,24 @@ Read-only local Editor diagnostic for Unity automation compatibility. It reports
 ## Diagnostic boundary
 
 The scanner resolves `com.unity.pipeline` from its matching package object in `packages-lock.json`, rather than searching for the next `version` string anywhere after the package name. This keeps the diagnostic deterministic when lock-file entries contain additional nested objects or unrelated version fields. The package remains read-only and private.
+
+## Buyer evaluation workflow (Unity 2022.3.22f1)
+
+1. Import the private `.unitypackage` into a disposable Unity project. Do not import it into a production project solely for evaluation.
+2. Open **Tools > HPR > Automation Compatibility Preflight**.
+3. Click **Review saved project state**. The window reads `Packages/manifest.json` and, if present, `Packages/packages-lock.json` from the open project. It does not write either file.
+4. Check the displayed Unity Editor version, resolved Pipeline version, and any diagnostic findings. A `REVIEW` result is a prompt for human inspection, not an automatic package-upgrade instruction.
+
+The following diagnostic outcomes are expected:
+
+- `NO_RESOLVED_PIPELINE`: no Pipeline declaration was found in the saved manifest.
+- `PIPELINE_LOCK_FORMAT`: Pipeline is declared, but the lock file has no `dependencies` object (including a missing lock file).
+- `PIPELINE_UNRESOLVED`: Pipeline is declared, but its resolved version could not be read from its matching lock entry.
+- `PIPELINE_VERSION_INVALID`: the resolved version does not start with a numeric major version.
+- `PRE_1_PIPELINE`: the resolved Pipeline major version is below one.
+- `STABLE_1X_POLICY`: the resolved Pipeline major version is one or later; this does not establish compatibility of installed automation clients.
+- `PROJECT_FILES_UNREADABLE`: the project files could not be read; inspect file access and project state.
+
+## Verified scope and limitations
+
+The private version 0.1.2 package was imported and compiled in a fresh Unity **2022.3.22f1** Editor project. Its imported C# script GUID and `Assembly-CSharp-Editor` identity were checked by a separate native Editor verification run. This does not establish GUI usability on every platform, compatibility with Unity 6, or Asset Store acceptance. No screenshots, sample projects, or Unity Pipeline binaries are included in this minimal package. The package is not commercially licensed; consult `LICENSE.md` before sharing or redistribution.
