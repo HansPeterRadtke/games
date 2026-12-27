@@ -1,4 +1,4 @@
-# HPR Input Compatibility Audit — internal candidate
+# HPR Input Compatibility Audit
 
 The **Input Compatibility Audit** is an Editor-only, read-only preflight for projects migrating between Unity's legacy Input Manager and the newer Input System. It does **not** convert, repair, or modify project assets. The only permitted write is an optional JSON report that you explicitly export to a new file.
 
@@ -14,4 +14,4 @@ If any **custom active Build Profile** is selected, the scanner reports **Unknow
 
 This is a **heuristic**, not a Roslyn compiler, full dependency graph, runtime test, or guarantee of compatibility. It can miss project-wide `global using` aliases, reflection, dynamic calls, complex custom defines, C# embedded source, external UPM or DLL assemblies, and scene EventSystem components such as `StandaloneInputModule`. It can also report false positives. Unknown branches are flagged for review rather than automatically deemed safe. Each source file is limited to one megabyte, the scan to ten thousand scripts, and the visible finding list to one thousand entries; exceeded limits make the audit explicitly **INCOMPLETE**. No project settings, scenes, code, packages, or existing report files are changed by scanning.
 
-For supported Editor versions and tested workflows, consult the separate receipt for the exact package being evaluated. Earlier tests of a standalone module do not establish compatibility for a combined archive. Verify custom active-profile overrides and target Player behavior separately. This module remains unpublished and is supplied for private evaluation; commercial rights and marketplace approval are separate requirements.
+The module is an Editor-only component of the commercial HPR Project Preflight Suite. Buyer rights, AI provenance and publication terms are documented in the suite license and provenance notices.

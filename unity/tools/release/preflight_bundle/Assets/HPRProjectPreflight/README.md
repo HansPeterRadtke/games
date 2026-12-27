@@ -2,7 +2,7 @@
 
 Read-only Unity Editor diagnostics for Input Readiness, Animator Controllers, saved rendering assets, and the resolved com.unity.pipeline package state used by automation workflows. Open **Tools > HPR > Project Preflight Bundle**, then select **Run Input + Animator + Rendering audits (read only)**. The separate Input, Animator and Rendering auditor windows remain available.
 
-The package contains exactly four namespaced first-party vendor folders: `Assets/HPRInputReadiness/`, `Assets/HPRAnimatorContract/`, `Assets/HPRRenderReadiness/`, and `Assets/HPRProjectPreflight/`. The scripts are **Editor-only**, and the default audit does not write assets, edit Player Settings, install packages, modify Animator Controllers, or upload files. Independent descriptions and limitations are in the Input, Animator and Rendering folders' READMEs. This bundle does not fix code or guarantee animation/runtime correctness. Results may be incomplete and must be interpreted with all three scanners' scope and safety limits.
+The package contains one `Assets/HPRProjectPreflightSuite/` root with four first-party modules: `HPRInputReadiness`, `HPRAnimatorContract`, `HPRRenderReadiness`, and the combined `HPRProjectPreflight` window. Results must be interpreted with all three scanners' scope and safety limits.
 
 ## Pipeline compatibility
 
@@ -27,4 +27,4 @@ Choose **Export combined JSON to NEW file** for the retained original module rec
 
 The individual module READMEs explain their coverage, limits and expected false positives. Results are not a guarantee of animation playback, input behavior, shader variants, rendering compatibility or Player correctness. For large projects, inspect incomplete coverage rather than treating a scan cap as a pass. Test the actual target Unity version and rendering environment before release.
 
-**Commercial candidate; not yet published.** The current source candidate is intended for integration into the existing HPR Project Preflight product. Native import/Editor compilation was verified in Unity 2022.3.22f1 for this combined module. See LICENSE.md and ThirdPartyNotices.md for buyer terms, AI disclosure and provenance. A separate receipt for this exact archive and Editor version must be retained for acceptance evidence. Historical acceptance of another archive does not establish this revision's compatibility. Seller must complete the combined-package review before submission.
+Commercial Editor extension. The suite is distributed as a single first-party package under the buyer terms in LICENSE.md and the provenance and AI disclosure in ThirdPartyNotices.md.

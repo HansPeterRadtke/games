@@ -40,4 +40,4 @@ It does **not** check imported `.fbx` subasset Controllers, Animator Override Co
 
 The audit does not create, rename, delete, repair or write Animator assets, change package dependencies, add runtime components, or upload data. The optional user-selected JSON export is the only intentional file write. There is no network service or external account dependency. The tool is compiled as an Editor script and should not be expected to run in a Player build.
 
-For supported Editor versions, import environments and graphical workflow evidence, consult the separate receipt for the exact package being evaluated. Earlier standalone or bundled tests do not establish compatibility for a different archive. Verify performance on your own project and actual animation playback separately. This module remains unpublished and supplied for private evaluation; commercial rights and marketplace approval are separate requirements.
+The module is an Editor-only component of the commercial HPR Project Preflight Suite. Buyer rights, AI provenance and publication terms are documented in the suite license and provenance notices.

@@ -70,12 +70,12 @@ def test_private_simulated_editor_and_real_unity_api_qa_sources_are_tracked():
     assert 'PRIVATE_PROJECT_PREFLIGHT_UI_AND_EXPORT_CONTRACT_PASS' in (QA/'ContractTests.cs').read_text()
 
 
-def test_original_accepted_four_module_native_buyer_packages_not_being_mislabeled():
+def test_current_combined_buyer_docs_use_commercial_one_root_language():
     docs=(VENDOR/'README.md').read_text()
-    assert 'separate receipt for this exact archive' in docs
+    assert 'Assets/HPRProjectPreflightSuite' in docs
     assert 'source-only buyer UX revision' not in docs.lower()
-    assert 'Historical acceptance of another archive' in docs or 'another archive' in docs
-    assert 'not yet published' in docs.lower() or 'not published' in docs.lower()
+    assert 'private evaluation' not in docs.lower()
+    assert 'not published' not in docs.lower()
 
 
 def test_navigation_is_bound_to_bounded_saved_identity_and_audit_scope():

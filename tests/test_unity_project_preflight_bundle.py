@@ -55,8 +55,10 @@ def test_bundle_wide_private_rights_and_truthful_ai_provenance():
         assert name in license and name in notices
     assert 'Extension license type' in license
     assert 'seat' in license.lower()
-    assert 'commercial candidate' in readme.lower()
-    assert 'seller must complete the combined-package review' in readme.lower()
+    assert 'Commercial Editor extension' in readme
+    assert 'Assets/HPRProjectPreflightSuite' in readme
+    assert 'private evaluation' not in readme.lower()
+    assert 'commercial candidate' not in readme.lower()
     assert 'OpenAI Codex' in notices
     assert 'No outside paid shader' in notices
 
