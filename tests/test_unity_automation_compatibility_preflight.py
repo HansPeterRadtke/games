@@ -58,3 +58,12 @@ def test_commercial_buyer_license_uses_asset_store_eula_without_private_only_con
  assert 'valid Asset Store purchase' in license_text
  assert 'OpenAI Codex assistance' in notices
  assert 'No third-party source code' in notices
+
+
+def test_extension_license_explains_per_installer_seat_requirement():
+ base=Path(__file__).parents[1]/'unity/tools/release/editor_automation_compatibility_preflight/Assets/HPRAutomationCompatibility'
+ license_text=(base/'LICENSE.md').read_text()
+ readme=(base/'README.md').read_text()
+ assert 'Extension license type' in license_text
+ assert 'seat' in license_text.lower() and 'each person' in license_text
+ assert 'does not administer seats' in readme

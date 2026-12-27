@@ -26,3 +26,7 @@ The following diagnostic outcomes are expected:
 ## Verified scope and limitations
 
 The private version 0.1.2 package was imported and compiled in a fresh Unity **2022.3.22f1** Editor project. Its imported C# script GUID and `Assembly-CSharp-Editor` identity were checked by a separate native Editor verification run. This does not establish GUI usability on every platform, compatibility with Unity 6, or Asset Store acceptance. No screenshots, sample projects, or Unity Pipeline binaries are included in this minimal package. The source candidate now contains a Unity Asset Store buyer-license notice. It does not itself constitute publication or a sale; buyer rights arise only after a valid Asset Store purchase under the applicable Unity Asset Store EULA. See `LICENSE.md` and `ThirdPartyNotices.md`.
+
+## Asset Store seat requirements
+
+This package is an Editor extension. If published under Unity Asset Store terms, the publisher must verify the product is configured with the correct Extension license type. Unity's current EULA FAQ states that an Extension asset requires a seat to be purchased and assigned for each person who installs it in a project. Confirm the final license type and seat workflow in the Publisher Portal before listing; this source package does not administer seats.
