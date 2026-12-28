@@ -1,9 +1,15 @@
-# Verified host layout and setup — 2026-12-28
+# Canonical host setup — updated 2026-12-29
 
-Canonical games repository on Nitro: /data/src/github/games, Git origin https://github.com/HansPeterRadtke/games, branch main. Project relative path: cross_platform_photorealistic_game/. The prior standalone nested Git metadata is historical and not the canonical publication location.
+Nitro canonical games repository: /data/src/github/games, remote https://github.com/HansPeterRadtke/games, branch main. Project: cross_platform_photorealistic_game/.
 
-ThinkStation (Windows): D:\data\src\github\games was absent when checked on 2026-12-28. D:\data\games exists but is a different collection of game directories, not a verified Git checkout of the canonical games repository. Earlier standalone proof artifacts exist at D:\data\src\github\cross_platform_photorealistic_game_shared and D:\data\src\github\cross_platform_photorealistic_game_unity; these are outside the canonical layout and are not the production checkout. When authorized and resource-admitted, establish the games repository at D:\data\src\github\games and use D:\data\src\github\games\cross_platform_photorealistic_game\ for the same project-relative structure. Preserve standalone evidence until the checkout and engine tests are verified.
+ThinkStation canonical games repository: D:\data\src\github\games, cloned from the same remote on main. The last verified canonical ThinkStation checkout passed the shared native Unity contract.
 
-ThinkStation Unity editors: 6000.0.3f1 and 6000.7.0f1; verified Unity batch contract on 6000.7.0f1. ThinkStation C++ compiler found: Strawberry GCC 4.9.2, supports C++14. Nitro GPU: RTX 3060 Laptop GPU. ThinkStation GPU: RTX 2080. Neither target had a discoverable Unreal Engine 5 editor; Nitro had Unity Hub without a discoverable Unity editor.
+ThinkStation Unity: 6000.7.0f1 is the verified engine. The project was verified to load the authoritative native C++ core through an x64 GameCore.dll compiled with the installed Visual Studio 2022 Community x64 C++ toolchain. The Unity contract passed twice, including native DLL loading, movement, collision, jump and jump-over-fence behavior.
 
-A resource-broker project-client status call returned project_client_refused_or_unverified in the current turn. No denied model or large host workload is to be launched; investigate admission through the existing broker before heavy builds, downloads, engine installation or rendering.
+ThinkStation Strawberry GCC 4.9.2 is 32-bit and is not suitable for the Unity x64 native plugin. The project uses the installed Visual Studio x64 compiler for the Windows Unity adapter while retaining C++14 compatibility for the shared core.
+
+Nitro has GCC 13 and the portable core passes there. Nitro still has no discoverable Unity editor binary. Neither target currently has a discoverable Unreal Engine 5 editor.
+
+The previous standalone ThinkStation proof directories and transfer archive were removed after the canonical checkout and native Unity contract were verified. The canonical project and remote Git history are authoritative.
+
+The Resource Broker project client returned project_client_refused_or_unverified during this work. No model or large rendering workload was launched under that refusal.
