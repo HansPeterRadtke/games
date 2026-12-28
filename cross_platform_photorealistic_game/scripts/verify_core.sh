@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build="${TMPDIR:-/tmp}/cross-platform-photoreal-core-$(id -u)"
+cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$build" --parallel 2
+ctest --test-dir "$build" --output-on-failure
