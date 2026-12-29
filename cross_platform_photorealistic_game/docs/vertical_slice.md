@@ -10,3 +10,5 @@ The equivalent Unreal adapter remains unimplemented beyond the initial boundary 
 Historical host evidence correction: ThinkStation Unreal Engine 5.5 and 5.2 were directly verified on 2026-12-27 at D:/Games/UE_5.5 and C:/Games/UE_5.2. The earlier statement that neither target had UE5 was incorrect; the Nitro UE5 absence was the only prior negative discovery. A fresh ThinkStation check is pending authorized machine access.
 
 Snapshot import is transactional and bounded: invalid, truncated, oversized, or trailing-content saves are rejected without changing the existing world. Current snapshots include interactable activation state; old snapshots without that section are not accepted. The Raspi C++ and C ABI tests exercise rollback on malformed input.
+
+Save snapshots now carry an explicit GCGS1 format marker; the loader rejects the wrong format before allocating or mutating world state.

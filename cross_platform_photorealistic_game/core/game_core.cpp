@@ -76,7 +76,7 @@ const std::vector<Event>& World::events() const { return events_; }
 
 std::string World::save_snapshot() const {
   std::ostringstream o; o.precision(17);
-  o<<tick_<<' '<<dt_<<' '<<entities_.size()<<'\n';
+  o<<"GCGS1 "<<tick_<<' '<<dt_<<' '<<entities_.size()<<'\n';
   for(const auto&e:entities_) o<<e.id<<' '<<e.transform.position.x<<' '<<e.transform.position.y<<' '<<e.transform.position.z<<' '<<e.transform.yaw<<' '<<e.velocity.x<<' '<<e.velocity.y<<' '<<e.velocity.z<<' '<<e.grounded<<'\n';
   o<<statics_.size()<<'\n';
   for(const auto&b:statics_) o<<b.min.x<<' '<<b.min.y<<' '<<b.min.z<<' '<<b.max.x<<' '<<b.max.y<<' '<<b.max.z<<'\n';
@@ -94,6 +94,8 @@ bool World::load_snapshot(const std::string& data){
   std::uint64_t next_tick=0;
   double next_dt=0;
   std::size_t n=0, s=0, count=0;
+  std::string magic;
+  if(!(i>>magic) || magic!="GCGS1") return false;
   if(!(i>>next_tick>>next_dt>>n) || n==0 || n>MaxEntities ||
      !std::isfinite(next_dt) || next_dt<=0 || next_dt>1) return false;
   std::vector<Entity> ents(n);

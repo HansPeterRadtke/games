@@ -15,7 +15,7 @@ int main(){
   w.enqueue(InputCommand(InputCommand::Type::Jump,0,0,0,2)); tick(w,8);
   for(int i=0;i<60;++i){ w.enqueue(InputCommand(InputCommand::Type::Move,1,0,0,static_cast<std::uint64_t>(3+i))); w.step(); }
   require(w.player().transform.position.x > 0.85,"jumped fence and continued movement");
-  auto snap=w.save_snapshot(); auto before=w.player().transform.position; World w2; require(w2.load_snapshot(snap),"snapshot reload succeeds"); require(std::abs(w2.player().transform.position.x-before.x)<1e-12,"reloaded x matches"); require(std::abs(w2.player().transform.position.y-before.y)<1e-12,"reloaded y matches");
+  auto snap=w.save_snapshot(); require(snap.rfind("GCGS1 ",0)==0,"snapshot carries format version"); auto before=w.player().transform.position; World w2; require(w2.load_snapshot(snap),"snapshot reload succeeds"); require(std::abs(w2.player().transform.position.x-before.x)<1e-12,"reloaded x matches"); require(std::abs(w2.player().transform.position.y-before.y)<1e-12,"reloaded y matches");
   World iw; Entity ip; ip.id=7; ip.transform.position=Vec3(1,0,0); iw.add_entity(ip);
   iw.add_interactable(Interactable{42,Vec3(1,0.9,0),1.5,false});
   require(iw.interact(42),"nearby object interaction succeeds");
@@ -29,6 +29,7 @@ int main(){
   const auto preserved=ir.save_snapshot();
   const auto preserved_tick=ir.tick();
   require(!ir.load_snapshot("broken"),"invalid snapshot rejected");
+  require(!ir.load_snapshot(std::string("BAD  ")+snap.substr(6)),"wrong snapshot magic rejected");
   require(!ir.load_snapshot(preserved.substr(0,preserved.size()-2)),"truncated snapshot rejected");
   require(!ir.load_snapshot("0 0.0166666667 999999999\n"),"oversized entity count rejected");
   require(!ir.load_snapshot(preserved+"trailing"),"trailing snapshot content rejected");
