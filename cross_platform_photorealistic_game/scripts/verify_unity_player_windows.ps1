@@ -10,7 +10,7 @@ $logDir = Join-Path $project 'engine-unity\Builds\Windows'
 $log = Join-Path $logDir 'world-slice-smoke.log'
 Remove-Item $log -Force -ErrorAction SilentlyContinue
 $quote = [char]34
-$arguments = "-batchmode -nographics --world-slice-smoke -logFile $quote$log$quote"
+$arguments = "--world-slice-smoke -logFile $quote$log$quote"
 $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
 try {
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
@@ -21,8 +21,14 @@ try {
     if (-not (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1' -SimpleMatch -Quiet)) {
         throw 'Unity player did not prove the scene and native gameplay contract'
     }
+    $passLine = Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=' -SimpleMatch | Select-Object -Last 1
+    $screenshot = ($passLine.Line -split ' screenshot=', 2)[1].Trim()
+    if (-not (Test-Path -LiteralPath $screenshot) -or (Get-Item -LiteralPath $screenshot).Length -lt 1024) {
+        throw "Unity player screenshot missing or too small: $screenshot"
+    }
+    $imageHash = (Get-FileHash -LiteralPath $screenshot -Algorithm SHA256).Hash
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-    Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash log=$log"
+    Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash screenshot=$screenshot screenshot_sha256=$imageHash log=$log"
 } finally {
     if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
 }

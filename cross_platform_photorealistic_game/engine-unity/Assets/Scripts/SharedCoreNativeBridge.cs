@@ -125,14 +125,31 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             if (gamecore_interactable_activated(world, 42) != 1)
                 throw new Exception("Collected artifact not restored from file");
             SyncVisuals();
-            Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1");
-            Application.Quit(0);
+            var screenshot = Path.Combine(Application.persistentDataPath, "world-slice-proof.png");
+            if (File.Exists(screenshot)) File.Delete(screenshot);
+            ScreenCapture.CaptureScreenshot(screenshot);
+            StartCoroutine(CompleteSmokeAfterScreenshot(screenshot));
         }
         catch (Exception ex)
         {
             Debug.LogError("WORLD_SLICE_PLAYER_FAIL " + ex);
             Application.Quit(1);
         }
+    }
+
+    private IEnumerator CompleteSmokeAfterScreenshot(string screenshot)
+    {
+        // ScreenCapture writes asynchronously; require actual image bytes before PASS.
+        for (int i = 0; i < 120 && (!File.Exists(screenshot) || new FileInfo(screenshot).Length < 1024); i++)
+            yield return null;
+        if (!File.Exists(screenshot) || new FileInfo(screenshot).Length < 1024)
+        {
+            Debug.LogError("WORLD_SLICE_PLAYER_FAIL screenshot missing or empty: " + screenshot);
+            Application.Quit(1);
+            yield break;
+        }
+        Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=" + screenshot);
+        Application.Quit(0);
     }
 
     private static GameObject Primitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
