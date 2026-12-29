@@ -47,6 +47,8 @@ int main() {
     GameCoreHandle* restored=gamecore_create();
     require(gamecore_snapshot_load(restored,bytes,size)==1,"snapshot load");
     require(gamecore_interactable_activated(restored,42)==1,"interaction persisted");
+    require(gamecore_snapshot_load(restored,"bad",3)==0,"bad C ABI snapshot rejected");
+    require(gamecore_interactable_activated(restored,42)==1,"C ABI failed load preserves interaction");
     require(std::abs(gamecore_player_x(restored)-gamecore_player_x(world))<1e-12,"player transform persisted");
     gamecore_destroy(restored);
     gamecore_destroy(world);

@@ -26,5 +26,12 @@ int main(){
   World far; Entity fp; fp.id=8; fp.transform.position=Vec3(-5,0,0); far.add_entity(fp);
   far.add_interactable(Interactable{43,Vec3(2,0.9,0),1.5,false});
   require(!far.interact(43),"out-of-range interaction is rejected");
-  std::cout << "PASS movement, collision, jump, interaction range/state, save/reload\n";
+  const auto preserved=ir.save_snapshot();
+  const auto preserved_tick=ir.tick();
+  require(!ir.load_snapshot("broken"),"invalid snapshot rejected");
+  require(!ir.load_snapshot(preserved.substr(0,preserved.size()-2)),"truncated snapshot rejected");
+  require(!ir.load_snapshot("0 0.0166666667 999999999\n"),"oversized entity count rejected");
+  require(!ir.load_snapshot(preserved+"trailing"),"trailing snapshot content rejected");
+  require(ir.tick()==preserved_tick && ir.save_snapshot()==preserved,"failed loads leave state unchanged");
+  std::cout << "PASS movement, collision, jump, interaction range/state, save/reload, corrupt-save rollback\n";
 }

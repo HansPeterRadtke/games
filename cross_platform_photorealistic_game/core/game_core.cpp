@@ -86,14 +86,59 @@ std::string World::save_snapshot() const {
 }
 
 bool World::load_snapshot(const std::string& data){
-  std::istringstream i(data); std::size_t n=0, s=0; if(!(i>>tick_>>dt_>>n)) return false;
-  std::vector<Entity> ents(n); for(auto&e:ents){ int g=0; if(!(i>>e.id>>e.transform.position.x>>e.transform.position.y>>e.transform.position.z>>e.transform.yaw>>e.velocity.x>>e.velocity.y>>e.velocity.z>>g)) return false; e.grounded=(g!=0); }
-  if(!(i>>s)) return false;
+  // Parse into temporaries so a corrupt or truncated save cannot mutate live state.
+  // These bounds also prevent untrusted snapshot counts from allocating huge arrays.
+  constexpr std::size_t MaxEntities=4096, MaxBoxes=65536, MaxInteractables=65536;
+  if(data.size()>16*1024*1024) return false;
+  std::istringstream i(data);
+  std::uint64_t next_tick=0;
+  double next_dt=0;
+  std::size_t n=0, s=0, count=0;
+  if(!(i>>next_tick>>next_dt>>n) || n==0 || n>MaxEntities ||
+     !std::isfinite(next_dt) || next_dt<=0 || next_dt>1) return false;
+  std::vector<Entity> ents(n);
+  for(auto& e:ents){
+    int grounded=0;
+    if(!(i>>e.id>>e.transform.position.x>>e.transform.position.y>>e.transform.position.z
+       >>e.transform.yaw>>e.velocity.x>>e.velocity.y>>e.velocity.z>>grounded) ||
+       (grounded!=0 && grounded!=1)) return false;
+    const auto& p=e.transform.position;
+    const auto& v=e.velocity;
+    if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z)||
+       !std::isfinite(e.transform.yaw)||!std::isfinite(v.x)||
+       !std::isfinite(v.y)||!std::isfinite(v.z)) return false;
+    e.grounded=(grounded==1);
+  }
+  if(!(i>>s) || s>MaxBoxes) return false;
   std::vector<Aabb> boxes(s);
-  for(auto&b:boxes) if(!(i>>b.min.x>>b.min.y>>b.min.z>>b.max.x>>b.max.y>>b.max.z)) return false;
-  std::size_t count=0; if(!(i>>count)) return false; std::vector<Interactable> items(count);
-  for(auto&v:items){ int a=0; if(!(i>>v.id>>v.position.x>>v.position.y>>v.position.z>>v.radius>>a)) return false; v.activated=(a!=0); }
-  entities_=std::move(ents); statics_=std::move(boxes); interactables_=std::move(items); queue_.clear(); events_.push_back({Event::Type::StateRestored,tick_,entities_.empty()?0:entities_.front().id,"snapshot"}); return true;
+  for(auto& b:boxes){
+    if(!(i>>b.min.x>>b.min.y>>b.min.z>>b.max.x>>b.max.y>>b.max.z)) return false;
+    if(!std::isfinite(b.min.x)||!std::isfinite(b.min.y)||!std::isfinite(b.min.z)||
+       !std::isfinite(b.max.x)||!std::isfinite(b.max.y)||!std::isfinite(b.max.z)||
+       b.min.x>b.max.x||b.min.y>b.max.y||b.min.z>b.max.z) return false;
+  }
+  if(!(i>>count) || count>MaxInteractables) return false;
+  std::vector<Interactable> items(count);
+  for(auto& v:items){
+    int active=0;
+    if(!(i>>v.id>>v.position.x>>v.position.y>>v.position.z>>v.radius>>active) ||
+       (active!=0 && active!=1)) return false;
+    if(!std::isfinite(v.position.x)||!std::isfinite(v.position.y)||
+       !std::isfinite(v.position.z)||!std::isfinite(v.radius)||
+       v.radius<0) return false;
+    v.activated=(active==1);
+  }
+  i>>std::ws;
+  if(!i.eof()) return false;
+  tick_=next_tick;
+  dt_=next_dt;
+  entities_=std::move(ents);
+  statics_=std::move(boxes);
+  interactables_=std::move(items);
+  queue_.clear();
+  events_.clear();
+  events_.push_back({Event::Type::StateRestored,tick_,entities_.front().id,"snapshot"});
+  return true;
 }
 
 } // namespace gamecore
