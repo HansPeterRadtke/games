@@ -28,6 +28,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private ulong sequence;
     private float accumulator;
     private bool jumpQueued;
+    private bool smokeMode;
     private const float Tick = 1f / 60f;
     private Transform playerVisual;
     private Transform cameraTransform;
@@ -77,8 +78,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (world == IntPtr.Zero) throw new Exception("Could not create shared game world.");
         CreateEnvironment();
         SyncVisuals();
-        if (Array.Exists(Environment.GetCommandLineArgs(), arg => arg == "--world-slice-smoke"))
-            StartCoroutine(RunPlayerSmoke());
+        smokeMode = Array.Exists(Environment.GetCommandLineArgs(), arg => arg == "--world-slice-smoke");
+        if (smokeMode) StartCoroutine(RunPlayerSmoke());
     }
 
     private IEnumerator RunPlayerSmoke()
@@ -91,8 +92,40 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 GameObject.Find("InteractableArtifact") == null || playerVisual == null ||
                 cameraTransform == null || cameraTransform.GetComponent<Camera>() == null)
                 throw new Exception("Required world-slice visuals or camera missing");
-            RunContract();
-            Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 native_contract=1");
+            // Exercise the same native world that drives the visible player, not a
+            // separate throwaway contract world.
+            var startX = gamecore_player_x(world);
+            for (int tick = 0; tick < 720; tick++)
+            {
+                var z = (tick > 300 && tick < 480) ? 0.35 : 0.0;
+                gamecore_move(world, 1, z, ++sequence);
+                if (tick == 90 || tick == 330) gamecore_jump(world, ++sequence);
+                gamecore_step(world);
+                if (tick % 60 == 0) SyncVisuals();
+            }
+            SyncVisuals();
+            var reachedX = gamecore_player_x(world);
+            if (reachedX < 3.0 || reachedX <= startX + 5.0)
+                throw new Exception("Visible player did not traverse the workshop");
+            if (Math.Abs(playerVisual.position.x - reachedX) > 0.001f)
+                throw new Exception("Visible player transform diverged from native world");
+            if (gamecore_interact(world, 42) != 1)
+                throw new Exception("Player failed to collect artifact");
+            artifactVisual.gameObject.SetActive(false);
+            if (artifactVisual.gameObject.activeSelf)
+                throw new Exception("Collected artifact remains visible");
+            Save();
+            var savedX = gamecore_player_x(world);
+            for (int i = 0; i < 30; i++) { gamecore_move(world, -1, 0, ++sequence); gamecore_step(world); }
+            if (Math.Abs(gamecore_player_x(world) - savedX) < 0.01)
+                throw new Exception("Post-save movement did not change state");
+            Load();
+            if (Math.Abs(gamecore_player_x(world) - savedX) > 0.0001)
+                throw new Exception("Player position not restored from file");
+            if (gamecore_interactable_activated(world, 42) != 1)
+                throw new Exception("Collected artifact not restored from file");
+            SyncVisuals();
+            Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1");
             Application.Quit(0);
         }
         catch (Exception ex)
@@ -159,7 +192,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (world == IntPtr.Zero) return;
+        if (world == IntPtr.Zero || smokeMode) return;
         accumulator += Time.fixedDeltaTime;
         while (accumulator >= Tick)
         {
@@ -174,7 +207,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     private void Update()
     {
-        if (world == IntPtr.Zero) return;
+        if (world == IntPtr.Zero || smokeMode) return;
         if (Input.GetKeyDown(KeyCode.Space)) jumpQueued = true;
         if (Input.GetKeyDown(KeyCode.E))
             message = gamecore_interact(world, 42) != 0 ? "Artifact collected." : "Move closer to the artifact.";

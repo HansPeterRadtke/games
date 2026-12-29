@@ -18,7 +18,7 @@ try {
     }
     if ($process.ExitCode -ne 0) { throw "Unity player exited with code $($process.ExitCode)" }
     if (-not (Test-Path $log)) { throw 'Unity player produced no smoke-test log' }
-    if (-not (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 native_contract=1' -SimpleMatch -Quiet)) {
+    if (-not (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1' -SimpleMatch -Quiet)) {
         throw 'Unity player did not prove the scene and native gameplay contract'
     }
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
