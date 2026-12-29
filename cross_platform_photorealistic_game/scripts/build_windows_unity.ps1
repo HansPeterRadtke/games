@@ -16,3 +16,6 @@ if ($code -ne 0) { if (Test-Path $log) { Get-Content $log -Tail 100 }; exit $cod
 if (-not (Test-Path (Join-Path $project 'Builds\Windows\Workshop.exe'))) { throw 'Unity reported success but executable is missing.' }
 Remove-Item $log -Force -ErrorAction SilentlyContinue
 Write-Host 'Windows standalone build PASS'
+
+& (Join-Path $PSScriptRoot 'verify_unity_player_windows.ps1') -ProjectRoot $ProjectRoot
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

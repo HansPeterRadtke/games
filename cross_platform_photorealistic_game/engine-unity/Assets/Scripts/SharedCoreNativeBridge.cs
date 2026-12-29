@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
@@ -74,6 +75,29 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (world == IntPtr.Zero) throw new Exception("Could not create shared game world.");
         CreateEnvironment();
         SyncVisuals();
+        if (Array.Exists(Environment.GetCommandLineArgs(), arg => arg == "--world-slice-smoke"))
+            StartCoroutine(RunPlayerSmoke());
+    }
+
+    private IEnumerator RunPlayerSmoke()
+    {
+        yield return null;
+        try
+        {
+            if (GameObject.Find("Ground") == null || GameObject.Find("Fence") == null ||
+                GameObject.Find("Workshop") == null || GameObject.Find("Workbench") == null ||
+                GameObject.Find("InteractableArtifact") == null || playerVisual == null ||
+                cameraTransform == null || cameraTransform.GetComponent<Camera>() == null)
+                throw new Exception("Required world-slice visuals or camera missing");
+            RunContract();
+            Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 native_contract=1");
+            Application.Quit(0);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("WORLD_SLICE_PLAYER_FAIL " + ex);
+            Application.Quit(1);
+        }
     }
 
     private static GameObject Primitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
