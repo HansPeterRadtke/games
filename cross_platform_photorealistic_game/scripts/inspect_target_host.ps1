@@ -31,6 +31,7 @@ $gitBranch = git branch --show-current 2>$null
 $gitDirty = -not [string]::IsNullOrWhiteSpace((git status --porcelain 2>$null))
 $projectVersion = Join-Path $root 'engine-unity\ProjectSettings\ProjectVersion.txt'
 
+$versionText = if (Test-Path $projectVersion) { Get-Content $projectVersion -Raw } else { $null }
 $result = [ordered]@{
   timestamp_utc = (Get-Date).ToUniversalTime().ToString('o')
   computer = $env:COMPUTERNAME
@@ -45,7 +46,7 @@ $result = [ordered]@{
   git_head = $gitHead
   git_branch = $gitBranch
   git_dirty = $gitDirty
-  project_unity_version = (if (Test-Path $projectVersion) { Get-Content $projectVersion -Raw } else { $null })
+  project_unity_version = $versionText
 }
 
 $out = Join-Path $root 'artifacts\target-host-inspection.json'

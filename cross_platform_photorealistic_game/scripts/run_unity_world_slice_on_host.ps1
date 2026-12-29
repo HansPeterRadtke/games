@@ -7,9 +7,17 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $RepoRoot).Path
 Set-Location $root
 
+$dirty = git status --porcelain
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect local Git status' }
+if (-not [string]::IsNullOrWhiteSpace(($dirty | Out-String))) {
+    throw 'Refusing to overwrite an existing dirty target-host checkout'
+}
 git fetch origin $Branch
+if ($LASTEXITCODE -ne 0) { throw 'Git fetch failed' }
 git checkout $Branch
+if ($LASTEXITCODE -ne 0) { throw 'Git checkout failed' }
 git pull --ff-only origin $Branch
+if ($LASTEXITCODE -ne 0) { throw 'Git fast-forward pull failed' }
 
 $unity = "C:\Program Files\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe"
 if (-not (Test-Path -LiteralPath $unity)) { throw "Unity editor not found: $unity" }
