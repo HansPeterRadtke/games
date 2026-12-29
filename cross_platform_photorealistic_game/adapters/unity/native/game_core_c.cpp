@@ -13,6 +13,30 @@ GAMECORE_API GameCoreHandle* gamecore_create() {
     gamecore::populate_workshop_slice(*h->world);
     return h;
 }
+// Stable geometry ABI: six bounds in meters, X/Y/Z min then X/Y/Z max.
+// Index 0 is ground, 1 fence, 2 workshop wall.
+GAMECORE_API int gamecore_world_box(int index, double* six_values, int capacity) {
+    if(!six_values || capacity<6 || index<0 || index>2) return 0;
+    const gamecore::Aabb boxes[]={
+        {gamecore::Vec3(gamecore::WorldSliceLayout::GroundMinX,-0.1,gamecore::WorldSliceLayout::GroundMinZ),
+         gamecore::Vec3(gamecore::WorldSliceLayout::GroundMaxX,0,gamecore::WorldSliceLayout::GroundMaxZ)},
+        {gamecore::Vec3(gamecore::WorldSliceLayout::FenceMinX,gamecore::WorldSliceLayout::FenceMinY,gamecore::WorldSliceLayout::FenceMinZ),
+         gamecore::Vec3(gamecore::WorldSliceLayout::FenceMaxX,gamecore::WorldSliceLayout::FenceMaxY,gamecore::WorldSliceLayout::FenceMaxZ)},
+        {gamecore::Vec3(gamecore::WorldSliceLayout::WorkshopMinX,gamecore::WorldSliceLayout::WorkshopMinY,gamecore::WorldSliceLayout::WorkshopMinZ),
+         gamecore::Vec3(gamecore::WorldSliceLayout::WorkshopMaxX,gamecore::WorldSliceLayout::WorkshopMaxY,gamecore::WorldSliceLayout::WorkshopMaxZ)}
+    };
+    const auto& b=boxes[index];
+    six_values[0]=b.min.x; six_values[1]=b.min.y; six_values[2]=b.min.z;
+    six_values[3]=b.max.x; six_values[4]=b.max.y; six_values[5]=b.max.z;
+    return 1;
+}
+GAMECORE_API int gamecore_world_artifact(double* xyz, int capacity) {
+    if(!xyz || capacity<3) return 0;
+    xyz[0]=gamecore::WorldSliceLayout::ArtifactX;
+    xyz[1]=gamecore::WorldSliceLayout::ArtifactY;
+    xyz[2]=gamecore::WorldSliceLayout::ArtifactZ;
+    return 1;
+}
 GAMECORE_API void gamecore_destroy(GameCoreHandle* h) { if(!h)return; delete h->world; delete h; }
 GAMECORE_API void gamecore_move(GameCoreHandle* h,double x,double z,std::uint64_t seq) {
     if(h) h->world->enqueue(gamecore::InputCommand(gamecore::InputCommand::Type::Move,x,0,z,seq));

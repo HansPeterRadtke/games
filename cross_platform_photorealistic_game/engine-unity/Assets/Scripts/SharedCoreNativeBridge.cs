@@ -8,6 +8,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 {
     private const string Lib = "GameCore";
     [DllImport(Lib)] private static extern IntPtr gamecore_create();
+    [DllImport(Lib)] private static extern int gamecore_world_box(int index, [Out] double[] sixValues, int capacity);
+    [DllImport(Lib)] private static extern int gamecore_world_artifact([Out] double[] xyz, int capacity);
     [DllImport(Lib)] private static extern void gamecore_destroy(IntPtr handle);
     [DllImport(Lib)] private static extern void gamecore_move(IntPtr handle, double x, double z, ulong sequence);
     [DllImport(Lib)] private static extern void gamecore_jump(IntPtr handle, ulong sequence);
@@ -112,13 +114,34 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         return go;
     }
 
+    private static Vector3 CoreBoxCenter(int index)
+    {
+        var b = new double[6];
+        if (gamecore_world_box(index, b, b.Length) != 1)
+            throw new Exception("Shared core world box query failed: " + index);
+        return new Vector3((float)((b[0]+b[3])*.5), (float)((b[1]+b[4])*.5), (float)((b[2]+b[5])*.5));
+    }
+
+    private static Vector3 CoreBoxSize(int index)
+    {
+        var b = new double[6];
+        if (gamecore_world_box(index, b, b.Length) != 1)
+            throw new Exception("Shared core world box query failed: " + index);
+        return new Vector3((float)(b[3]-b[0]), (float)(b[4]-b[1]), (float)(b[5]-b[2]));
+    }
+
     private void CreateEnvironment()
     {
-        Primitive(PrimitiveType.Plane, "Ground", new Vector3(0,-0.05f,0), new Vector3(2,1,2), new Color(.28f,.32f,.27f));
-        Primitive(PrimitiveType.Cube, "Fence", new Vector3(.175f,.4f,0), new Vector3(.35f,.8f,1.2f), new Color(.34f,.25f,.16f));
-        Primitive(PrimitiveType.Cube, "Workshop", new Vector3(4.25f,1.0f,0), new Vector3(.5f,2.0f,4.0f), new Color(.42f,.43f,.40f));
+        Primitive(PrimitiveType.Cube, "Ground", CoreBoxCenter(0), CoreBoxSize(0), new Color(.28f,.32f,.27f));
+        Primitive(PrimitiveType.Cube, "Fence", CoreBoxCenter(1), CoreBoxSize(1), new Color(.34f,.25f,.16f));
+        Primitive(PrimitiveType.Cube, "Workshop", CoreBoxCenter(2), CoreBoxSize(2), new Color(.42f,.43f,.40f));
         Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
-        artifactVisual = Primitive(PrimitiveType.Sphere, "InteractableArtifact", new Vector3(3.5f,.9f,0), new Vector3(.35f,.35f,.35f), new Color(.1f,.75f,.95f)).transform;
+        var artifact = new double[3];
+        if (gamecore_world_artifact(artifact,artifact.Length) != 1)
+            throw new Exception("Shared core artifact query failed");
+        artifactVisual = Primitive(PrimitiveType.Sphere, "InteractableArtifact",
+            new Vector3((float)artifact[0],(float)artifact[1],(float)artifact[2]),
+            new Vector3(.35f,.35f,.35f), new Color(.1f,.75f,.95f)).transform;
         var player = Primitive(PrimitiveType.Capsule, "Player", new Vector3(-3,.9f,0), new Vector3(.7f,1.8f,.7f), new Color(.75f,.72f,.62f));
         playerVisual = player.transform;
         var cam = new GameObject("FollowCamera");

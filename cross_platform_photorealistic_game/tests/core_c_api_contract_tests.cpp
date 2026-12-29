@@ -5,6 +5,8 @@
 extern "C" {
 struct GameCoreHandle;
 GameCoreHandle* gamecore_create();
+int gamecore_world_box(int,double*,int);
+int gamecore_world_artifact(double*,int);
 void gamecore_destroy(GameCoreHandle*);
 void gamecore_move(GameCoreHandle*,double,double,std::uint64_t);
 void gamecore_jump(GameCoreHandle*,std::uint64_t);
@@ -23,6 +25,14 @@ static void require(bool ok,const char* why) {
 }
 
 int main() {
+    double box[6]={};
+    require(gamecore_world_box(1,box,6)==1,"fence geometry query");
+    require(box[0]==0.0 && box[3]==0.35 && box[4]==0.8,"shared fence bounds");
+    require(gamecore_world_box(9,box,6)==0,"out-of-range geometry rejected");
+    require(gamecore_world_box(1,box,5)==0,"undersized geometry buffer rejected");
+    double artifact[3]={};
+    require(gamecore_world_artifact(artifact,3)==1,"artifact geometry query");
+    require(artifact[0]==3.5 && artifact[1]==0.9,"shared artifact position");
     GameCoreHandle* world=gamecore_create();
     require(world!=nullptr,"create");
     for(std::uint64_t i=0;i<40;++i) {
