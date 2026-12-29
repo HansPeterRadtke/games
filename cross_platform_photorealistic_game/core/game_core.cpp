@@ -143,4 +143,20 @@ bool World::load_snapshot(const std::string& data){
   return true;
 }
 
+void populate_workshop_slice(World& world){
+  Entity player;
+  player.id=1;
+  player.transform.position=Vec3(-3,0,0);
+  world.add_entity(player);
+  world.add_static_box(Aabb(Vec3(WorldSliceLayout::GroundMinX,-0.1,WorldSliceLayout::GroundMinZ),
+                            Vec3(WorldSliceLayout::GroundMaxX,0,WorldSliceLayout::GroundMaxZ)));
+  world.add_static_box(Aabb(Vec3(WorldSliceLayout::FenceMinX,WorldSliceLayout::FenceMinY,WorldSliceLayout::FenceMinZ),
+                            Vec3(WorldSliceLayout::FenceMaxX,WorldSliceLayout::FenceMaxY,WorldSliceLayout::FenceMaxZ)));
+  world.add_static_box(Aabb(Vec3(WorldSliceLayout::WorkshopMinX,WorldSliceLayout::WorkshopMinY,WorldSliceLayout::WorkshopMinZ),
+                            Vec3(WorldSliceLayout::WorkshopMaxX,WorldSliceLayout::WorkshopMaxY,WorldSliceLayout::WorkshopMaxZ)));
+  world.add_interactable(Interactable{WorldSliceLayout::ArtifactId,
+    Vec3(WorldSliceLayout::ArtifactX,WorldSliceLayout::ArtifactY,WorldSliceLayout::ArtifactZ),
+    WorldSliceLayout::ArtifactRadius,false});
+}
+
 } // namespace gamecore

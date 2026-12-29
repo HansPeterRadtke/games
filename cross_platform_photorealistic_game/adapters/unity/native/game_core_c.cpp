@@ -10,11 +10,7 @@ extern "C" {
 struct GameCoreHandle { gamecore::World* world; };
 GAMECORE_API GameCoreHandle* gamecore_create() {
     auto* h = new GameCoreHandle{new gamecore::World()};
-    gamecore::Entity player; player.id=1; player.transform.position=gamecore::Vec3(-2,0,0);
-    h->world->add_entity(player);
-    h->world->add_static_box(gamecore::Aabb(gamecore::Vec3(0,0,-1),gamecore::Vec3(0.5,0.8,1)));
-    h->world->add_static_box(gamecore::Aabb(gamecore::Vec3(3,0,-0.55),gamecore::Vec3(4,0.9,0.55)));
-    h->world->add_interactable(gamecore::Interactable{42,gamecore::Vec3(3.5,0.9,0),1.7,false});
+    gamecore::populate_workshop_slice(*h->world);
     return h;
 }
 GAMECORE_API void gamecore_destroy(GameCoreHandle* h) { if(!h)return; delete h->world; delete h; }

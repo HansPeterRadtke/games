@@ -24,6 +24,30 @@ struct Entity {
   bool grounded=true;
 };
 
+struct WorldSliceLayout {
+  static constexpr double GroundMinX=-4.0;
+  static constexpr double GroundMaxX=10.0;
+  static constexpr double GroundMinZ=-3.0;
+  static constexpr double GroundMaxZ=3.0;
+  static constexpr double FenceMinX=0.0;
+  static constexpr double FenceMaxX=0.35;
+  static constexpr double FenceMinY=0.0;
+  static constexpr double FenceMaxY=0.8;
+  static constexpr double FenceMinZ=-0.6;
+  static constexpr double FenceMaxZ=0.6;
+  static constexpr double WorkshopMinX=4.0;
+  static constexpr double WorkshopMaxX=4.5;
+  static constexpr double WorkshopMinY=0.0;
+  static constexpr double WorkshopMaxY=2.0;
+  static constexpr double WorkshopMinZ=-2.0;
+  static constexpr double WorkshopMaxZ=2.0;
+  static constexpr double ArtifactX=3.5;
+  static constexpr double ArtifactY=0.9;
+  static constexpr double ArtifactZ=0.0;
+  static constexpr double ArtifactRadius=1.7;
+  static constexpr std::uint32_t ArtifactId=42;
+};
+
 class World {
 public:
   explicit World(double fixed_dt = 1.0/60.0);
@@ -50,5 +74,7 @@ private:
   double dt_;
   std::uint64_t tick_=0;
 };
+
+void populate_workshop_slice(World& world);
 
 } // namespace gamecore

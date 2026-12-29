@@ -7,15 +7,7 @@
 
 using namespace gamecore;
 
-static World make_world() {
-  World w;
-  Entity player; player.id=1; player.transform.position=Vec3(-3,0,0); w.add_entity(player);
-  w.add_static_box(Aabb(Vec3(-4,-0.1,-3),Vec3(10,0,3)));
-  w.add_static_box(Aabb(Vec3(0,0,-0.6),Vec3(0.35,0.8,0.6)));
-  w.add_static_box(Aabb(Vec3(4,0,-2),Vec3(4.5,2,2)));
-  w.add_interactable(Interactable{42,Vec3(3.2,0.9,0),1.7,false});
-  return w;
-}
+static World make_world() { World w; populate_workshop_slice(w); return w; }
 
 int main(int argc,char** argv) {
   const std::string save_path = argc>1 ? argv[1] : "world_slice.save";

@@ -11,13 +11,9 @@ void UGameCoreWorldComponent::BeginPlay()
 {
     Super::BeginPlay();
     World = MakeUnique<gamecore::World>(FixedStep);
-    gamecore::Entity Player;
-    Player.id = 1;
-    const FVector Initial = GetOwner() ? GetOwner()->GetActorLocation() : FVector(-200,0,0);
-    Player.transform.position = gamecore::Vec3(Initial.X / 100.0, Initial.Z / 100.0, Initial.Y / 100.0);
-    World->add_entity(Player);
-    World->add_static_box(gamecore::Aabb(gamecore::Vec3(0,0,-1),gamecore::Vec3(.5,1.1,1)));
-    World->add_interactable(gamecore::Interactable{42,gamecore::Vec3(2,.9,0),1.7,false});
+    gamecore::populate_workshop_slice(*World);
+    if (GetOwner())
+        GetOwner()->SetActorLocation(FVector(-300,0,0));
 }
 
 void UGameCoreWorldComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)

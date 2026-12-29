@@ -115,11 +115,11 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private void CreateEnvironment()
     {
         Primitive(PrimitiveType.Plane, "Ground", new Vector3(0,-0.05f,0), new Vector3(2,1,2), new Color(.28f,.32f,.27f));
-        Primitive(PrimitiveType.Cube, "Fence", new Vector3(.25f,.4f,0), new Vector3(.5f,.8f,2), new Color(.34f,.25f,.16f));
-        Primitive(PrimitiveType.Cube, "Workshop", new Vector3(7,1.5f,0), new Vector3(3,3,4), new Color(.42f,.43f,.40f));
+        Primitive(PrimitiveType.Cube, "Fence", new Vector3(.175f,.4f,0), new Vector3(.35f,.8f,1.2f), new Color(.34f,.25f,.16f));
+        Primitive(PrimitiveType.Cube, "Workshop", new Vector3(4.25f,1.0f,0), new Vector3(.5f,2.0f,4.0f), new Color(.42f,.43f,.40f));
         Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
         artifactVisual = Primitive(PrimitiveType.Sphere, "InteractableArtifact", new Vector3(3.5f,.9f,0), new Vector3(.35f,.35f,.35f), new Color(.1f,.75f,.95f)).transform;
-        var player = Primitive(PrimitiveType.Capsule, "Player", new Vector3(-2,.9f,0), new Vector3(.7f,1.8f,.7f), new Color(.75f,.72f,.62f));
+        var player = Primitive(PrimitiveType.Capsule, "Player", new Vector3(-3,.9f,0), new Vector3(.7f,1.8f,.7f), new Color(.75f,.72f,.62f));
         playerVisual = player.transform;
         var cam = new GameObject("FollowCamera");
         cameraTransform = cam.transform;
