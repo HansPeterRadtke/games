@@ -26,6 +26,12 @@ try {
     if (-not (Test-Path -LiteralPath $screenshot) -or (Get-Item -LiteralPath $screenshot).Length -lt 1024) {
         throw "Unity player screenshot missing or too small: $screenshot"
     }
+    $bytes = [System.IO.File]::ReadAllBytes($screenshot)
+    if ($bytes.Length -lt 1024 -or $bytes[0] -ne 137 -or $bytes[1] -ne 80 -or
+        $bytes[2] -ne 78 -or $bytes[3] -ne 71 -or $bytes[4] -ne 13 -or
+        $bytes[5] -ne 10 -or $bytes[6] -ne 26 -or $bytes[7] -ne 10) {
+        throw 'Screenshot is not a valid PNG signature'
+    }
     $imageHash = (Get-FileHash -LiteralPath $screenshot -Algorithm SHA256).Hash
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
     Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash screenshot=$screenshot screenshot_sha256=$imageHash log=$log"
