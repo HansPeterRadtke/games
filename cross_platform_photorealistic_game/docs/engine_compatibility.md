@@ -6,6 +6,6 @@ The ThinkStation Unity 6000.7.0f1 batch-mode native adapter contract previously 
 
 Nitro has Unity Hub but no discoverable Unity editor binary. Nitro's prior UE5 search found no editor, but the latest full Nitro filesystem inventory has not been completed. Do not claim a current Nitro UE5 absence based only on that older search.
 
-The portable core is C++14-compatible. ThinkStation's Strawberry GCC 4.9.2 is 32-bit and cannot produce the x64 Unity plugin; the Windows native adapter uses the installed Visual Studio x64 toolchain. Nitro's C++ core tests passed using the local GNU compiler.
+The portable core is C++14-compatible. ThinkStation's Strawberry GCC 4.9.2 is 32-bit and cannot produce the x64 Unity plugin; the Windows native adapter uses the installed Visual Studio x64 toolchain. The base portable core was previously tested on Nitro. The expanded interaction/C ABI contract in this increment was run on Raspi (ARM64), not Nitro; a fresh Nitro run is still pending authorized machine access.
 
 Neither UE5 adapter compilation nor a UE5 playable scene has yet been run. The Unreal plugin is source scaffolding only.
