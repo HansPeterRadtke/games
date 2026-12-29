@@ -1,5 +1,4 @@
 #include "game_core.hpp"
-#include <cassert>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -28,9 +27,21 @@ static std::string run_sequence() {
   return w.save_snapshot();
 }
 
+static std::uint64_t fnv1a64(const std::string& value) {
+  std::uint64_t hash=14695981039346656037ULL;
+  for(unsigned char c:value) {
+    hash^=c;
+    hash*=1099511628211ULL;
+  }
+  return hash;
+}
+
 int main(){
   const auto a=run_sequence();
   const auto b=run_sequence();
-  assert(a==b);
-  std::cout << "PASS deterministic replay bytes identical; size=" << a.size() << "\n";
+  if(a!=b) { std::cerr << "FAIL deterministic replay snapshots differ\n"; return 1; }
+  const auto digest=fnv1a64(a);
+  if(digest!=7084761088992230480ULL) { std::cerr << "FAIL golden replay digest drifted: " << digest << "\n"; return 2; }
+  std::cout << "PASS deterministic replay bytes identical; size=" << a.size()
+            << " fnv1a64=" << digest << "\n";
 }
