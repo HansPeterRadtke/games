@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/artifacts/target-host-inspection.txt"
+mkdir -p "$(dirname "$OUT")"
+{
+  echo "timestamp_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "host=$(hostname)"
+  echo "os=$(uname -a)"
+  echo "cpu=$(nproc 2>/dev/null || true)"
+  echo "ram=$(free -h 2>/dev/null | awk '/^Mem:/{print $2}')"
+  echo "gpu=$(lspci 2>/dev/null | grep -Ei 'VGA|3D|Display' || true)"
+  echo "storage=$(df -h "$ROOT" | tail -1)"
+  echo "git_head=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+  echo "git_branch=$(git -C "$ROOT" branch --show-current 2>/dev/null || true)"
+  echo "git_dirty=$(test -n "$(git -C "$ROOT" status --porcelain 2>/dev/null)" && echo yes || echo no)"
+  echo "unity=$(find /opt /usr/local /usr -type f \( -name Unity -o -name Unity.exe \) 2>/dev/null | head -20)"
+  echo "unreal=$(find /opt /usr/local /usr -maxdepth 5 -type f -name UnrealEditor 2>/dev/null | head -20)"
+  echo "blender=$(command -v blender || true)"
+  echo "cmake=$(cmake --version 2>/dev/null | head -1 || true)"
+} > "$OUT"
+cat "$OUT"

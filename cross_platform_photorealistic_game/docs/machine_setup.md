@@ -26,3 +26,8 @@ The ThinkStation was previously inspected as Windows with an RTX 2080 (8 GB) and
 ## Current access boundary
 
 The exact enrolled project client returned project_client_refused_or_unverified. Its source explicitly filters the owner-dynamic-* namespace out of the named-service resource roster, treating dynamic workers as non-production service identities. This permanent worker therefore cannot obtain a named-service booking through that client as currently configured. Read-only broker status is available, but does not grant machine access or authorize workloads. Do not bypass this filter or use remote machine tools until an authorized project booking/route exists.
+
+## Target-host inspection
+
+Before the first authorized target-host run, execute scripts/inspect_target_host.ps1 on Windows hosts or scripts/inspect_target_host.sh on Linux hosts from the canonical project checkout. The scripts record the actual host identity, operating system, GPU information where available, RAM, storage, Unity/Unreal/Blender discovery and Git state under artifacts/target-host-inspection.*. These records are execution evidence, not historical assumptions; do not substitute the older ThinkStation inventory for a fresh inspection.
+\nThe same host inspection is available as scripts/inspect_target_host.ps1 for Windows targets.\n
