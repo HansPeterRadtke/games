@@ -1,0 +1,66 @@
+import copy
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "manifest_validator", ROOT / "assets/tools/validate_manifests.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class ManifestContractTests(unittest.TestCase):
+    def setUp(self):
+        self.valid = json.loads(
+            (ROOT / "assets/schema/primitive-workshop.manifest.json").read_text()
+        )
+
+    def test_project_blockout_manifest_is_valid(self):
+        self.assertEqual(MODULE.validate_data(self.valid), [])
+
+    def test_unknown_license_is_allowed_but_not_misrepresented(self):
+        data = copy.deepcopy(self.valid)
+        data["license"] = {"name": "unverified source", "status": "unknown"}
+        self.assertEqual(MODULE.validate_data(data), [])
+
+    def test_verified_license_requires_source_url(self):
+        data = copy.deepcopy(self.valid)
+        data["license"] = {"name": "CC-BY", "status": "verified"}
+        self.assertTrue(any("source URL" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_invalid_coordinate_convention(self):
+        data = copy.deepcopy(self.valid)
+        data["coordinates"]["handedness"] = "ambidextrous"
+        self.assertTrue(any("handedness" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_negative_lod_hysteresis(self):
+        data = copy.deepcopy(self.valid)
+        data["lods"][0]["hysteresis_m"] = -0.1
+        self.assertTrue(any("hysteresis" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_duplicate_lod_levels(self):
+        data = copy.deepcopy(self.valid)
+        data["lods"].append(copy.deepcopy(data["lods"][0]))
+        self.assertTrue(any("unique" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_non_integer_geometry_counts(self):
+        data = copy.deepcopy(self.valid)
+        data["geometry"]["triangle_count"] = 1.5
+        self.assertTrue(any("triangle_count" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_bad_provenance_hash(self):
+        data = copy.deepcopy(self.valid)
+        data["provenance"]["content_hash_sha256"] = "not-a-hash"
+        self.assertTrue(any("64 hexadecimal" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_invalid_timestamp(self):
+        data = copy.deepcopy(self.valid)
+        data["provenance"]["created_utc"] = "yesterday"
+        self.assertTrue(any("ISO-8601" in e for e in MODULE.validate_data(data)))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

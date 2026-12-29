@@ -1,40 +1,137 @@
 #!/usr/bin/env python3
-"""Dependency-free checks for required asset provenance and interchange metadata."""
+"""Dependency-free validation for neutral game-asset manifests."""
 import argparse
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 
 REQUIRED = {"asset_id", "source", "license", "units", "coordinates", "geometry",
             "materials", "collision", "lods", "provenance"}
+FORMATS = {"glTF", "GLB", "FBX", "OBJ", "USD", "BLEND", "procedural"}
+LICENSE_STATES = {"verified", "restricted", "unknown", "original"}
+HASH_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
-def validate(path):
-    data = json.loads(path.read_text(encoding="utf-8"))
+
+def validate_data(data):
     errors = []
+    if not isinstance(data, dict):
+        return ["manifest root must be an object"]
     missing = sorted(REQUIRED - data.keys())
     if missing:
         errors.append("missing fields: " + ", ".join(missing))
+    for key in ("asset_id", "source"):
+        if key in data and (not isinstance(data[key], str) or not data[key].strip()):
+            errors.append(f"{key} must be a non-empty string")
     if data.get("units") != "meters":
         errors.append("units must be meters")
-    lic = data.get("license", {})
-    if lic.get("status") not in {"verified", "restricted", "unknown", "original"}:
+
+    license_data = data.get("license")
+    if not isinstance(license_data, dict):
+        errors.append("license must be an object")
+        license_data = {}
+    status = license_data.get("status")
+    if status not in LICENSE_STATES:
         errors.append("license status must be explicit")
-    if lic.get("status") == "verified" and not (lic.get("name") and lic.get("url")):
+    if status == "verified" and not all(
+        isinstance(license_data.get(k), str) and license_data[k].strip()
+        for k in ("name", "url")
+    ):
         errors.append("verified license requires name and source URL")
-    coords = data.get("coordinates", {})
-    if not all(coords.get(k) for k in ("up", "forward", "handedness")):
-        errors.append("coordinate convention is incomplete")
-    geometry = data.get("geometry", {})
-    if geometry.get("vertex_count", -1) < 0 or geometry.get("triangle_count", -1) < 0:
-        errors.append("geometry counts must be non-negative")
-    if not data.get("lods"):
+
+    coords = data.get("coordinates")
+    if not isinstance(coords, dict):
+        errors.append("coordinates must be an object")
+        coords = {}
+    if coords.get("up") not in {"Y", "Z"}:
+        errors.append("coordinates.up must be Y or Z")
+    if coords.get("forward") not in {"X", "-X", "Y", "-Y", "Z", "-Z"}:
+        errors.append("coordinates.forward is invalid")
+    if coords.get("handedness") not in {"left", "right"}:
+        errors.append("coordinates.handedness must be left or right")
+
+    geometry = data.get("geometry")
+    if not isinstance(geometry, dict):
+        errors.append("geometry must be an object")
+        geometry = {}
+    if geometry.get("format") not in FORMATS:
+        errors.append("geometry.format is unsupported")
+    for key in ("vertex_count", "triangle_count"):
+        value = geometry.get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            errors.append(f"geometry.{key} must be a non-negative integer")
+    bounds = geometry.get("bounds_m")
+    if bounds is not None and (
+        not isinstance(bounds, list) or len(bounds) != 3 or
+        any(not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 for v in bounds)
+    ):
+        errors.append("geometry.bounds_m must contain three non-negative numbers")
+
+    materials = data.get("materials")
+    if not isinstance(materials, list):
+        errors.append("materials must be an array")
+    else:
+        for index, material in enumerate(materials):
+            if not isinstance(material, dict) or not material.get("name"):
+                errors.append(f"materials[{index}] requires a name")
+
+    collision = data.get("collision")
+    if not isinstance(collision, dict) or collision.get("mode") not in {
+        "none", "convex", "decomposed", "primitive", "custom"
+    }:
+        errors.append("collision.mode is missing or unsupported")
+
+    lods = data.get("lods")
+    if not isinstance(lods, list) or not lods:
         errors.append("at least one LOD record is required")
-    for lod in data.get("lods", []):
-        if lod.get("hysteresis_m", 0) < 0:
-            errors.append("LOD hysteresis cannot be negative")
-    provenance = data.get("provenance", {})
-    if not provenance.get("creator") or not provenance.get("created_utc"):
-        errors.append("creator and creation timestamp are required")
+    else:
+        seen = set()
+        for index, lod in enumerate(lods):
+            if not isinstance(lod, dict):
+                errors.append(f"lods[{index}] must be an object")
+                continue
+            level = lod.get("level")
+            triangles = lod.get("triangle_count")
+            distance = lod.get("switch_distance_m")
+            hysteresis = lod.get("hysteresis_m", 0)
+            if not isinstance(level, int) or level < 0 or level in seen:
+                errors.append(f"lods[{index}].level must be a unique non-negative integer")
+            else:
+                seen.add(level)
+            if not isinstance(triangles, int) or triangles < 0:
+                errors.append(f"lods[{index}].triangle_count must be non-negative")
+            if not isinstance(distance, (int, float)) or distance < 0:
+                errors.append(f"lods[{index}].switch_distance_m must be non-negative")
+            if not isinstance(hysteresis, (int, float)) or hysteresis < 0:
+                errors.append(f"lods[{index}].hysteresis_m must be non-negative")
+
+    provenance = data.get("provenance")
+    if not isinstance(provenance, dict):
+        errors.append("provenance must be an object")
+        provenance = {}
+    if not isinstance(provenance.get("creator"), str) or not provenance["creator"].strip():
+        errors.append("provenance.creator is required")
+    created = provenance.get("created_utc")
+    if not isinstance(created, str):
+        errors.append("provenance.created_utc is required")
+    else:
+        try:
+            datetime.fromisoformat(created.replace("Z", "+00:00"))
+        except ValueError:
+            errors.append("provenance.created_utc must be ISO-8601")
+    digest = provenance.get("content_hash_sha256")
+    if digest is not None and not HASH_RE.fullmatch(str(digest)):
+        errors.append("provenance.content_hash_sha256 must be 64 hexadecimal characters")
     return errors
+
+
+def validate(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return [f"cannot read valid JSON: {exc}"]
+    return validate_data(data)
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -50,6 +147,7 @@ def main():
         else:
             print(f"PASS {path}")
     return 1 if failed else 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

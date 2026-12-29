@@ -7,3 +7,4 @@ cmake --build "$build" --parallel 2
 ctest --test-dir "$build" --output-on-failure
 "$build/simulation_benchmark"
 python3 "$root/assets/tools/validate_manifests.py" "$root/assets/schema/primitive-workshop.manifest.json"
+python3 "$root/tests/asset_manifest_tests.py"
