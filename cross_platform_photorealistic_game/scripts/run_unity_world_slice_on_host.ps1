@@ -19,8 +19,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Git checkout failed' }
 git pull --ff-only origin $Branch
 if ($LASTEXITCODE -ne 0) { throw 'Git fast-forward pull failed' }
 
-$unity = "C:\Program Files\Unity\Hub\Editor\$UnityVersion\Editor\Unity.exe"
-if (-not (Test-Path -LiteralPath $unity)) { throw "Unity editor not found: $unity" }
+$unity = $null
+$editorRoots = @('C:\Program Files\Unity\Hub\Editor', 'C:\Program Files (x86)\Unity\Hub\Editor')
+foreach ($base in $editorRoots) {
+    $candidate = Join-Path $base (Join-Path $UnityVersion 'Editor\Unity.exe')
+    if (Test-Path -LiteralPath $candidate) { $unity = $candidate; break }
+}
+if (-not $unity) { throw "Unity editor $UnityVersion not found in known installation locations" }
 
 $project = Join-Path $root 'engine-unity'
 $buildDir = Join-Path $project 'Builds\Windows'
@@ -37,8 +42,12 @@ if ($LASTEXITCODE -ne 0) { throw "Unity build failed with exit code $LASTEXITCOD
 $exe = Join-Path $buildDir 'Workshop.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw "Expected player missing: $exe" }
 
+& (Join-Path $PSScriptRoot 'inspect_target_host.ps1') -RepoRoot $root
+if (-not $?) { throw 'Target host inspection failed' }
 & (Join-Path $PSScriptRoot 'verify_unity_player_windows.ps1') -ProjectRoot $root
 if (-not $?) { throw 'Unity world-slice player verification failed' }
 
+& (Join-Path $PSScriptRoot 'collect_unity_world_slice_evidence.ps1') -RepoRoot $root -HostRole $env:COMPUTERNAME
+if (-not $?) { throw 'World-slice evidence collection failed' }
 $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 Write-Output "CROSS_PLATFORM_WORLD_SLICE_PASS host=$env:COMPUTERNAME unity=$UnityVersion exe_sha256=$exeHash"
