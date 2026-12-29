@@ -8,6 +8,23 @@ namespace gamecore {
 World::World(double fixed_dt): dt_(fixed_dt) {}
 std::uint32_t World::add_entity(const Entity& e){ entities_.push_back(e); return e.id; }
 void World::add_static_box(const Aabb& b){ statics_.push_back(b); }
+void World::add_interactable(const Interactable& item){ interactables_.push_back(item); }
+bool World::interact(std::uint32_t id){
+  if(entities_.empty()) return false;
+  const auto& p=entities_.front();
+  for(auto& item:interactables_){
+    if(item.id!=id || item.activated) continue;
+    const double dx=p.transform.position.x-item.position.x;
+    const double dy=(p.transform.position.y+0.9)-item.position.y;
+    const double dz=p.transform.position.z-item.position.z;
+    if(dx*dx+dy*dy+dz*dz > item.radius*item.radius) return false;
+    item.activated=true;
+    events_.push_back(Event(Event::Type::Interacted,tick_,p.id,std::to_string(id)));
+    return true;
+  }
+  return false;
+}
+const std::vector<Interactable>& World::interactables() const { return interactables_; }
 void World::enqueue(const InputCommand& c){ queue_.push_back(c); }
 
 bool World::collides(const Vec3& p, double r, double h) const {
@@ -27,6 +44,10 @@ void World::process(const InputCommand& c){
   auto& p=entities_.front();
   if(c.type==InputCommand::Type::Jump && p.grounded){ p.velocity.y=5.0; p.grounded=false; events_.push_back({Event::Type::Jumped,tick_,p.id,"jump"}); }
   if(c.type==InputCommand::Type::Move){ p.velocity.x=c.x*3.0; p.velocity.z=c.z*3.0; }
+  if(c.type==InputCommand::Type::Interact){
+    for(const auto& item:interactables_)
+      if(item.id==static_cast<std::uint32_t>(c.x)){ interact(item.id); break; }
+  }
 }
 
 void World::step(){
@@ -59,14 +80,20 @@ std::string World::save_snapshot() const {
   for(const auto&e:entities_) o<<e.id<<' '<<e.transform.position.x<<' '<<e.transform.position.y<<' '<<e.transform.position.z<<' '<<e.transform.yaw<<' '<<e.velocity.x<<' '<<e.velocity.y<<' '<<e.velocity.z<<' '<<e.grounded<<'\n';
   o<<statics_.size()<<'\n';
   for(const auto&b:statics_) o<<b.min.x<<' '<<b.min.y<<' '<<b.min.z<<' '<<b.max.x<<' '<<b.max.y<<' '<<b.max.z<<'\n';
+  o<<interactables_.size()<<'\n';
+  for(const auto&v:interactables_) o<<v.id<<' '<<v.position.x<<' '<<v.position.y<<' '<<v.position.z<<' '<<v.radius<<' '<<v.activated<<'\n';
   return o.str();
 }
 
 bool World::load_snapshot(const std::string& data){
   std::istringstream i(data); std::size_t n=0, s=0; if(!(i>>tick_>>dt_>>n)) return false;
   std::vector<Entity> ents(n); for(auto&e:ents){ int g=0; if(!(i>>e.id>>e.transform.position.x>>e.transform.position.y>>e.transform.position.z>>e.transform.yaw>>e.velocity.x>>e.velocity.y>>e.velocity.z>>g)) return false; e.grounded=(g!=0); }
-  if(!(i>>s)) return false; std::vector<Aabb> boxes(s); for(auto&b:boxes) if(!(i>>b.min.x>>b.min.y>>b.min.z>>b.max.x>>b.max.y>>b.max.z)) return false;
-  entities_=std::move(ents); statics_=std::move(boxes); queue_.clear(); events_.push_back({Event::Type::StateRestored,tick_,entities_.empty()?0:entities_.front().id,"snapshot"}); return true;
+  if(!(i>>s)) return false;
+  std::vector<Aabb> boxes(s);
+  for(auto&b:boxes) if(!(i>>b.min.x>>b.min.y>>b.min.z>>b.max.x>>b.max.y>>b.max.z)) return false;
+  std::size_t count=0; if(!(i>>count)) return false; std::vector<Interactable> items(count);
+  for(auto&v:items){ int a=0; if(!(i>>v.id>>v.position.x>>v.position.y>>v.position.z>>v.radius>>a)) return false; v.activated=(a!=0); }
+  entities_=std::move(ents); statics_=std::move(boxes); interactables_=std::move(items); queue_.clear(); events_.push_back({Event::Type::StateRestored,tick_,entities_.empty()?0:entities_.front().id,"snapshot"}); return true;
 }
 
 } // namespace gamecore

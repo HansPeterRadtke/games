@@ -1,9 +1,11 @@
 # Engine and toolchain compatibility snapshot
 
-As of 2026-12-28, ThinkStation has Unity 6000.7.0f1 and 6000.0.3f1 installed. The Unity 6000.7.0f1 batch-mode adapter contract compiles and executes successfully.
+ThinkStation was directly inspected on 2026-12-27. Verified installs: Unreal Engine 5.5 at D:/Games/UE_5.5, Unreal Engine 5.2 at C:/Games/UE_5.2, Unity 6000.7.0f1 and 6000.0.3f1, Quixel Bridge 5.5/5.2 and Fab 5.5 integration. Unreal launcher registration was checked in C:/ProgramData/Epic/UnrealEngineLauncher/LauncherInstalled.dat. ThinkStation GPU was reported as RTX 2080 8 GB with about 28 GB RAM. These are historical verified findings, not a fresh 2026-12-29 inspection.
 
-Nitro has Unity Hub but no discoverable Unity editor binary. Neither Nitro nor ThinkStation currently has a discoverable Unreal Engine 5 editor binary.
+The ThinkStation Unity 6000.7.0f1 batch-mode native adapter contract previously passed twice, proving the x64 GameCore.dll loaded and the shared C++ movement/collision/jump contract executed. The current expanded runtime scene and interaction/save-load contract have not yet been rerun in Unity.
 
-The portable core is intentionally C++14-compatible. This is required by the only C++ compiler currently available on ThinkStation, Strawberry GCC 4.9.2. The same source passes its deterministic contract test on Nitro and ThinkStation with that language level.
+Nitro has Unity Hub but no discoverable Unity editor binary. Nitro's prior UE5 search found no editor, but the latest full Nitro filesystem inventory has not been completed. Do not claim a current Nitro UE5 absence based only on that older search.
 
-The engine boundary remains domain/game state plus explicit adapters. The adapter layer must not become the source of authoritative world truth. Unreal integration remains pending until a UE5 toolchain is available.
+The portable core is C++14-compatible. ThinkStation's Strawberry GCC 4.9.2 is 32-bit and cannot produce the x64 Unity plugin; the Windows native adapter uses the installed Visual Studio x64 toolchain. Nitro's C++ core tests passed using the local GNU compiler.
+
+Neither UE5 adapter compilation nor a UE5 playable scene has yet been run. The Unreal plugin is source scaffolding only.

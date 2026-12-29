@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Cross-platform Game Core Bridge",
+  "Description": "Unreal adapter for the shared authoritative simulation core.",
+  "Category": "Gameplay",
+  "CanContainContent": false,
+  "Modules": [
+    {"Name": "GameCoreBridge", "Type": "Runtime", "LoadingPhase": "Default"}
+  ]
+}

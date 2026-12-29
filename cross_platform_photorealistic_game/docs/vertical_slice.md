@@ -1,7 +1,10 @@
 # Vertical-slice contract
 
-The first cross-engine acceptance scene is deliberately small. A single player begins on one side of a solid fence. The authoritative core owns the player transform, velocity, grounded state, fixed-step update, collision and events. Unity and Unreal only present the resulting state and submit commands.
+The first low-detail Unity scene is procedurally assembled at runtime: a walkable capsule character, follow camera, ground, fence, workshop, workbench, directional light and one interactable artifact. WASD/arrows move, Space jumps, E interacts, F5 saves, and F9 restores the world snapshot. The C++ core owns character movement, gravity, collision, interaction range and persistent interaction state; Unity owns presentation, camera and input.
 
-Acceptance checks are: direct movement stops at the fence; a jump creates a physical arc; movement while airborne can clear the fence; equivalent command sequences produce equivalent core state; a snapshot can be taken and reloaded without losing transform or world geometry; and engine presentation does not mutate authoritative state independently.
+The C ABI test covers movement, collision, jumping, interaction range and one-shot activation, plus save/reload of both player transform and activated-object state. The Unity editor contract invokes the same native binary and checks the same behavior. The Windows build script creates an empty workshop scene, adds it to build settings, and builds a standalone x64 executable.
 
-The next implementation step is native Unity binding against this contract, followed by an Unreal adapter once a UE5 installation is available.
+The equivalent Unreal adapter remains unimplemented beyond the initial boundary scaffold because UE5 has not been verified installed on either target. No cross-engine playable parity is claimed yet.
+
+
+Historical host evidence correction: ThinkStation Unreal Engine 5.5 and 5.2 were directly verified on 2026-12-27 at D:/Games/UE_5.5 and C:/Games/UE_5.2. The earlier statement that neither target had UE5 was incorrect; the Nitro UE5 absence was the only prior negative discovery. A fresh ThinkStation check is pending authorized machine access.

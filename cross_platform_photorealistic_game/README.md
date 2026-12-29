@@ -2,6 +2,6 @@
 
 The core directory is the authoritative engine-neutral simulation. Unity and Unreal consume it through adapters; rendering is never the source of game truth.
 
-The first playable proof is deliberately low-detail: fixed-step player movement, gravity, solid fence collision, jump-over-fence movement, explicit events, and save/reload. The Unity engine proof loads the same C++ core through a native x64 DLL and passes the same behavioral contract.
+The low-detail Unity scene is now authored as a procedural runtime slice with a capsule character, follow camera, ground, low fence, workshop, workbench, interactable artifact, keyboard movement/jump, and save/load controls. The portable core owns movement, gravity, collision, interaction range and persistent state. The new expanded scene and interaction/save-load path still need an authorized Unity rerun; the earlier ThinkStation Unity native bridge test verified movement, collision and jumping only.
 
-The stable project layout is core/, adapters/, assets/, tests/, scripts/, docs/, and engine-unity/. Unreal remains adapter scaffolding until UE5 is installed on a target machine.
+The stable project layout is core/, adapters/, assets/, tests/, scripts/, docs/, and engine-unity/. Unreal has a UE5 plugin adapter source scaffold; it has not yet been compiled or run in UE5.

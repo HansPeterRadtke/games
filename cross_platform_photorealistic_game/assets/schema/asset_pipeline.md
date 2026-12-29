@@ -1,0 +1,5 @@
+# Neutral asset interchange
+
+Author in Blender or a licensed source library, preserve the native source, then export glTF 2.0/GLB as the default exchange format. Record meter scale, up/forward axes, handedness, material workflow, texture color spaces, collision source, skeleton/animation metadata, LOD levels and hysteresis, UV/lightmap channels, file hashes, creator, source URI and exact license status in the adjacent manifest. Unknown licenses remain unknown and are not cleared for redistribution.
+
+Blender conversion is an explicit background operation; do not modify the source file in place. Unity imports GLB through its installed glTF importer/package and uses Unity-native platform texture compression only in generated build artifacts. Unreal imports the same GLB source using its glTF importer; engine-generated assets are derived outputs and must not replace the neutral source. Conversion logs and tool versions are retained with each release. The pipeline must reject missing provenance and units before import.

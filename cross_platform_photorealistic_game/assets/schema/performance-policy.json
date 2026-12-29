@@ -1,0 +1,15 @@
+{
+  "simulation_hz": 60,
+  "simulation_step_ms": 16.6667,
+  "target_render_frame_ms": 16.6667,
+  "frame_thread_blocking_asset_io": false,
+  "streaming": {"async": true, "preload_radius_m": 35, "unload_radius_m": 55},
+  "pooling": {"enabled": true, "minimum_reuse_count": 2},
+  "lod": {
+    "geometry": {"enabled": true, "hysteresis_ratio": 0.15},
+    "materials": {"independent": true},
+    "animation": {"independent": true},
+    "visibility_culling": true
+  },
+  "profiling": ["frame_ms", "simulation_ms", "load_ms", "resident_memory_bytes", "draw_calls", "triangles", "lod_transitions"]
+}

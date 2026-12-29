@@ -1,0 +1,55 @@
+#include <cstdint>
+#include <cmath>
+#include <iostream>
+
+extern "C" {
+struct GameCoreHandle;
+GameCoreHandle* gamecore_create();
+void gamecore_destroy(GameCoreHandle*);
+void gamecore_move(GameCoreHandle*,double,double,std::uint64_t);
+void gamecore_jump(GameCoreHandle*,std::uint64_t);
+int gamecore_interact(GameCoreHandle*,std::uint32_t);
+int gamecore_interactable_activated(GameCoreHandle*,std::uint32_t);
+void gamecore_step(GameCoreHandle*);
+double gamecore_player_x(GameCoreHandle*);
+int gamecore_player_grounded(GameCoreHandle*);
+int gamecore_snapshot_size(GameCoreHandle*);
+int gamecore_snapshot_copy(GameCoreHandle*,char*,int);
+int gamecore_snapshot_load(GameCoreHandle*,const char*,int);
+}
+
+static void require(bool ok,const char* why) {
+    if(!ok) { std::cerr << "FAIL " << why << "\n"; std::exit(1); }
+}
+
+int main() {
+    GameCoreHandle* world=gamecore_create();
+    require(world!=nullptr,"create");
+    for(std::uint64_t i=0;i<40;++i) {
+        gamecore_move(world,1,0,i+1);
+        gamecore_step(world);
+    }
+    require(gamecore_player_x(world)<0.0,"collision");
+    gamecore_jump(world,1000);
+    for(int i=0;i<8;++i) gamecore_step(world);
+    require(gamecore_player_grounded(world)==0,"jump");
+    for(std::uint64_t i=0;i<60;++i) {
+        gamecore_move(world,1,0,1001+i);
+        gamecore_step(world);
+    }
+    require(gamecore_player_x(world)>1.0,"jump over fence and reach workbench");
+    require(gamecore_interact(world,42)==1,"interact in range");
+    require(gamecore_interactable_activated(world,42)==1,"interaction state");
+    const int size=gamecore_snapshot_size(world);
+    require(size>0,"snapshot size");
+    char* bytes=new char[size];
+    require(gamecore_snapshot_copy(world,bytes,size)==size,"snapshot copy");
+    GameCoreHandle* restored=gamecore_create();
+    require(gamecore_snapshot_load(restored,bytes,size)==1,"snapshot load");
+    require(gamecore_interactable_activated(restored,42)==1,"interaction persisted");
+    require(std::abs(gamecore_player_x(restored)-gamecore_player_x(world))<1e-12,"player transform persisted");
+    gamecore_destroy(restored);
+    gamecore_destroy(world);
+    delete[] bytes;
+    std::cout << "PASS C ABI movement, collision, jump, interaction, snapshot\n";
+}

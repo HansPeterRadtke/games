@@ -5,3 +5,4 @@ build="${TMPDIR:-/tmp}/cross-platform-photoreal-core-$(id -u)"
 cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$build" --parallel 2
 ctest --test-dir "$build" --output-on-failure
+python3 "$root/assets/tools/validate_manifests.py" "$root/assets/schema/primitive-workshop.manifest.json"

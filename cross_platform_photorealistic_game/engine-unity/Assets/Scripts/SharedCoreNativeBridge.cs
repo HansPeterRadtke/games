@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
@@ -9,9 +10,33 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     [DllImport(Lib)] private static extern void gamecore_destroy(IntPtr handle);
     [DllImport(Lib)] private static extern void gamecore_move(IntPtr handle, double x, double z, ulong sequence);
     [DllImport(Lib)] private static extern void gamecore_jump(IntPtr handle, ulong sequence);
+    [DllImport(Lib)] private static extern int gamecore_interact(IntPtr handle, uint id);
+    [DllImport(Lib)] private static extern int gamecore_interactable_activated(IntPtr handle, uint id);
     [DllImport(Lib)] private static extern void gamecore_step(IntPtr handle);
     [DllImport(Lib)] private static extern double gamecore_player_x(IntPtr handle);
+    [DllImport(Lib)] private static extern double gamecore_player_y(IntPtr handle);
+    [DllImport(Lib)] private static extern double gamecore_player_z(IntPtr handle);
     [DllImport(Lib)] private static extern int gamecore_player_grounded(IntPtr handle);
+    [DllImport(Lib)] private static extern int gamecore_snapshot_size(IntPtr handle);
+    [DllImport(Lib)] private static extern int gamecore_snapshot_copy(IntPtr handle, byte[] destination, int capacity);
+    [DllImport(Lib)] private static extern int gamecore_snapshot_load(IntPtr handle, byte[] source, int length);
+
+    private IntPtr world;
+    private ulong sequence;
+    private float accumulator;
+    private bool jumpQueued;
+    private const float Tick = 1f / 60f;
+    private Transform playerVisual;
+    private Transform cameraTransform;
+    private Transform artifactVisual;
+    private string message = "WASD move  Space jump  E interact  F5 save  F9 load";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        if (FindObjectOfType<SharedCoreNativeBridge>() != null) return;
+        new GameObject("SharedCoreGame").AddComponent<SharedCoreNativeBridge>();
+    }
 
     public static bool RunContract()
     {
@@ -19,27 +44,142 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (handle == IntPtr.Zero) throw new Exception("native core create failed");
         try
         {
-            for (ulong i = 0; i < 40; ++i)
-            {
-                gamecore_move(handle, 1, 0, i + 1);
-                gamecore_step(handle);
-            }
-            if (gamecore_player_x(handle) >= 0.0) throw new Exception("native collision contract failed");
-            gamecore_jump(handle, 1000);
-            for (var i = 0; i < 8; ++i) gamecore_step(handle);
-            if (gamecore_player_grounded(handle) != 0) throw new Exception("native jump contract failed");
-            for (ulong i = 0; i < 60; ++i)
-            {
-                gamecore_move(handle, 1, 0, 1001 + i);
-                gamecore_step(handle);
-            }
-            if (gamecore_player_x(handle) <= 0.5) throw new Exception("native jump-over-fence contract failed");
-            Debug.Log("PASS Unity uses shared native C++ core contract");
+            for (ulong i=0;i<40;i++) { gamecore_move(handle,1,0,i+1); gamecore_step(handle); }
+            if (gamecore_player_x(handle) >= 0.0) throw new Exception("collision test failed");
+            gamecore_jump(handle,1000);
+            for (var i=0;i<8;i++) gamecore_step(handle);
+            if (gamecore_player_grounded(handle)!=0) throw new Exception("jump test failed");
+            for (ulong i=0;i<60;i++) { gamecore_move(handle,1,0,1001+i); gamecore_step(handle); }
+            if (gamecore_player_x(handle)<=1.0) throw new Exception("jump-over-fence test failed");
+            if (gamecore_interact(handle,42)==0) throw new Exception("interactable range test failed");
+            if (gamecore_interactable_activated(handle,42)==0) throw new Exception("interaction state test failed");
+            var size=gamecore_snapshot_size(handle);
+            var bytes=new byte[size];
+            if (size<=0 || gamecore_snapshot_copy(handle,bytes,size)!=size) throw new Exception("snapshot copy failed");
+            var restored=gamecore_create();
+            try {
+                if (gamecore_snapshot_load(restored,bytes,size)==0) throw new Exception("snapshot load failed");
+                if (gamecore_interactable_activated(restored,42)==0) throw new Exception("interaction state did not persist");
+                if (Math.Abs(gamecore_player_x(restored)-gamecore_player_x(handle))>1e-12) throw new Exception("player state did not persist");
+            } finally { gamecore_destroy(restored); }
+            Debug.Log("PASS Unity shared native core: movement, collision, jump, interaction, save/load");
             return true;
         }
-        finally
+        finally { gamecore_destroy(handle); }
+    }
+
+    private void Start()
+    {
+        world = gamecore_create();
+        if (world == IntPtr.Zero) throw new Exception("Could not create shared game world.");
+        CreateEnvironment();
+        SyncVisuals();
+    }
+
+    private static GameObject Primitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.position = position;
+        go.transform.localScale = scale;
+        var renderer = go.GetComponent<Renderer>();
+        renderer.material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        renderer.material.color = color;
+        return go;
+    }
+
+    private void CreateEnvironment()
+    {
+        Primitive(PrimitiveType.Plane, "Ground", new Vector3(0,-0.05f,0), new Vector3(2,1,2), new Color(.28f,.32f,.27f));
+        Primitive(PrimitiveType.Cube, "Fence", new Vector3(.25f,.4f,0), new Vector3(.5f,.8f,2), new Color(.34f,.25f,.16f));
+        Primitive(PrimitiveType.Cube, "Workshop", new Vector3(7,1.5f,0), new Vector3(3,3,4), new Color(.42f,.43f,.40f));
+        Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
+        artifactVisual = Primitive(PrimitiveType.Sphere, "InteractableArtifact", new Vector3(3.5f,.9f,0), new Vector3(.35f,.35f,.35f), new Color(.1f,.75f,.95f)).transform;
+        var player = Primitive(PrimitiveType.Capsule, "Player", new Vector3(-2,.9f,0), new Vector3(.7f,1.8f,.7f), new Color(.75f,.72f,.62f));
+        playerVisual = player.transform;
+        var cam = new GameObject("FollowCamera");
+        cameraTransform = cam.transform;
+        cam.AddComponent<Camera>();
+        cam.GetComponent<Camera>().fieldOfView = 65;
+        cameraTransform.position = new Vector3(-6,4,-7);
+        cameraTransform.LookAt(playerVisual.position);
+        var light = new GameObject("Sun");
+        var directional = light.AddComponent<Light>();
+        directional.type = LightType.Directional;
+        directional.intensity = 1.1f;
+        light.transform.rotation = Quaternion.Euler(48,-32,0);
+    }
+
+    private void FixedUpdate()
+    {
+        if (world == IntPtr.Zero) return;
+        accumulator += Time.fixedDeltaTime;
+        while (accumulator >= Tick)
         {
-            gamecore_destroy(handle);
+            var move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            if (move.sqrMagnitude > 1) move.Normalize();
+            gamecore_move(world, move.x, move.y, ++sequence);
+            if (jumpQueued) { gamecore_jump(world, ++sequence); jumpQueued = false; }
+            gamecore_step(world);
+            accumulator -= Tick;
         }
+    }
+
+    private void Update()
+    {
+        if (world == IntPtr.Zero) return;
+        if (Input.GetKeyDown(KeyCode.Space)) jumpQueued = true;
+        if (Input.GetKeyDown(KeyCode.E))
+            message = gamecore_interact(world, 42) != 0 ? "Artifact collected." : "Move closer to the artifact.";
+        if (Input.GetKeyDown(KeyCode.F5)) Save();
+        if (Input.GetKeyDown(KeyCode.F9)) Load();
+        if (artifactVisual != null)
+            artifactVisual.gameObject.SetActive(gamecore_interactable_activated(world,42) == 0);
+        SyncVisuals();
+    }
+
+    private void SyncVisuals()
+    {
+        if (playerVisual == null || world == IntPtr.Zero) return;
+        playerVisual.position = new Vector3((float)gamecore_player_x(world), (float)gamecore_player_y(world)+.9f, (float)gamecore_player_z(world));
+        if (cameraTransform != null)
+        {
+            var target = playerVisual.position + new Vector3(-5,3,-6);
+            cameraTransform.position = Vector3.Lerp(cameraTransform.position,target,1f-Mathf.Exp(-5*Time.deltaTime));
+            cameraTransform.LookAt(playerVisual.position);
+        }
+    }
+
+    private string SavePath { get { return Path.Combine(Application.persistentDataPath,"shared-world.save"); } }
+
+    private void Save()
+    {
+        var size = gamecore_snapshot_size(world);
+        if (size <= 0) { message = "Save failed."; return; }
+        var bytes = new byte[size];
+        var copied = gamecore_snapshot_copy(world,bytes,bytes.Length);
+        if (copied != size) { message = "Save failed."; return; }
+        File.WriteAllBytes(SavePath,bytes);
+        message = "Saved world state.";
+    }
+
+    private void Load()
+    {
+        if (!File.Exists(SavePath)) { message = "No save exists yet."; return; }
+        var bytes = File.ReadAllBytes(SavePath);
+        if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return; }
+        message = "World state restored.";
+        SyncVisuals();
+    }
+
+    private void OnGUI()
+    {
+        GUI.Box(new Rect(12,12,370,54),message);
+        GUI.Label(new Rect(22,42,350,20),"Move: WASD / arrows    Jump: Space    Interact: E    Save/Load: F5/F9");
+    }
+
+    private void OnDestroy()
+    {
+        if (world != IntPtr.Zero) { gamecore_destroy(world); world = IntPtr.Zero; }
     }
 }
