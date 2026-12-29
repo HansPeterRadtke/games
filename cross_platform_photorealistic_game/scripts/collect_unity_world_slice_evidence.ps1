@@ -1,0 +1,37 @@
+param(
+  [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+  [string]$HostRole = 'target-host'
+)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path $RepoRoot).Path
+$evidence = Join-Path $root 'artifacts\world-slice'
+New-Item -ItemType Directory -Force $evidence | Out-Null
+$timestamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+$gitSha = (git -C $root rev-parse HEAD).Trim()
+$gitRemote = (git -C $root ls-remote origin refs/heads/main | ForEach-Object { ($_ -split '\s+')[0] }).Trim()
+$exe = Join-Path $root 'engine-unity\Builds\Windows\Workshop.exe'
+$log = Join-Path $root 'engine-unity\Builds\Windows\world-slice-smoke.log'
+$inspection = Join-Path $root 'artifacts\target-host-inspection.json'
+if (-not (Test-Path $exe)) { throw "Missing Unity executable: $exe" }
+if (-not (Test-Path $log)) { throw "Missing Unity smoke log: $log" }
+if (-not (Test-Path $inspection)) { throw "Missing host inspection: $inspection" }
+$pass = Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=' -SimpleMatch | Select-Object -Last 1
+if (-not $pass) { throw 'Required world-slice PASS marker missing from smoke log' }
+$screenshot = ($pass.Line -split ' screenshot=',2)[1].Trim()
+if (-not (Test-Path $screenshot)) { throw "Missing screenshot: $screenshot" }
+$manifestPath = Join-Path $evidence ("$HostRole-$timestamp.json")
+$manifest = [ordered]@{
+  schema='world-slice-proof-v1'
+  timestamp_utc=(Get-Date).ToUniversalTime().ToString('o')
+  host_role=$HostRole
+  computer=$env:COMPUTERNAME
+  git_head=$gitSha
+  git_origin_main=$gitRemote
+  executable=[ordered]@{path=$exe;sha256=(Get-FileHash $exe -Algorithm SHA256).Hash}
+  smoke_log=[ordered]@{path=$log;sha256=(Get-FileHash $log -Algorithm SHA256).Hash}
+  screenshot=[ordered]@{path=$screenshot;sha256=(Get-FileHash $screenshot -Algorithm SHA256).Hash}
+  host_inspection=[ordered]@{path=$inspection;sha256=(Get-FileHash $inspection -Algorithm SHA256).Hash}
+  pass_marker=$pass.Line
+}
+$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+Write-Output "WORLD_SLICE_EVIDENCE_READY $manifestPath"
