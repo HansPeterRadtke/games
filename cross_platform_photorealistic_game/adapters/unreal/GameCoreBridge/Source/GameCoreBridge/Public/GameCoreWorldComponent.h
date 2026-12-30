@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "game_core.hpp"
+#include "Engine/StaticMeshActor.h"
 #include "GameCoreWorldComponent.generated.h"
 
 UCLASS(ClassGroup=(GameCore), meta=(BlueprintSpawnableComponent))
@@ -26,6 +27,7 @@ private:
     TUniquePtr<gamecore::World> World;
     TArray<TObjectPtr<AActor>> PresentationActors;
     TObjectPtr<UStaticMesh> PresentationCube = nullptr;
+    TObjectPtr<AStaticMeshActor> ArtifactActor = nullptr;
     uint64 Sequence = 0;
     double Accumulator = 0.0;
     static constexpr double FixedStep = 1.0 / 60.0;
@@ -33,4 +35,5 @@ private:
     void SpawnPresentationBox(const TCHAR* Name, const FVector& NeutralCenter, const FVector& SizeMeters);
     void ClearPresentationScene();
     void SyncOwnerTransform();
+    void SyncArtifactVisual();
 };

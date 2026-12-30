@@ -23,6 +23,7 @@ void UGameCoreWorldComponent::BeginPlay()
         BuildPresentationScene();
     }
     SyncOwnerTransform();
+    SyncArtifactVisual();
 }
 
 void UGameCoreWorldComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -42,6 +43,7 @@ void UGameCoreWorldComponent::TickComponent(float DeltaTime, ELevelTick TickType
         Accumulator -= FixedStep;
     }
     SyncOwnerTransform();
+    SyncArtifactVisual();
 }
 
 void UGameCoreWorldComponent::SubmitMove(FVector Direction)
@@ -60,7 +62,9 @@ void UGameCoreWorldComponent::SubmitJump()
 
 bool UGameCoreWorldComponent::Interact(uint32 ObjectId)
 {
-    return World && World->interact(ObjectId);
+    if (!World || !World->interact(ObjectId)) return false;
+    SyncArtifactVisual();
+    return true;
 }
 
 bool UGameCoreWorldComponent::SaveWorld()
@@ -76,7 +80,10 @@ bool UGameCoreWorldComponent::LoadWorld()
     FString Data;
     if (!FFileHelper::LoadFileToString(Data,*(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")))) return false;
     FTCHARToUTF8 Utf8(*Data);
-    return World->load_snapshot(std::string(Utf8.Get(),Utf8.Length()));
+    if (!World->load_snapshot(std::string(Utf8.Get(),Utf8.Length()))) return false;
+    SyncOwnerTransform();
+    SyncArtifactVisual();
+    return true;
 }
 
 
@@ -124,6 +131,24 @@ void UGameCoreWorldComponent::BuildPresentationScene()
         SpawnPresentationBox(*FString::Printf(TEXT("WorkshopShelf_%d"), level), FVector(6.6,.55+level*.65,-2.1), FVector(2.4,.09,.65));
     SpawnPresentationBox(TEXT("WorkbenchTop"), FVector(3.5,.96,0), FVector(1.38,.11,1.2));
     SpawnPresentationBox(TEXT("SafetyStripe"), FVector(4.53,.10,0), FVector(.07,.18,3.8));
+    // The artifact is visual-only. Interaction remains authoritative in the core.
+    auto* sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (sphere && GetWorld()) {
+        ArtifactActor = GetWorld()->SpawnActor<AStaticMeshActor>();
+        if (ArtifactActor) {
+#if WITH_EDITOR
+            ArtifactActor->SetActorLabel(TEXT("InteractableArtifact"));
+#endif
+            const auto U = gamecore::coords::neutral_to_unreal({L::ArtifactX,L::ArtifactY,L::ArtifactZ});
+            ArtifactActor->SetActorLocation(FVector(U.x*100.0,U.y*100.0,U.z*100.0));
+            ArtifactActor->SetActorScale3D(FVector(.35,.35,.35));
+            ArtifactActor->GetStaticMeshComponent()->SetStaticMesh(sphere);
+            ArtifactActor->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            ArtifactActor->SetActorEnableCollision(false);
+            PresentationActors.Add(ArtifactActor);
+        }
+    }
+    SyncArtifactVisual();
 }
 
 void UGameCoreWorldComponent::ClearPresentationScene()
@@ -131,6 +156,7 @@ void UGameCoreWorldComponent::ClearPresentationScene()
     for (auto* actor : PresentationActors)
         if (actor && !actor->IsActorBeingDestroyed()) actor->Destroy();
     PresentationActors.Reset();
+    ArtifactActor = nullptr;
 }
 
 void UGameCoreWorldComponent::SyncOwnerTransform()
@@ -139,4 +165,17 @@ void UGameCoreWorldComponent::SyncOwnerTransform()
     const auto& P = World->player().transform.position;
     const auto U = gamecore::coords::neutral_to_unreal({P.x,P.y,P.z});
     GetOwner()->SetActorLocation(FVector(U.x*100.0,U.y*100.0,U.z*100.0));
+}
+
+void UGameCoreWorldComponent::SyncArtifactVisual()
+{
+    if (!World || !ArtifactActor) return;
+    bool activated = false;
+    for (const auto& item : World->interactables()) {
+        if (item.id == gamecore::WorldSliceLayout::ArtifactId) {
+            activated = item.activated;
+            break;
+        }
+    }
+    ArtifactActor->SetActorHiddenInGame(activated);
 }
