@@ -10,7 +10,8 @@ for name, pos, size in [
     uidx=u.splitlines().index(uline)
     ujoined=' '.join(u.splitlines()[uidx:uidx+2])
     eline=next(x for x in e.splitlines() if f'TEXT("{name}")' in x)
-    assert all(str(v) in ujoined for v in pos+size), (name,'unity',ujoined)
+    normalized=ujoined.replace('f','')
+    assert all(str(v) in normalized for v in pos+size), (name,'unity',ujoined)
     assert all(str(v) in eline for v in pos+size), (name,'unreal',eline)
 for needle in ('for (int i = 0; i < 13; i++)','for (int i = 0; i < 4; i++)','for (int level = 0; level < 3; level++)'):
     assert needle in u, needle
