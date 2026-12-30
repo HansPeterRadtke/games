@@ -36,8 +36,16 @@ int main() {
     double artifact[3]={};
     require(gamecore_world_artifact(artifact,3)==1,"artifact geometry query");
     require(artifact[0]==3.5 && artifact[1]==0.9,"shared artifact position");
+    GameCorePlayerState absent{};
+    std::int32_t absent_active=-1;
+    require(gamecore_player_state(nullptr,&absent)==0,"null world state rejected");
+    require(gamecore_interactable_state(nullptr,42,&absent_active)==0,"null world interactable rejected");
     GameCoreHandle* world=gamecore_create();
     require(world!=nullptr,"create");
+    require(gamecore_player_state(world,nullptr)==0,"null state buffer rejected");
+    require(gamecore_interactable_state(world,42,nullptr)==0,"null interactable buffer rejected");
+    require(gamecore_interactable_state(world,999,&absent_active)==0,"missing interactable rejected");
+    require(absent_active==-1,"missing interactable leaves output untouched");
     for(std::uint64_t i=0;i<40;++i) {
         gamecore_move(world,1,0,i+1);
         gamecore_step(world);
@@ -46,6 +54,9 @@ int main() {
     gamecore_jump(world,1000);
     for(int i=0;i<8;++i) gamecore_step(world);
     require(gamecore_player_grounded(world)==0,"jump");
+    GameCorePlayerState airborne{};
+    require(gamecore_player_state(world,&airborne)==1 && airborne.grounded==0 && airborne.velocity_y>0,
+            "airborne state bridge");
     for(std::uint64_t i=0;i<60;++i) {
         gamecore_move(world,1,0,1001+i);
         gamecore_step(world);

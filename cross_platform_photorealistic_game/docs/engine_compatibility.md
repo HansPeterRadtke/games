@@ -10,4 +10,4 @@ The portable core is C++14-compatible. ThinkStation's Strawberry GCC 4.9.2 is 32
 
 Neither UE5 adapter compilation nor a UE5 playable scene has yet been run. The Unreal plugin is source scaffolding only.
 
-The shared C ABI now exposes GameCorePlayerState plus a stable interactable-state query. Unity and Unreal adapters can consume the same authoritative transform, velocity and grounded state without reimplementing simulation logic. The C ABI contract test verifies these bridge values against the existing authoritative getters.
+The shared C ABI exposes GameCorePlayerState and an interactable-state query for engine-neutral consumers. The Unity native bridge exports these functions. The current Unreal plugin instead compiles the same authoritative C++ core directly and reads its player state; the separate Unreal adapter header declares a compatible C ABI state boundary, but that header is not yet wired into the Unreal plugin. The C ABI contract tests verify bridge values, null-argument rejection, and airborne state. Actual Unreal editor compilation and runtime verification remain pending.
