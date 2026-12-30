@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "game_core.hpp"
 #include "Engine/StaticMeshActor.h"
+#include "game_core.hpp"
 #include "GameCoreWorldComponent.generated.h"
 
 UCLASS(ClassGroup=(GameCore), meta=(BlueprintSpawnableComponent))
