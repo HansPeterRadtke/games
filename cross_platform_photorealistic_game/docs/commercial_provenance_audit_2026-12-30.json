@@ -1,0 +1,92 @@
+{
+  "commercial_gate": "host-generated content, resolved Unity dependencies, installed tool entitlements, and historical authoring/provider records remain to be verified",
+  "declared_external_components": [
+    {
+      "component": "Unity packages",
+      "declared_dependencies": {
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "license_clearance": "manual host/version verification required",
+      "packages_lock_present": false,
+      "source": "engine-unity/Packages/manifest.json"
+    },
+    {
+      "can_contain_content": false,
+      "component": "Unreal plugin",
+      "declared_engine_modules": [
+        "Core",
+        "CoreUObject",
+        "Engine"
+      ],
+      "license_clearance": "manual installed-engine/version verification required",
+      "source": "adapters/unreal/GameCoreBridge/GameCoreBridge.uplugin"
+    },
+    {
+      "component": "build/tool script",
+      "referenced_tools": [
+        "Visual Studio",
+        "vswhere.exe"
+      ],
+      "source": "scripts/build_unity_native.ps1"
+    },
+    {
+      "component": "build/tool script",
+      "referenced_tools": [
+        "Unity.exe"
+      ],
+      "source": "scripts/build_windows_unity.ps1"
+    },
+    {
+      "component": "build/tool script",
+      "referenced_tools": [
+        "Blender",
+        "bpy"
+      ],
+      "source": "assets/tools/blender_export_glb.py"
+    }
+  ],
+  "embedded_payloads": [],
+  "historical_provider_usage": "not established by repository evidence",
+  "official_sources": [
+    {
+      "component": "Unity",
+      "finding": "Unity 6 and earlier Projects may distribute the Unity Runtime without royalty, revenue share, or runtime fee, subject to applicable fees and tier eligibility.",
+      "url": "https://unity.com/legal/editor-terms-of-service/software"
+    },
+    {
+      "component": "Unity 6",
+      "finding": "Unity states the Runtime Fee is cancelled.",
+      "url": "https://unity.com/releases/unity-6"
+    },
+    {
+      "component": "Unreal Engine",
+      "finding": "Game developers: royalties after $1M gross product revenue; standard rate shown as 5% above threshold.",
+      "url": "https://www.unrealengine.com/license"
+    },
+    {
+      "component": "Unreal Engine EULA 5.9",
+      "finding": "EULA effective 2026-12-10; standard royalty unchanged; qualifying Launch Everywhere with Epic releases can receive 3.5% rate.",
+      "url": "https://www.unrealengine.com/news/whats-changing-in-the-unreal-engine-eula-with-5-9"
+    },
+    {
+      "component": "Blender",
+      "finding": "Blender is GPL; Blender states artwork created with Blender is the creator's property and may be used commercially.",
+      "url": "https://www.blender.org/about/license/"
+    },
+    {
+      "component": "CMake",
+      "finding": "CMake is under the BSD 3-Clause License.",
+      "url": "https://cmake.org/licensing/"
+    },
+    {
+      "component": "Visual Studio Build Tools",
+      "finding": "Build Tools require a valid Visual Studio license except the stated open-source-dependency exception.",
+      "url": "https://visualstudio.microsoft.com/downloads/"
+    }
+  ],
+  "repository_head": "e2d2c8f9ff0c2f4dcfa58816d4a15af529eb18bb",
+  "schema": "commercial-provenance-audit-v1",
+  "third_party_asset_replacement": "none identified from checked source tree"
+}
