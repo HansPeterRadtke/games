@@ -242,8 +242,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             message = gamecore_interact(world, 42) != 0 ? "Artifact collected." : "Move closer to the artifact.";
         if (Input.GetKeyDown(KeyCode.F5)) Save();
         if (Input.GetKeyDown(KeyCode.F9)) Load();
-        if (artifactVisual != null)
-            artifactVisual.gameObject.SetActive(gamecore_interactable_activated(world,42) == 0);
+        SyncArtifactVisual();
         SyncVisuals();
     }
 
@@ -289,7 +288,14 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return false; }
         message = "World state restored.";
         SyncVisuals();
+        SyncArtifactVisual();
         return true;
+    }
+
+    private void SyncArtifactVisual()
+    {
+        if (artifactVisual == null || world == IntPtr.Zero) return;
+        artifactVisual.gameObject.SetActive(gamecore_interactable_activated(world,42) == 0);
     }
 
     private void OnGUI()
