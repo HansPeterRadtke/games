@@ -126,12 +126,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             artifactVisual.gameObject.SetActive(false);
             if (artifactVisual.gameObject.activeSelf)
                 throw new Exception("Collected artifact remains visible");
-            Save();
+            if (!Save()) throw new Exception("World-slice save failed");
             var savedX = ReadPlayerState(world).x;
             for (int i = 0; i < 30; i++) { gamecore_move(world, -1, 0, ++sequence); gamecore_step(world); }
             if (Math.Abs(ReadPlayerState(world).x - savedX) < 0.01)
                 throw new Exception("Post-save movement did not change state");
-            Load();
+            if (!Load()) throw new Exception("World-slice load failed");
             if (Math.Abs(ReadPlayerState(world).x - savedX) > 0.0001)
                 throw new Exception("Player position not restored from file");
             if (gamecore_interactable_activated(world, 42) != 1)
@@ -270,24 +270,26 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     private string SavePath { get { return Path.Combine(Application.persistentDataPath,"shared-world.save"); } }
 
-    private void Save()
+    private bool Save()
     {
         var size = gamecore_snapshot_size(world);
-        if (size <= 0) { message = "Save failed."; return; }
+        if (size <= 0) { message = "Save failed."; return false; }
         var bytes = new byte[size];
         var copied = gamecore_snapshot_copy(world,bytes,bytes.Length);
-        if (copied != size) { message = "Save failed."; return; }
+        if (copied != size) { message = "Save failed."; return false; }
         File.WriteAllBytes(SavePath,bytes);
         message = "Saved world state.";
+        return true;
     }
 
-    private void Load()
+    private bool Load()
     {
-        if (!File.Exists(SavePath)) { message = "No save exists yet."; return; }
+        if (!File.Exists(SavePath)) { message = "No save exists yet."; return false; }
         var bytes = File.ReadAllBytes(SavePath);
-        if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return; }
+        if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return false; }
         message = "World state restored.";
         SyncVisuals();
+        return true;
     }
 
     private void OnGUI()
