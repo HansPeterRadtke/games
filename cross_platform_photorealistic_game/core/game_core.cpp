@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <sstream>
+#include <unordered_set>
 
 namespace gamecore {
 
@@ -110,6 +111,8 @@ bool World::load_snapshot(const std::string& data){
   if(!(i>>next_tick>>next_dt>>n) || n==0 || n>MaxEntities ||
      !std::isfinite(next_dt) || next_dt<=0 || next_dt>1) return false;
   std::vector<Entity> ents(n);
+  std::unordered_set<std::uint32_t> entity_ids;
+  entity_ids.reserve(n);
   for(auto& e:ents){
     int grounded=0;
     if(!(i>>e.id>>e.transform.position.x>>e.transform.position.y>>e.transform.position.z
@@ -120,6 +123,7 @@ bool World::load_snapshot(const std::string& data){
     if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z)||
        !std::isfinite(e.transform.yaw)||!std::isfinite(v.x)||
        !std::isfinite(v.y)||!std::isfinite(v.z)) return false;
+    if(!entity_ids.insert(e.id).second) return false;
     e.grounded=(grounded==1);
   }
   if(!(i>>s) || s>MaxBoxes) return false;
@@ -132,6 +136,8 @@ bool World::load_snapshot(const std::string& data){
   }
   if(!(i>>count) || count>MaxInteractables) return false;
   std::vector<Interactable> items(count);
+  std::unordered_set<std::uint32_t> interactable_ids;
+  interactable_ids.reserve(count);
   for(auto& v:items){
     int active=0;
     if(!(i>>v.id>>v.position.x>>v.position.y>>v.position.z>>v.radius>>active) ||
@@ -139,6 +145,7 @@ bool World::load_snapshot(const std::string& data){
     if(!std::isfinite(v.position.x)||!std::isfinite(v.position.y)||
        !std::isfinite(v.position.z)||!std::isfinite(v.radius)||
        v.radius<0) return false;
+    if(!interactable_ids.insert(v.id).second) return false;
     v.activated=(active==1);
   }
   i>>std::ws;

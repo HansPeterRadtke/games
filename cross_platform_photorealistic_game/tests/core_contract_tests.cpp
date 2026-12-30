@@ -71,7 +71,9 @@ int main(){
   require(!ir.load_snapshot("broken"),"invalid snapshot rejected");
   require(!ir.load_snapshot(std::string("BAD  ")+snap.substr(6)),"wrong snapshot magic rejected");
   require(!ir.load_snapshot(preserved.substr(0,preserved.size()-2)),"truncated snapshot rejected");
-  require(!ir.load_snapshot("0 0.0166666667 999999999\n"),"oversized entity count rejected");
+  require(!ir.load_snapshot("0 0.0166666667 999999999\n"),"oversized entity count rejected");  require(!ir.load_snapshot("0 0.0166666667 2\n1 0 0 0 0 0 0 0 1\n1 0 0 0 0 0 0 0 1\n0\n0\n"),"duplicate entity IDs rejected");
+  require(!ir.load_snapshot("0 0.0166666667 1\n1 0 0 0 0 0 0 0 1\n0\n2\n42 0 0 0 1 0\n42 2 0 0 1 0\n"),"duplicate interactable IDs rejected");
+
   require(!ir.load_snapshot(preserved+"trailing"),"trailing snapshot content rejected");
   require(ir.tick()==preserved_tick && ir.save_snapshot()==preserved,"failed loads leave state unchanged");
   std::cout << "PASS movement, collision, jump, interaction range/state, save/reload, corrupt-save rollback\n";
