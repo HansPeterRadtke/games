@@ -17,6 +17,9 @@ git checkout $Branch
 if ($LASTEXITCODE -ne 0) { throw 'Git checkout failed' }
 git pull --ff-only origin $Branch
 if ($LASTEXITCODE -ne 0) { throw 'Git fast-forward pull failed' }
+$localSha = (git rev-parse HEAD).Trim()
+$remoteSha = (git rev-parse "origin/$Branch").Trim()
+if ($LASTEXITCODE -ne 0 -or $localSha -ne $remoteSha) { throw "Checkout is not at origin/$Branch after synchronization: local=$localSha remote=$remoteSha" }
 
 # Validate the fetched canonical revision, not the potentially stale checkout.
 $preflight = Join-Path $root 'scripts\validate_unity_build_inputs.py'

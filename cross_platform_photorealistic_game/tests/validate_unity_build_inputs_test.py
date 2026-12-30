@@ -40,3 +40,9 @@ runner = (ROOT / 'scripts' / 'run_unity_world_slice_on_host.ps1').read_text()
 assert runner.index('git pull --ff-only origin $Branch') < runner.index('& python.exe $preflight $root')
 assert runner.index('& python.exe $preflight $root') < runner.index("'build_unity_native.ps1'")
 print('UNITY_HOST_PREFLIGHT_ORDER_PASS')
+
+runner = (ROOT / 'scripts' / 'run_unity_world_slice_on_host.ps1').read_text()
+assert 'git rev-parse HEAD' in runner
+assert 'git rev-parse "origin/$Branch"' in runner
+assert 'Checkout is not at origin/$Branch' in runner
+print('UNITY_CANONICAL_REVISION_ASSERT_PASS')
