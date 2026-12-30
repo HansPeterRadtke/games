@@ -198,12 +198,62 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         return new Vector3((float)(b[3]-b[0]), (float)(b[4]-b[1]), (float)(b[5]-b[2]));
     }
 
+    // First-party procedural presentation detail. These are deliberately visual-only:
+    // the shared C++ world remains the sole authority for collisions and interaction.
+    private static void Decoration(string name, Vector3 position, Vector3 scale, Color color)
+    {
+        var item = Primitive(PrimitiveType.Cube, name, position, scale, color);
+        var collider = item.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+    }
+
+    private void CreateWorkshopDetail()
+    {
+        // Repeating concrete slab joints and subtle tone variation communicate scale
+        // without imported textures or externally licensed geometry.
+        for (int i = 0; i < 13; i++)
+        {
+            float x = -3.5f + i;
+            var tone = (i % 3 == 0) ? new Color(.31f, .34f, .32f) :
+                       (i % 3 == 1) ? new Color(.35f, .37f, .34f) : new Color(.33f, .36f, .33f);
+            Decoration("FloorSlab_" + i, new Vector3(x, .012f, 0),
+                       new Vector3(.96f, .025f, 5.85f), tone);
+        }
+        // Steel framing and shelving sit beside, not across, the authoritative path.
+        for (int i = 0; i < 4; i++)
+        {
+            float x = 1.0f + i * 1.8f;
+            Decoration("NorthFrame_" + i, new Vector3(x, 1.35f, 2.85f),
+                       new Vector3(.09f, 2.7f, .10f), new Color(.16f, .20f, .23f));
+            Decoration("SouthFrame_" + i, new Vector3(x, 1.35f, -2.85f),
+                       new Vector3(.09f, 2.7f, .10f), new Color(.16f, .20f, .23f));
+        }
+        for (int level = 0; level < 3; level++)
+        {
+            Decoration("WorkshopShelf_" + level,
+                       new Vector3(6.6f, .55f + level * .65f, -2.1f),
+                       new Vector3(2.4f, .09f, .65f), new Color(.30f, .24f, .19f));
+        }
+        Decoration("WorkbenchTop", new Vector3(3.5f, .96f, 0),
+                   new Vector3(1.38f, .11f, 1.2f), new Color(.29f, .20f, .13f));
+        Decoration("SafetyStripe", new Vector3(4.53f, .10f, 0),
+                   new Vector3(.07f, .18f, 3.8f), new Color(.83f, .55f, .08f));
+        var taskLight = new GameObject("WorkbenchTaskLight");
+        taskLight.transform.position = new Vector3(3.5f, 2.7f, -.7f);
+        var light = taskLight.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.range = 5f;
+        light.intensity = 2.1f;
+        light.color = new Color(1f, .82f, .62f);
+    }
+
     private void CreateEnvironment()
     {
         Primitive(PrimitiveType.Cube, "Ground", CoreBoxCenter(0), CoreBoxSize(0), new Color(.28f,.32f,.27f));
         Primitive(PrimitiveType.Cube, "Fence", CoreBoxCenter(1), CoreBoxSize(1), new Color(.34f,.25f,.16f));
         Primitive(PrimitiveType.Cube, "Workshop", CoreBoxCenter(2), CoreBoxSize(2), new Color(.42f,.43f,.40f));
         Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
+        CreateWorkshopDetail();
         var artifact = new double[3];
         if (gamecore_world_artifact(artifact,artifact.Length) != 1)
             throw new Exception("Shared core artifact query failed");
