@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 ROOT=Path(__file__).resolve().parents[1]
 u=(ROOT/'engine-unity/Assets/Scripts/SharedCoreNativeBridge.cs').read_text()
-e=(ROOT/'adapters/unreal/GameCoreBridge/Source/GameCoreWorldComponent.cpp').read_text()
+e=(ROOT/'adapters/unreal/GameCoreBridge/Source/GameCoreBridge/Private/GameCoreWorldComponent.cpp').read_text()
 num=r'-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
 def nums(s):
     return [float(x) for x in re.findall(num,s)]
