@@ -19,3 +19,8 @@ target_link_libraries(world_slice_runner PRIVATE game_core)
 add_executable(core_c_api_contract_tests core/game_core.cpp adapters/unity/native/game_core_c.cpp tests/core_c_api_contract_tests.cpp)
 target_include_directories(core_c_api_contract_tests PRIVATE core)
 add_test(NAME core_c_api_contract_tests COMMAND core_c_api_contract_tests)
+
+# Execute the exact exported C ABI used by Unity, including traversal and persistence.
+add_executable(c_api_world_slice_runner core/game_core.cpp adapters/unity/native/game_core_c.cpp tests/c_api_world_slice_runner.cpp)
+target_include_directories(c_api_world_slice_runner PRIVATE core)
+add_test(NAME c_api_world_slice_runner COMMAND c_api_world_slice_runner)
