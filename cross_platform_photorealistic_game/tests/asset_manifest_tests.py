@@ -51,10 +51,22 @@ class ManifestContractTests(unittest.TestCase):
         data["geometry"]["triangle_count"] = 1.5
         self.assertTrue(any("triangle_count" in e for e in MODULE.validate_data(data)))
 
+    def test_rejects_missing_provenance_hash(self):
+        data = copy.deepcopy(self.valid)
+        data["provenance"].pop("content_hash_sha256", None)
+        data["provenance"].pop("source_identity_sha256", None)
+        self.assertTrue(any("content_hash_sha256 or source_identity_sha256" in e for e in MODULE.validate_data(data)))
+
     def test_rejects_bad_provenance_hash(self):
         data = copy.deepcopy(self.valid)
         data["provenance"]["content_hash_sha256"] = "not-a-hash"
         self.assertTrue(any("64 hexadecimal" in e for e in MODULE.validate_data(data)))
+
+    def test_accepts_procedural_source_identity_hash(self):
+        data = copy.deepcopy(self.valid)
+        data["provenance"].pop("content_hash_sha256", None)
+        data["provenance"]["source_identity_sha256"] = "a" * 64
+        self.assertEqual(MODULE.validate_data(data), [])
 
     def test_rejects_invalid_timestamp(self):
         data = copy.deepcopy(self.valid)

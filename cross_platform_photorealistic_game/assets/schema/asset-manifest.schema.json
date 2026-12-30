@@ -3,21 +3,311 @@
   "$id": "urn:cross-platform-photoreal:asset-manifest-schema:v1",
   "title": "Cross-platform game asset manifest",
   "type": "object",
-  "required": ["asset_id", "source", "license", "units", "coordinates", "geometry", "materials", "collision", "lods", "provenance"],
+  "required": [
+    "asset_id",
+    "source",
+    "license",
+    "units",
+    "coordinates",
+    "geometry",
+    "materials",
+    "collision",
+    "lods",
+    "provenance"
+  ],
   "properties": {
-    "asset_id": {"type": "string", "minLength": 1},
-    "source": {"type": "string", "minLength": 1},
-    "license": {"type": "object", "required": ["name", "status"], "properties": {"name": {"type": "string"}, "status": {"enum": ["verified", "restricted", "unknown", "original"]}, "url": {"type": "string"}, "attribution": {"type": "string"}}},
-    "units": {"const": "meters"},
-    "coordinates": {"type": "object", "required": ["up", "forward", "handedness"], "properties": {"up": {"enum": ["Y", "Z"]}, "forward": {"enum": ["X", "-X", "Y", "-Y", "Z", "-Z"]}, "handedness": {"enum": ["right", "left"]}}},
-    "geometry": {"type": "object", "required": ["format", "vertex_count", "triangle_count"], "properties": {"format": {"enum": ["glTF", "GLB", "FBX", "OBJ", "USD", "BLEND", "procedural"]}, "vertex_count": {"type": "integer", "minimum": 0}, "triangle_count": {"type": "integer", "minimum": 0}, "bounds_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}},
-    "materials": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "workflow": {"enum": ["metallic-roughness", "specular-glossiness"]}, "base_color": {"type": "string"}, "normal": {"type": "string"}, "metallic_roughness": {"type": "string"}, "texture_color_space": {"enum": ["sRGB", "linear"]}}}},
-    "collision": {"type": "object", "required": ["mode"], "properties": {"mode": {"enum": ["none", "convex", "decomposed", "primitive", "custom"]}, "source": {"type": "string"}}},
-    "skeleton": {"type": ["object", "null"], "properties": {"format": {"type": "string"}, "bone_count": {"type": "integer", "minimum": 0}}},
-    "animation": {"type": "array", "items": {"type": "object", "required": ["name", "duration_seconds"], "properties": {"name": {"type": "string"}, "duration_seconds": {"type": "number", "minimum": 0}, "fps": {"type": "number", "exclusiveMinimum": 0}}}},
-    "lods": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["level", "triangle_count", "switch_distance_m"], "properties": {"level": {"type": "integer", "minimum": 0}, "triangle_count": {"type": "integer", "minimum": 0}, "switch_distance_m": {"type": "number", "minimum": 0}, "hysteresis_m": {"type": "number", "minimum": 0}}}},
-    "uv_lightmap": {"type": "object", "properties": {"uv_sets": {"type": "integer", "minimum": 0}, "lightmap_uv_set": {"type": ["integer", "null"]}}},
-    "texture_formats": {"type": "array", "items": {"type": "string"}},
-    "provenance": {"type": "object", "required": ["creator", "created_utc"], "properties": {"creator": {"type": "string"}, "created_utc": {"type": "string", "format": "date-time"}, "original_uri": {"type": "string"}, "content_hash_sha256": {"type": "string"}}}
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license": {
+      "type": "object",
+      "required": [
+        "name",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "verified",
+            "restricted",
+            "unknown",
+            "original"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        }
+      }
+    },
+    "units": {
+      "const": "meters"
+    },
+    "coordinates": {
+      "type": "object",
+      "required": [
+        "up",
+        "forward",
+        "handedness"
+      ],
+      "properties": {
+        "up": {
+          "enum": [
+            "Y",
+            "Z"
+          ]
+        },
+        "forward": {
+          "enum": [
+            "X",
+            "-X",
+            "Y",
+            "-Y",
+            "Z",
+            "-Z"
+          ]
+        },
+        "handedness": {
+          "enum": [
+            "right",
+            "left"
+          ]
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "format",
+        "vertex_count",
+        "triangle_count"
+      ],
+      "properties": {
+        "format": {
+          "enum": [
+            "glTF",
+            "GLB",
+            "FBX",
+            "OBJ",
+            "USD",
+            "BLEND",
+            "procedural"
+          ]
+        },
+        "vertex_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangle_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bounds_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workflow": {
+            "enum": [
+              "metallic-roughness",
+              "specular-glossiness"
+            ]
+          },
+          "base_color": {
+            "type": "string"
+          },
+          "normal": {
+            "type": "string"
+          },
+          "metallic_roughness": {
+            "type": "string"
+          },
+          "texture_color_space": {
+            "enum": [
+              "sRGB",
+              "linear"
+            ]
+          }
+        }
+      }
+    },
+    "collision": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "convex",
+            "decomposed",
+            "primitive",
+            "custom"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "skeleton": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "bone_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "animation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "duration_seconds"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "lods": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "level",
+          "triangle_count",
+          "switch_distance_m"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "triangle_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "switch_distance_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hysteresis_m": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "uv_lightmap": {
+      "type": "object",
+      "properties": {
+        "uv_sets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lightmap_uv_set": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "texture_formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "creator",
+        "created_utc"
+      ],
+      "properties": {
+        "creator": {
+          "type": "string"
+        },
+        "created_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "original_uri": {
+          "type": "string"
+        },
+        "content_hash_sha256": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "content_hash_sha256"
+          ],
+          "properties": {
+            "content_hash_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$"
+            }
+          }
+        },
+        {
+          "required": [
+            "source_identity_sha256"
+          ],
+          "properties": {
+            "source_identity_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$"
+            }
+          }
+        }
+      ]
+    }
   }
 }

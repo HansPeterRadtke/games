@@ -120,8 +120,13 @@ def validate_data(data):
         except ValueError:
             errors.append("provenance.created_utc must be ISO-8601")
     digest = provenance.get("content_hash_sha256")
+    source_digest = provenance.get("source_identity_sha256")
+    if digest is None and source_digest is None:
+        errors.append("provenance must contain content_hash_sha256 or source_identity_sha256")
     if digest is not None and not HASH_RE.fullmatch(str(digest)):
         errors.append("provenance.content_hash_sha256 must be 64 hexadecimal characters")
+    if source_digest is not None and not HASH_RE.fullmatch(str(source_digest)):
+        errors.append("provenance.source_identity_sha256 must be 64 hexadecimal characters")
     return errors
 
 
