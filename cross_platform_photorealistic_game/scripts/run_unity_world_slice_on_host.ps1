@@ -6,6 +6,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $RepoRoot).Path
 Set-Location $root
+$preflight = Join-Path $root 'scripts\validate_unity_build_inputs.py'
+if (-not (Test-Path -LiteralPath $preflight)) { throw 'Unity build-input preflight missing' }
+& python.exe $preflight $root
+if ($LASTEXITCODE -ne 0) { throw 'Unity build-input preflight failed' }
 
 $dirty = git status --porcelain
 if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect local Git status' }
