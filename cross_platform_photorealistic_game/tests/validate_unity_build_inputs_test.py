@@ -13,6 +13,7 @@ def copy_tree(tmp):
     dst = Path(tmp) / 'repo'
     import shutil
     shutil.copytree(ROOT / 'engine-unity', dst / 'engine-unity')
+    (dst / 'docs').mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'docs' / 'release_provenance_audit.json', dst / 'docs' / 'release_provenance_audit.json')
     return dst
 
