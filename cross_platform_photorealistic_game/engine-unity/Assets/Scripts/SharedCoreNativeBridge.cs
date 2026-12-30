@@ -136,7 +136,13 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 throw new Exception("Player position not restored from file");
             if (gamecore_interactable_activated(world, 42) != 1)
                 throw new Exception("Collected artifact not restored from file");
+            // The smoke traversal runs in one frame, so ordinary time-based camera
+            // smoothing cannot catch up before the proof screenshot. Place the
+            // camera deterministically at the restored player state first.
             SyncVisuals();
+            SnapCameraToPlayer();
+            if (Vector3.Distance(cameraTransform.position, playerVisual.position + new Vector3(-5, 3, -6)) > 0.001f)
+                throw new Exception("Smoke camera did not follow restored player");
             var screenshot = Path.Combine(Application.persistentDataPath, "world-slice-proof.png");
             if (File.Exists(screenshot)) File.Delete(screenshot);
             ScreenCapture.CaptureScreenshot(screenshot);
@@ -244,6 +250,14 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F9)) Load();
         SyncArtifactVisual();
         SyncVisuals();
+    }
+
+    private void SnapCameraToPlayer()
+    {
+        if (cameraTransform == null || playerVisual == null)
+            throw new Exception("Cannot position camera without world visuals");
+        cameraTransform.position = playerVisual.position + new Vector3(-5, 3, -6);
+        cameraTransform.LookAt(playerVisual.position);
     }
 
     private void SyncVisuals()
