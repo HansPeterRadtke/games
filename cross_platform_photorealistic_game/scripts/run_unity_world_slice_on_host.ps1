@@ -39,6 +39,9 @@ Remove-Item $buildLog -Force -ErrorAction SilentlyContinue
 
 & (Join-Path $PSScriptRoot 'build_unity_native.ps1') -ProjectRoot $root
 if ($LASTEXITCODE -ne 0) { throw "Native GameCore DLL build failed with exit code $LASTEXITCODE" }
+$fingerprint = Join-Path $PSScriptRoot 'write_build_fingerprint.py'
+& python.exe $fingerprint $root
+if ($LASTEXITCODE -ne 0) { throw 'Build-input fingerprint generation failed' }
 
 & $unity -batchmode -nographics -quit -projectPath $project -executeMethod SharedCoreBuild.BuildWindows -logFile $buildLog
 if ($LASTEXITCODE -ne 0) { throw "Unity build failed with exit code $LASTEXITCODE" }
