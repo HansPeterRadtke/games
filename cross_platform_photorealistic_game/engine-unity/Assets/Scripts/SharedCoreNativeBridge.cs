@@ -4,6 +4,13 @@ using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
+[StructLayout(LayoutKind.Sequential)]
+public struct GameCorePlayerState
+{
+    public double x, y, z, yaw, velocity_x, velocity_y, velocity_z;
+    public int grounded;
+}
+
 public sealed class SharedCoreNativeBridge : MonoBehaviour
 {
     private const string Lib = "GameCore";
@@ -16,10 +23,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     [DllImport(Lib)] private static extern int gamecore_interact(IntPtr handle, uint id);
     [DllImport(Lib)] private static extern int gamecore_interactable_activated(IntPtr handle, uint id);
     [DllImport(Lib)] private static extern void gamecore_step(IntPtr handle);
-    [DllImport(Lib)] private static extern double gamecore_player_x(IntPtr handle);
-    [DllImport(Lib)] private static extern double gamecore_player_y(IntPtr handle);
-    [DllImport(Lib)] private static extern double gamecore_player_z(IntPtr handle);
-    [DllImport(Lib)] private static extern int gamecore_player_grounded(IntPtr handle);
+    [DllImport(Lib)] private static extern int gamecore_player_state(IntPtr handle, out GameCorePlayerState state);
     [DllImport(Lib)] private static extern int gamecore_snapshot_size(IntPtr handle);
     [DllImport(Lib)] private static extern int gamecore_snapshot_copy(IntPtr handle, byte[] destination, int capacity);
     [DllImport(Lib)] private static extern int gamecore_snapshot_load(IntPtr handle, byte[] source, int length);
@@ -49,12 +53,15 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         try
         {
             for (ulong i=0;i<40;i++) { gamecore_move(handle,1,0,i+1); gamecore_step(handle); }
-            if (gamecore_player_x(handle) >= 0.0) throw new Exception("collision test failed");
+            var state = ReadPlayerState(handle);
+            if (state.x >= 0.0) throw new Exception("collision test failed");
             gamecore_jump(handle,1000);
             for (var i=0;i<8;i++) gamecore_step(handle);
-            if (gamecore_player_grounded(handle)!=0) throw new Exception("jump test failed");
+            state = ReadPlayerState(handle);
+            if (state.grounded != 0) throw new Exception("jump test failed");
             for (ulong i=0;i<60;i++) { gamecore_move(handle,1,0,1001+i); gamecore_step(handle); }
-            if (gamecore_player_x(handle)<=1.0) throw new Exception("jump-over-fence test failed");
+            state = ReadPlayerState(handle);
+            if (state.x<=1.0) throw new Exception("jump-over-fence test failed");
             if (gamecore_interact(handle,42)==0) throw new Exception("interactable range test failed");
             if (gamecore_interactable_activated(handle,42)==0) throw new Exception("interaction state test failed");
             var size=gamecore_snapshot_size(handle);
@@ -64,7 +71,10 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             try {
                 if (gamecore_snapshot_load(restored,bytes,size)==0) throw new Exception("snapshot load failed");
                 if (gamecore_interactable_activated(restored,42)==0) throw new Exception("interaction state did not persist");
-                if (Math.Abs(gamecore_player_x(restored)-gamecore_player_x(handle))>1e-12) throw new Exception("player state did not persist");
+                var restoredState = ReadPlayerState(restored);
+                var finalState = ReadPlayerState(handle);
+                if (Math.Abs(restoredState.x-finalState.x)>1e-12 || Math.Abs(restoredState.y-finalState.y)>1e-12 || Math.Abs(restoredState.z-finalState.z)>1e-12)
+                    throw new Exception("player state did not persist");
             } finally { gamecore_destroy(restored); }
             Debug.Log("PASS Unity shared native core: movement, collision, jump, interaction, save/load");
             return true;
@@ -94,7 +104,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 throw new Exception("Required world-slice visuals or camera missing");
             // Exercise the same native world that drives the visible player, not a
             // separate throwaway contract world.
-            var startX = gamecore_player_x(world);
+            var startState = ReadPlayerState(world);
+            var startX = startState.x;
             for (int tick = 0; tick < 720; tick++)
             {
                 var z = (tick > 300 && tick < 480) ? 0.35 : 0.0;
@@ -104,7 +115,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 if (tick % 60 == 0) SyncVisuals();
             }
             SyncVisuals();
-            var reachedX = gamecore_player_x(world);
+            var reachedState = ReadPlayerState(world);
+            var reachedX = reachedState.x;
             if (reachedX < 3.0 || reachedX <= startX + 5.0)
                 throw new Exception("Visible player did not traverse the workshop");
             if (Math.Abs(playerVisual.position.x - reachedX) > 0.001f)
@@ -115,12 +127,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             if (artifactVisual.gameObject.activeSelf)
                 throw new Exception("Collected artifact remains visible");
             Save();
-            var savedX = gamecore_player_x(world);
+            var savedX = ReadPlayerState(world).x;
             for (int i = 0; i < 30; i++) { gamecore_move(world, -1, 0, ++sequence); gamecore_step(world); }
-            if (Math.Abs(gamecore_player_x(world) - savedX) < 0.01)
+            if (Math.Abs(ReadPlayerState(world).x - savedX) < 0.01)
                 throw new Exception("Post-save movement did not change state");
             Load();
-            if (Math.Abs(gamecore_player_x(world) - savedX) > 0.0001)
+            if (Math.Abs(ReadPlayerState(world).x - savedX) > 0.0001)
                 throw new Exception("Player position not restored from file");
             if (gamecore_interactable_activated(world, 42) != 1)
                 throw new Exception("Collected artifact not restored from file");
@@ -238,13 +250,22 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private void SyncVisuals()
     {
         if (playerVisual == null || world == IntPtr.Zero) return;
-        playerVisual.position = new Vector3((float)gamecore_player_x(world), (float)gamecore_player_y(world)+.9f, (float)gamecore_player_z(world));
+        var state = ReadPlayerState(world);
+        playerVisual.position = new Vector3((float)state.x, (float)state.y+.9f, (float)state.z);
         if (cameraTransform != null)
         {
             var target = playerVisual.position + new Vector3(-5,3,-6);
             cameraTransform.position = Vector3.Lerp(cameraTransform.position,target,1f-Mathf.Exp(-5*Time.deltaTime));
             cameraTransform.LookAt(playerVisual.position);
         }
+    }
+
+    private static GameCorePlayerState ReadPlayerState(IntPtr handle)
+    {
+        GameCorePlayerState state;
+        if (gamecore_player_state(handle, out state) == 0)
+            throw new Exception("Shared core player state query failed");
+        return state;
     }
 
     private string SavePath { get { return Path.Combine(Application.persistentDataPath,"shared-world.save"); } }
