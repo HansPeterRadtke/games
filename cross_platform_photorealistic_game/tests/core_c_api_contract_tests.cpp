@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <cmath>
 #include <iostream>
+#include "../adapters/unity/native/game_core_c.h"
 
 extern "C" {
 struct GameCoreHandle;
@@ -14,6 +15,8 @@ int gamecore_interact(GameCoreHandle*,std::uint32_t);
 int gamecore_interactable_activated(GameCoreHandle*,std::uint32_t);
 void gamecore_step(GameCoreHandle*);
 double gamecore_player_x(GameCoreHandle*);
+double gamecore_player_y(GameCoreHandle*);
+double gamecore_player_z(GameCoreHandle*);
 int gamecore_player_grounded(GameCoreHandle*);
 int gamecore_snapshot_size(GameCoreHandle*);
 int gamecore_snapshot_copy(GameCoreHandle*,char*,int);
@@ -50,6 +53,12 @@ int main() {
     require(gamecore_player_x(world)>1.0,"jump over fence and reach workbench");
     require(gamecore_interact(world,42)==1,"interact in range");
     require(gamecore_interactable_activated(world,42)==1,"interaction state");
+    GameCorePlayerState state{};
+    require(gamecore_player_state(world,&state)==1,"player state bridge");
+    require(std::abs(state.x-gamecore_player_x(world))<1e-12 && std::abs(state.y-gamecore_player_y(world))<1e-12 && std::abs(state.z-gamecore_player_z(world))<1e-12,"player state position bridge");
+    require(state.grounded==1,"player state grounded bridge");
+    std::int32_t activated=0;
+    require(gamecore_interactable_state(world,42,&activated)==1 && activated==1,"interactable state bridge");
     const int size=gamecore_snapshot_size(world);
     require(size>0,"snapshot size");
     char* bytes=new char[size];

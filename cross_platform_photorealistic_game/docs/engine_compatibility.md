@@ -9,3 +9,5 @@ Nitro has Unity Hub but no discoverable Unity editor binary. Nitro's prior UE5 s
 The portable core is C++14-compatible. ThinkStation's Strawberry GCC 4.9.2 is 32-bit and cannot produce the x64 Unity plugin; the Windows native adapter uses the installed Visual Studio x64 toolchain. The base portable core was previously tested on Nitro. The expanded interaction/C ABI contract in this increment was run on Raspi (ARM64), not Nitro; a fresh Nitro run is still pending authorized machine access.
 
 Neither UE5 adapter compilation nor a UE5 playable scene has yet been run. The Unreal plugin is source scaffolding only.
+
+The shared C ABI now exposes GameCorePlayerState plus a stable interactable-state query. Unity and Unreal adapters can consume the same authoritative transform, velocity and grounded state without reimplementing simulation logic. The C ABI contract test verifies these bridge values against the existing authoritative getters.

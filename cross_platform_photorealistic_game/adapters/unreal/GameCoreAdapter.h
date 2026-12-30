@@ -1,8 +1,9 @@
 #pragma once
+#include <cstdint>
+#include "../unity/native/game_core_c.h"
 
-// Unreal adapter boundary: consume authoritative StateDelta/GameEvent data from the portable core.
-// This layer owns Actor/Component presentation and input binding, never game truth.
+// Unreal owns presentation only. Authoritative simulation state stays in game_core.
 struct FGameCoreAdapter {
-    void ApplyStateDelta();
+    void ApplyStateDelta(const GameCorePlayerState& state);
     void ApplyGameEvent();
 };

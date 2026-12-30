@@ -1,4 +1,5 @@
 #include "../../../core/game_core.hpp"
+#include "game_core_c.h"
 #include <cstdint>
 #include <cstring>
 #if defined(_WIN32)
@@ -53,6 +54,19 @@ GAMECORE_API int gamecore_interactable_activated(GameCoreHandle* h,std::uint32_t
     return 0;
 }
 GAMECORE_API void gamecore_step(GameCoreHandle* h) { if(h)h->world->step(); }
+GAMECORE_API int gamecore_player_state(GameCoreHandle* h, GameCorePlayerState* out_state) {
+    if(!h || !out_state) return 0;
+    const auto& p=h->world->player();
+    out_state->x=p.transform.position.x; out_state->y=p.transform.position.y; out_state->z=p.transform.position.z;
+    out_state->yaw=p.transform.yaw; out_state->velocity_x=p.velocity.x; out_state->velocity_y=p.velocity.y;
+    out_state->velocity_z=p.velocity.z; out_state->grounded=p.grounded?1:0;
+    return 1;
+}
+GAMECORE_API int gamecore_interactable_state(GameCoreHandle* h, std::uint32_t id, std::int32_t* activated) {
+    if(!h || !activated) return 0;
+    for(const auto& item:h->world->interactables()) if(item.id==id){ *activated=item.activated?1:0; return 1; }
+    return 0;
+}
 GAMECORE_API double gamecore_player_x(GameCoreHandle* h) { return h?h->world->player().transform.position.x:0.0; }
 GAMECORE_API double gamecore_player_y(GameCoreHandle* h) { return h?h->world->player().transform.position.y:0.0; }
 GAMECORE_API double gamecore_player_z(GameCoreHandle* h) { return h?h->world->player().transform.position.z:0.0; }
