@@ -43,7 +43,15 @@ void World::process(const InputCommand& c){
   if(entities_.empty()) return;
   auto& p=entities_.front();
   if(c.type==InputCommand::Type::Jump && p.grounded){ p.velocity.y=5.0; p.grounded=false; events_.push_back({Event::Type::Jumped,tick_,p.id,"jump"}); }
-  if(c.type==InputCommand::Type::Move){ p.velocity.x=c.x*3.0; p.velocity.z=c.z*3.0; }
+  if(c.type==InputCommand::Type::Move){
+    // Never let malformed engine input poison authoritative state or snapshots.
+    if(!std::isfinite(c.x) || !std::isfinite(c.z)) return;
+    const double x=std::max(-1.0,std::min(1.0,c.x));
+    const double z=std::max(-1.0,std::min(1.0,c.z));
+    const double magnitude=std::sqrt(x*x+z*z);
+    const double scale=magnitude>1.0 ? 1.0/magnitude : 1.0;
+    p.velocity.x=x*scale*3.0; p.velocity.z=z*scale*3.0;
+  }
   if(c.type==InputCommand::Type::Interact){
     for(const auto& item:interactables_)
       if(item.id==static_cast<std::uint32_t>(c.x)){ interact(item.id); break; }

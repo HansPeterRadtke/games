@@ -2,6 +2,7 @@
 #include "coordinate_conventions.hpp"
 #include <cmath>
 #include <iostream>
+#include <limits>
 using namespace gamecore;
 static void tick(World&w,int n){for(int i=0;i<n;++i)w.step();}
 static void require(bool ok,const char* msg){if(!ok){std::cerr<<"FAIL "<<msg<<"\n"; std::exit(1);}}
@@ -17,6 +18,21 @@ int main(){
   const auto mv=unreal_move_to_neutral({1.0,0.5,0.0});
   if(mv.x!=1.0 || mv.y!=0.0 || mv.z!=0.5){ std::cerr<<"FAIL Unreal movement mapping\n"; return 13; }
 
+  World bad_input;
+  Entity test_player; test_player.id=99; bad_input.add_entity(test_player);
+  bad_input.enqueue(InputCommand(InputCommand::Type::Move,1.0,0,1.0,1));
+  bad_input.step();
+  require(std::abs(bad_input.player().velocity.x - 3.0/std::sqrt(2.0))<1e-12,
+          "diagonal input normalized to speed cap");
+  const auto before_bad=bad_input.player().velocity;
+  bad_input.enqueue(InputCommand(InputCommand::Type::Move,std::numeric_limits<double>::quiet_NaN(),0,1.0,2));
+  bad_input.step();
+  require(bad_input.player().velocity.x==before_bad.x && bad_input.player().velocity.z==before_bad.z,
+          "NaN movement input rejected without poisoning velocity");
+  bad_input.enqueue(InputCommand(InputCommand::Type::Move,std::numeric_limits<double>::infinity(),0,0.0,3));
+  bad_input.step();
+  require(std::isfinite(bad_input.player().transform.position.x) && std::isfinite(bad_input.player().transform.position.z),
+          "infinite movement input rejected without poisoning position");
   World w; Entity p; p.id=1; p.transform.position=Vec3(-2,0,0); w.add_entity(p);
   w.add_static_box(Aabb(Vec3(0,0,-1),Vec3(0.5,0.8,1)));
   bool blocked=false;
