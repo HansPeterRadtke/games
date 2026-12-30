@@ -12,6 +12,8 @@ public static class SharedCoreBuild
     {
         if (!File.Exists(ScenePath))
         {
+            // A fresh Git checkout has no generated Assets/Scenes directory.
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
