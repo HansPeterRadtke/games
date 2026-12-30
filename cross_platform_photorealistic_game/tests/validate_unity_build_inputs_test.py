@@ -34,3 +34,9 @@ with tempfile.TemporaryDirectory() as td:
     assert 'UNITY_BUILD_INPUTS_FAIL' in r.stderr
 
 print('UNITY_BUILD_INPUTS_TEST_PASS cases=2')
+
+# The host runner must validate fetched main, not a stale local checkout.
+runner = (ROOT / 'scripts' / 'run_unity_world_slice_on_host.ps1').read_text()
+assert runner.index('git pull --ff-only origin $Branch') < runner.index('& python.exe $preflight $root')
+assert runner.index('& python.exe $preflight $root') < runner.index("'build_unity_native.ps1'")
+print('UNITY_HOST_PREFLIGHT_ORDER_PASS')
