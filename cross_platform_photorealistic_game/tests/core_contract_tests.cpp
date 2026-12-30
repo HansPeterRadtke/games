@@ -85,6 +85,10 @@ int main(){
   const auto preserved=ir.save_snapshot();
   const auto preserved_tick=ir.tick();
   require(!ir.load_snapshot("broken"),"invalid snapshot rejected");
+  require(!ir.load_snapshot("GCGS2 -1 0.0166666667 1\n1 0 0 0 0 0.35 1.8 0 0 0 1\n0\n0\n"),
+          "negative snapshot tick rejected");
+  require(!ir.load_snapshot("GCGS2 18446744073709551616 0.0166666667 1\n1 0 0 0 0 0.35 1.8 0 0 0 1\n0\n0\n"),
+          "overflow snapshot tick rejected");
   require(!ir.load_snapshot(std::string("BAD  ")+snap.substr(6)),"wrong snapshot magic rejected");
   require(!ir.load_snapshot(preserved.substr(0,preserved.size()-2)),"truncated snapshot rejected");
   require(!ir.load_snapshot("0 0.0166666667 999999999\n"),"oversized entity count rejected");  require(!ir.load_snapshot("0 0.0166666667 2\n1 0 0 0 0 0 0 0 1\n1 0 0 0 0 0 0 0 1\n0\n0\n"),"duplicate entity IDs rejected");

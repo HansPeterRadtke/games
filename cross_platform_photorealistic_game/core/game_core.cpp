@@ -104,12 +104,18 @@ bool World::load_snapshot(const std::string& data){
   if(data.size()>16*1024*1024) return false;
   std::istringstream i(data);
   std::uint64_t next_tick=0;
+  std::string tick_text;
   double next_dt=0;
   std::size_t n=0, s=0, count=0;
   std::string magic;
   if(!(i>>magic) || (magic!="GCGS1" && magic!="GCGS2")) return false;
   const bool has_dimensions=(magic=="GCGS2");
-  if(!(i>>next_tick>>next_dt>>n) || n==0 || n>MaxEntities ||
+  if(!(i>>tick_text) || tick_text.empty() ||
+     !std::all_of(tick_text.begin(),tick_text.end(),[](char c){return c>='0' && c<='9';})) return false;
+  { std::istringstream tick_stream(tick_text);
+    if(!(tick_stream>>next_tick) || !tick_stream.eof()) return false;
+  }
+  if(!(i>>next_dt>>n) || n==0 || n>MaxEntities ||
      !std::isfinite(next_dt) || next_dt<=0 || next_dt>1) return false;
   std::vector<Entity> ents(n);
   std::unordered_set<std::uint32_t> entity_ids;
