@@ -80,6 +80,24 @@ class ManifestContractTests(unittest.TestCase):
         data["provenance"]["source_identity_sha256"] = "a" * 64
         self.assertEqual(MODULE.validate_data(data), [])
 
+    def test_malformed_exchange_manifest_returns_errors_not_exception(self):
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = Path(folder) / "broken.manifest.json"
+            for broken in ({"geometry": None, "provenance": None},
+                           {"geometry": [], "provenance": []},
+                           {"geometry": "GLB", "provenance": "bad"}):
+                manifest.write_text(json.dumps(broken))
+                self.assertTrue(MODULE.validate(manifest))
+
+    def test_exchange_rejects_non_sidecar_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = Path(folder) / "bad.json"
+            data = copy.deepcopy(self.valid)
+            data["geometry"]["format"] = "GLB"
+            data["provenance"]["content_hash_sha256"] = "a" * 64
+            manifest.write_text(json.dumps(data))
+            self.assertTrue(any("sidecar filename" in e for e in MODULE.validate(manifest)))
+
     def test_exchange_requires_content_hash(self):
         data = copy.deepcopy(self.valid)
         data["geometry"]["format"] = "GLB"

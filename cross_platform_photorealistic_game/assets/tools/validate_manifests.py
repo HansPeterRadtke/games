@@ -139,20 +139,26 @@ def validate(path):
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         return [f"cannot read valid JSON: {exc}"]
     errors = validate_data(data)
-    # The exporter's sidecar naming convention is <file>.manifest.json.
-    # Never mistake a syntactically valid digest for verified file bytes.
-    if path.name.endswith(".manifest.json") and data.get("geometry", {}).get("format") != "procedural":
-        payload = path.with_name(path.name[:-len(".manifest.json")] + "." +
-                                 str(data.get("geometry", {}).get("format", "")).lower())
-        if not payload.is_file():
-            errors.append(f"exchange payload missing: {payload.name}")
-        elif not errors:
-            digest = hashlib.sha256()
-            with payload.open("rb") as stream:
-                for block in iter(lambda: stream.read(1024 * 1024), b""):
-                    digest.update(block)
-            if digest.hexdigest().lower() != data["provenance"]["content_hash_sha256"].lower():
-                errors.append("exchange payload SHA-256 does not match manifest")
+    if errors:
+        return errors
+    geometry = data["geometry"]
+    if geometry["format"] == "procedural":
+        return errors
+    if not path.name.endswith(".manifest.json"):
+        return ["exchange sidecar filename must end in .manifest.json"]
+    payload = path.with_name(path.name[:-len(".manifest.json")] + "." +
+                             geometry["format"].lower())
+    if not payload.is_file():
+        return [f"exchange payload missing: {payload.name}"]
+    digest = hashlib.sha256()
+    try:
+        with payload.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+    except OSError as exc:
+        return [f"cannot read exchange payload: {exc}"]
+    if digest.hexdigest().lower() != data["provenance"]["content_hash_sha256"].lower():
+        errors.append("exchange payload SHA-256 does not match manifest")
     return errors
 
 
