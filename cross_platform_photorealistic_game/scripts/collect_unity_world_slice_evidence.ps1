@@ -12,9 +12,13 @@ $gitRemote = (git -C $root ls-remote origin refs/heads/main | ForEach-Object { (
 $exe = Join-Path $root 'engine-unity\Builds\Windows\Workshop.exe'
 $log = Join-Path $root 'engine-unity\Builds\Windows\world-slice-smoke.log'
 $inspection = Join-Path $root 'artifacts\target-host-inspection.json'
+$fingerprint = Join-Path $root 'engine-unity\Builds\Windows\build-input-fingerprint.json'
 if (-not (Test-Path $exe)) { throw "Missing Unity executable: $exe" }
 if (-not (Test-Path $log)) { throw "Missing Unity smoke log: $log" }
 if (-not (Test-Path $inspection)) { throw "Missing host inspection: $inspection" }
+if (-not (Test-Path $fingerprint)) { throw "Missing build-input fingerprint: $fingerprint" }
+$fingerprintData = Get-Content -LiteralPath $fingerprint -Raw | ConvertFrom-Json
+if ($fingerprintData.schema -ne "cross-platform-build-input-fingerprint-v1" -or $fingerprintData.canonical_input_hash -notmatch "^[0-9a-f]{64}$") { throw "Invalid build-input fingerprint" }
 $pass = Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=' -SimpleMatch | Select-Object -Last 1
 if (-not $pass) { throw 'Required world-slice PASS marker missing from smoke log' }
 $screenshot = ($pass.Line -split ' screenshot=',2)[1].Trim()
@@ -31,6 +35,7 @@ $manifest = [ordered]@{
   smoke_log=[ordered]@{path=$log;sha256=(Get-FileHash $log -Algorithm SHA256).Hash}
   screenshot=[ordered]@{path=$screenshot;sha256=(Get-FileHash $screenshot -Algorithm SHA256).Hash}
   host_inspection=[ordered]@{path=$inspection;sha256=(Get-FileHash $inspection -Algorithm SHA256).Hash}
+  build_input_fingerprint=[ordered]@{path=$fingerprint;sha256=(Get-FileHash $fingerprint -Algorithm SHA256).Hash;canonical_input_hash=$fingerprintData.canonical_input_hash}
   pass_marker=$pass.Line
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
