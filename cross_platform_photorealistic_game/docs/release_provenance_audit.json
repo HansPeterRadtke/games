@@ -23,6 +23,8 @@
   },
   "embedded_payload_count": 0,
   "embedded_payload_finding": "No tracked model, texture, audio, dataset, AI-weight, binary-plugin or other embedded release payload was identified by suffix/inventory scan.",
+  "git_lfs_objects": "none detected",
+  "git_submodules": "none",
   "not_established": [
     "Historical worker authoring/provider invocation records",
     "Installed engine/tool license entitlement on target hosts",
@@ -62,6 +64,7 @@
     }
   ],
   "provenance_status": "repository provenance is clean for embedded external content; host/tool/history provenance remains unverified",
+  "repository_revision_verified": "9250f55063f6d69d5c8e7f71012c486cbc832ee9",
   "scope": "canonical cross_platform_photorealistic_game source tree",
   "source_attribution": {
     "blender_exporter": "project-maintained Python script calling Blender bpy; no source mesh or exported GLB committed",

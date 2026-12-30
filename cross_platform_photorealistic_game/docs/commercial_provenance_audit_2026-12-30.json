@@ -48,6 +48,8 @@
     }
   ],
   "embedded_payloads": [],
+  "git_lfs_objects": "none detected",
+  "git_submodules": "none",
   "historical_provider_usage": "not established by repository evidence",
   "official_sources": [
     {
@@ -86,7 +88,8 @@
       "url": "https://visualstudio.microsoft.com/downloads/"
     }
   ],
-  "repository_head": "e2d2c8f9ff0c2f4dcfa58816d4a15af529eb18bb",
+  "repository_head": "9250f55063f6d69d5c8e7f71012c486cbc832ee9",
+  "repository_revision_verified": "9250f55063f6d69d5c8e7f71012c486cbc832ee9",
   "schema": "commercial-provenance-audit-v1",
   "third_party_asset_replacement": "none identified from checked source tree"
 }
