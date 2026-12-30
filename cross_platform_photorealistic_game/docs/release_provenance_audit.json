@@ -1,0 +1,72 @@
+{
+  "audit_revision": "4d757c7d357c46b95636af06014ca64cba28591b",
+  "commercial_action": "No third-party asset replacement identified from repository evidence. Keep commercial distribution blocked until host-generated contents and historical authoring/provider records are checked.",
+  "declared_runtime_build_dependencies": {
+    "blender_api": [
+      "bpy",
+      "Blender glTF exporter"
+    ],
+    "build_tools": [
+      "CMake",
+      "Microsoft Visual Studio Build Tools / cl.exe"
+    ],
+    "unity_modules": [
+      "com.unity.modules.physics",
+      "com.unity.modules.ui",
+      "com.unity.modules.unitywebrequest"
+    ],
+    "unreal_modules": [
+      "Core",
+      "CoreUObject",
+      "Engine"
+    ]
+  },
+  "embedded_payload_count": 0,
+  "embedded_payload_finding": "No tracked model, texture, audio, dataset, AI-weight, binary-plugin or other embedded release payload was identified by suffix/inventory scan.",
+  "not_established": [
+    "Historical worker authoring/provider invocation records",
+    "Installed engine/tool license entitlement on target hosts",
+    "Resolved Unity transitive dependencies because packages-lock.json is absent",
+    "Any private/generated host-only asset import or build output"
+  ],
+  "official_license_sources": [
+    {
+      "component": "Unity",
+      "finding": "Unity 6 and earlier-version Projects may distribute Unity Runtime without separate royalty/revenue share/runtime fee, subject to applicable fees and tier eligibility.",
+      "url": "https://unity.com/legal/editor-terms-of-service/software"
+    },
+    {
+      "component": "Unreal Engine",
+      "finding": "Standard game/application royalty is 5% after USD 1M lifetime gross product revenue; qualifying Epic Launch Everywhere products may have a reduced rate.",
+      "url": "https://www.unrealengine.com/license"
+    },
+    {
+      "component": "Unreal Engine 5.9 EULA update",
+      "finding": "UE 5.9 EULA effective 2026-12-10; exact installed engine version must be matched to its applicable EULA.",
+      "url": "https://www.unrealengine.com/news/whats-changing-in-the-unreal-engine-eula-with-5-9"
+    },
+    {
+      "component": "Blender",
+      "finding": "Blender software is GPL; Blender documentation states GPL applies to the application, not artwork created with it.",
+      "url": "https://www.blender.org/about/license/"
+    },
+    {
+      "component": "CMake",
+      "finding": "CMake is BSD 3-Clause licensed.",
+      "url": "https://cmake.org/licensing/"
+    },
+    {
+      "component": "Microsoft Visual Studio Build Tools",
+      "finding": "Build Tools use requires a valid Visual Studio license except the stated open-source-dependency exception; tool licensing is host/user-side.",
+      "url": "https://visualstudio.microsoft.com/downloads/"
+    }
+  ],
+  "provenance_status": "repository provenance is clean for embedded external content; host/tool/history provenance remains unverified",
+  "scope": "canonical cross_platform_photorealistic_game source tree",
+  "source_attribution": {
+    "blender_exporter": "project-maintained Python script calling Blender bpy; no source mesh or exported GLB committed",
+    "portable_core": "project-maintained C++ source in core/ and adapters/",
+    "unity_presentation": "project-maintained C# and native bridge; procedural Unity primitives, no imported meshes/textures found",
+    "unreal_adapter": "project-maintained Unreal plugin source; CanContainContent=false; no binary/content payload"
+  }
+}
