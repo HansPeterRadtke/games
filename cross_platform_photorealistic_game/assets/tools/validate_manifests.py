@@ -43,12 +43,12 @@ def validate_data(data):
     if not isinstance(coords, dict):
         errors.append("coordinates must be an object")
         coords = {}
-    if coords.get("up") not in {"Y", "Z"}:
-        errors.append("coordinates.up must be Y or Z")
-    if coords.get("forward") not in {"X", "-X", "Y", "-Y", "Z", "-Z"}:
-        errors.append("coordinates.forward is invalid")
-    if coords.get("handedness") not in {"left", "right"}:
-        errors.append("coordinates.handedness must be left or right")
+    if coords.get("up") != "Y":
+        errors.append("coordinates.up must be the neutral Y-up convention")
+    if coords.get("forward") != "Z":
+        errors.append("coordinates.forward must be the neutral Z-forward convention")
+    if coords.get("handedness") != "right":
+        errors.append("coordinates.handedness must be the neutral right-handed convention")
 
     geometry = data.get("geometry")
     if not isinstance(geometry, dict):

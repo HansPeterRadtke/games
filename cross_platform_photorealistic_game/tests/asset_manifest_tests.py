@@ -33,8 +33,18 @@ class ManifestContractTests(unittest.TestCase):
 
     def test_rejects_invalid_coordinate_convention(self):
         data = copy.deepcopy(self.valid)
-        data["coordinates"]["handedness"] = "ambidextrous"
-        self.assertTrue(any("handedness" in e for e in MODULE.validate_data(data)))
+        data["coordinates"]["handedness"] = "left"
+        self.assertTrue(any("neutral right-handed" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_noncanonical_up_axis(self):
+        data = copy.deepcopy(self.valid)
+        data["coordinates"]["up"] = "Z"
+        self.assertTrue(any("neutral Y-up" in e for e in MODULE.validate_data(data)))
+
+    def test_rejects_noncanonical_forward_axis(self):
+        data = copy.deepcopy(self.valid)
+        data["coordinates"]["forward"] = "X"
+        self.assertTrue(any("neutral Z-forward" in e for e in MODULE.validate_data(data)))
 
     def test_rejects_negative_lod_hysteresis(self):
         data = copy.deepcopy(self.valid)

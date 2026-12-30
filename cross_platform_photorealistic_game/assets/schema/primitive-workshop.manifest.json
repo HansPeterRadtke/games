@@ -10,7 +10,7 @@
   "coordinates": {
     "up": "Y",
     "forward": "Z",
-    "handedness": "left"
+    "handedness": "right"
   },
   "geometry": {
     "format": "procedural",
@@ -51,6 +51,6 @@
   "provenance": {
     "creator": "Cross-platform photorealistic game project",
     "created_utc": "2026-12-29T00:00:00Z",
-    "source_identity_sha256": "9bfbc623fc1d9505a18235ad2f2e2a01fa065c134096d0e5e7e111172626b357"
+    "source_identity_sha256": "6e2c00e26c12f1f89cfebd96437d366c41e26fd7d7a08aee92ae24edad6754ae"
   }
 }
