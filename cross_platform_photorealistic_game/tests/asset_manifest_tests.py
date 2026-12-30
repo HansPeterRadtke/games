@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import tempfile
 import importlib.util
 import json
 import unittest
@@ -77,6 +79,26 @@ class ManifestContractTests(unittest.TestCase):
         data["provenance"].pop("content_hash_sha256", None)
         data["provenance"]["source_identity_sha256"] = "a" * 64
         self.assertEqual(MODULE.validate_data(data), [])
+
+    def test_exchange_requires_content_hash(self):
+        data = copy.deepcopy(self.valid)
+        data["geometry"]["format"] = "GLB"
+        self.assertTrue(any("require content_hash_sha256" in e for e in MODULE.validate_data(data)))
+
+    def test_exchange_payload_hash_checked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            payload = Path(folder) / "test.glb"
+            manifest = Path(folder) / "test.manifest.json"
+            payload.write_bytes(b"valid example exchange bytes")
+            data = copy.deepcopy(self.valid)
+            data["geometry"]["format"] = "GLB"
+            data["provenance"]["content_hash_sha256"] = hashlib.sha256(payload.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data))
+            self.assertEqual(MODULE.validate(manifest), [])
+            payload.write_bytes(b"tampered example exchange bytes")
+            self.assertTrue(any("does not match" in e for e in MODULE.validate(manifest)))
+            payload.unlink()
+            self.assertTrue(any("payload missing" in e for e in MODULE.validate(manifest)))
 
     def test_rejects_invalid_timestamp(self):
         data = copy.deepcopy(self.valid)

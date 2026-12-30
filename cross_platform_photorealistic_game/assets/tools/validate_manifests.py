@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dependency-free validation for neutral game-asset manifests."""
 import argparse
+import hashlib
 import json
 import re
 from datetime import datetime
@@ -123,6 +124,8 @@ def validate_data(data):
     source_digest = provenance.get("source_identity_sha256")
     if digest is None and source_digest is None:
         errors.append("provenance must contain content_hash_sha256 or source_identity_sha256")
+    if geometry.get("format") != "procedural" and digest is None:
+        errors.append("non-procedural exchange assets require content_hash_sha256")
     if digest is not None and not HASH_RE.fullmatch(str(digest)):
         errors.append("provenance.content_hash_sha256 must be 64 hexadecimal characters")
     if source_digest is not None and not HASH_RE.fullmatch(str(source_digest)):
@@ -135,7 +138,22 @@ def validate(path):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         return [f"cannot read valid JSON: {exc}"]
-    return validate_data(data)
+    errors = validate_data(data)
+    # The exporter's sidecar naming convention is <file>.manifest.json.
+    # Never mistake a syntactically valid digest for verified file bytes.
+    if path.name.endswith(".manifest.json") and data.get("geometry", {}).get("format") != "procedural":
+        payload = path.with_name(path.name[:-len(".manifest.json")] + "." +
+                                 str(data.get("geometry", {}).get("format", "")).lower())
+        if not payload.is_file():
+            errors.append(f"exchange payload missing: {payload.name}")
+        elif not errors:
+            digest = hashlib.sha256()
+            with payload.open("rb") as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest().lower() != data["provenance"]["content_hash_sha256"].lower():
+                errors.append("exchange payload SHA-256 does not match manifest")
+    return errors
 
 
 def main():
