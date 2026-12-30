@@ -24,8 +24,13 @@ public:
 
 private:
     TUniquePtr<gamecore::World> World;
+    TArray<TObjectPtr<AActor>> PresentationActors;
+    TObjectPtr<UStaticMesh> PresentationCube = nullptr;
     uint64 Sequence = 0;
     double Accumulator = 0.0;
     static constexpr double FixedStep = 1.0 / 60.0;
+    void BuildPresentationScene();
+    void SpawnPresentationBox(const TCHAR* Name, const FVector& NeutralCenter, const FVector& SizeMeters);
+    void ClearPresentationScene();
     void SyncOwnerTransform();
 };

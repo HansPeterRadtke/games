@@ -2,6 +2,10 @@
 #include "coordinate_conventions.hpp"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include <stdexcept>
 
 UGameCoreWorldComponent::UGameCoreWorldComponent()
 {
@@ -13,12 +17,16 @@ void UGameCoreWorldComponent::BeginPlay()
     Super::BeginPlay();
     World = MakeUnique<gamecore::World>(FixedStep);
     gamecore::populate_workshop_slice(*World);
+    PresentationCube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!PresentationCube) throw std::runtime_error("Unreal engine cube primitive unavailable");
+    BuildPresentationScene();
     if (GetOwner())
         GetOwner()->SetActorLocation(FVector(-300,0,0));
 }
 
 void UGameCoreWorldComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    ClearPresentationScene();
     World.Reset();
     Super::EndPlay(EndPlayReason);
 }
@@ -68,6 +76,52 @@ bool UGameCoreWorldComponent::LoadWorld()
     if (!FFileHelper::LoadFileToString(Data,*(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")))) return false;
     FTCHARToUTF8 Utf8(*Data);
     return World->load_snapshot(std::string(Utf8.Get(),Utf8.Length()));
+}
+
+
+void UGameCoreWorldComponent::SpawnPresentationBox(const TCHAR* Name, const FVector& NeutralCenter, const FVector& SizeMeters)
+{
+    if (!GetWorld() || !PresentationCube) return;
+    auto* actor = GetWorld()->SpawnActor<AStaticMeshActor>();
+    if (!actor) throw std::runtime_error("Could not spawn Unreal presentation actor");
+    actor->SetActorLabel(Name);
+    actor->SetActorLocation(FVector(NeutralCenter.X * 100.0, NeutralCenter.Z * 100.0, NeutralCenter.Y * 100.0));
+    actor->SetActorScale3D(SizeMeters);
+    if (auto* mesh = actor->GetStaticMeshComponent()) {
+        mesh->SetStaticMesh(PresentationCube);
+        mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+    actor->SetActorEnableCollision(false);
+    PresentationActors.Add(actor);
+}
+
+void UGameCoreWorldComponent::BuildPresentationScene()
+{
+    using L = gamecore::WorldSliceLayout;
+    SpawnPresentationBox(TEXT("Ground"), FVector((L::GroundMinX+L::GroundMaxX)*.5, -.05, (L::GroundMinZ+L::GroundMaxZ)*.5), FVector(L::GroundMaxX-L::GroundMinX, .10, L::GroundMaxZ-L::GroundMinZ));
+    SpawnPresentationBox(TEXT("Fence"), FVector((L::FenceMinX+L::FenceMaxX)*.5, (L::FenceMinY+L::FenceMaxY)*.5, (L::FenceMinZ+L::FenceMaxZ)*.5), FVector(L::FenceMaxX-L::FenceMinX, L::FenceMaxY-L::FenceMinY, L::FenceMaxZ-L::FenceMinZ));
+    SpawnPresentationBox(TEXT("Workshop"), FVector((L::WorkshopMinX+L::WorkshopMaxX)*.5, (L::WorkshopMinY+L::WorkshopMaxY)*.5, (L::WorkshopMinZ+L::WorkshopMaxZ)*.5), FVector(L::WorkshopMaxX-L::WorkshopMinX, L::WorkshopMaxY-L::WorkshopMinY, L::WorkshopMaxZ-L::WorkshopMinZ));
+    SpawnPresentationBox(TEXT("Workbench"), FVector(3.5, .45, 0), FVector(1.2, .9, 1.1));
+    for (int i=0;i<13;i++) {
+        const double x = -3.5 + i;
+        SpawnPresentationBox(*FString::Printf(TEXT("FloorSlab_%d"), i), FVector(x,.012,0), FVector(.96,.025,5.85));
+    }
+    for (int i=0;i<4;i++) {
+        const double x = 1.0 + i*1.8;
+        SpawnPresentationBox(*FString::Printf(TEXT("NorthFrame_%d"), i), FVector(x,1.35,2.85), FVector(.09,2.7,.10));
+        SpawnPresentationBox(*FString::Printf(TEXT("SouthFrame_%d"), i), FVector(x,1.35,-2.85), FVector(.09,2.7,.10));
+    }
+    for (int level=0;level<3;level++)
+        SpawnPresentationBox(*FString::Printf(TEXT("WorkshopShelf_%d"), level), FVector(6.6,.55+level*.65,-2.1), FVector(2.4,.09,.65));
+    SpawnPresentationBox(TEXT("WorkbenchTop"), FVector(3.5,.96,0), FVector(1.38,.11,1.2));
+    SpawnPresentationBox(TEXT("SafetyStripe"), FVector(4.53,.10,0), FVector(.07,.18,3.8));
+}
+
+void UGameCoreWorldComponent::ClearPresentationScene()
+{
+    for (auto* actor : PresentationActors)
+        if (actor && !actor->IsActorBeingDestroyed()) actor->Destroy();
+    PresentationActors.Reset();
 }
 
 void UGameCoreWorldComponent::SyncOwnerTransform()
