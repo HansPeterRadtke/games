@@ -3,23 +3,21 @@ import re
 ROOT=Path(__file__).resolve().parents[1]
 u=(ROOT/'engine-unity/Assets/Scripts/SharedCoreNativeBridge.cs').read_text()
 e=(ROOT/'adapters/unreal/GameCoreBridge/Source/GameCoreBridge/Private/GameCoreWorldComponent.cpp').read_text()
-num=r'-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
-def nums(s):
-    return [float(x) for x in re.findall(num,s)]
+def vectors(text, token):
+    start=text.index(token)
+    tail=text[start:]
+    return re.findall(r'new Vector3\(([^)]*)\)',tail)[:2]
+def fv(part):
+    return tuple(float(x.strip().rstrip('f')) for x in part.split(','))
 for name, pos, size in [
     ('WorkbenchTop',(3.5,.96,0),(1.38,.11,1.2)),
     ('SafetyStripe',(4.53,.10,0),(.07,.18,3.8)),
 ]:
-    uline=next(x for x in u.splitlines() if f'Decoration("{name}"' in x)
-    uidx=u.splitlines().index(uline)
-    ujoined=' '.join(u.splitlines()[uidx:uidx+2])
-    eline=next(x for x in e.splitlines() if f'TEXT("{name}")' in x)
-    un=nums(ujoined)[:6]
-    en=nums(eline)[:6]
-    assert tuple(un[:3])==pos and tuple(un[3:6])==size, (name,'unity',un)
-    assert tuple(en[:3])==pos and tuple(en[3:6])==size, (name,'unreal',en)
-for needle in ('for (int i = 0; i < 13; i++)','for (int i = 0; i < 4; i++)','for (int level = 0; level < 3; level++)'):
-    assert needle in u, needle
-for needle in ('for (int i=0;i<13;i++)','for (int i=0;i<4;i++)','for (int level=0;level<3;level++)'):
-    assert needle in e, needle
+    uv=vectors(u,f'Decoration("{name}"')
+    ev=re.findall(r'FVector\(([^)]*)\)', e[e.index(f'TEXT("{name}")'):])[:2]
+    assert tuple(fv(x) for x in uv)==(pos,size), (name,'unity',uv)
+    assert tuple(fv(x) for x in ev)==(pos,size), (name,'unreal',ev)
+assert 'for (int i = 0; i < 13; i++)' in u and 'for (int i=0;i<13;i++)' in e
+assert 'for (int i = 0; i < 4; i++)' in u and 'for (int i=0;i<4;i++)' in e
+assert 'for (int level = 0; level < 3; level++)' in u and 'for (int level=0;level<3;level++)' in e
 print('CROSS_ENGINE_PRESENTATION_PARITY_PASS')
