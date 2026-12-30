@@ -5,7 +5,6 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
-#include <stdexcept>
 
 UGameCoreWorldComponent::UGameCoreWorldComponent()
 {
@@ -18,10 +17,12 @@ void UGameCoreWorldComponent::BeginPlay()
     World = MakeUnique<gamecore::World>(FixedStep);
     gamecore::populate_workshop_slice(*World);
     PresentationCube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (!PresentationCube) throw std::runtime_error("Unreal engine cube primitive unavailable");
-    BuildPresentationScene();
-    if (GetOwner())
-        GetOwner()->SetActorLocation(FVector(-300,0,0));
+    if (!PresentationCube) {
+        UE_LOG(LogTemp, Error, TEXT("GameCoreBridge: Unreal built-in cube mesh unavailable"));
+    } else {
+        BuildPresentationScene();
+    }
+    SyncOwnerTransform();
 }
 
 void UGameCoreWorldComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -83,10 +84,18 @@ void UGameCoreWorldComponent::SpawnPresentationBox(const TCHAR* Name, const FVec
 {
     if (!GetWorld() || !PresentationCube) return;
     auto* actor = GetWorld()->SpawnActor<AStaticMeshActor>();
-    if (!actor) throw std::runtime_error("Could not spawn Unreal presentation actor");
+    if (!actor) {
+        UE_LOG(LogTemp, Error, TEXT("GameCoreBridge: could not spawn presentation actor %s"), Name);
+        return;
+    }
+#if WITH_EDITOR
     actor->SetActorLabel(Name);
-    actor->SetActorLocation(FVector(NeutralCenter.X * 100.0, NeutralCenter.Z * 100.0, NeutralCenter.Y * 100.0));
-    actor->SetActorScale3D(SizeMeters);
+#endif
+    const auto U = gamecore::coords::neutral_to_unreal({NeutralCenter.X, NeutralCenter.Y, NeutralCenter.Z});
+    const auto S = gamecore::coords::neutral_to_unreal({SizeMeters.X, SizeMeters.Y, SizeMeters.Z});
+    actor->SetActorLocation(FVector(U.x * 100.0, U.y * 100.0, U.z * 100.0));
+    // Unreal's built-in Cube has a 100cm side; scales are therefore in meters.
+    actor->SetActorScale3D(FVector(S.x, S.y, S.z));
     if (auto* mesh = actor->GetStaticMeshComponent()) {
         mesh->SetStaticMesh(PresentationCube);
         mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
