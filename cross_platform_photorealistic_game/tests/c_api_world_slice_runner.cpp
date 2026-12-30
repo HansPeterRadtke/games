@@ -63,6 +63,24 @@ int main(){
     std::cerr<<"C_API_WORLD_SLICE_FAIL restored_state\n";return 9;
   }
   std::cout<<"C_API_WORLD_SLICE_PASS traversed=1 interacted=1 saved=1 loaded=1"
-           <<" player_x="<<restored.x<<" save_bytes="<<bytes<<"\n";
+           <<" start_x="<<start.x
+           <<" reached_x="<<reached.x
+           <<" changed_x="<<changed.x
+           <<" restored_x="<<restored.x
+           <<" restored_y="<<restored.y
+           <<" restored_z="<<restored.z
+           <<" restored_grounded="<<restored.grounded
+           <<" restored_interactable_42="<<(gamecore_interactable_activated(world.get(),42)==1?1:0)
+           <<" save_bytes="<<bytes<<"\n";
+  std::cout<<"C_API_WORLD_SLICE_RECEIPT {\"schema\":\"world-slice-receipt-v1\","
+           <<"\"start_x\":"<<start.x<<","
+           <<"\"reached_x\":"<<reached.x<<","
+           <<"\"changed_x\":"<<changed.x<<","
+           <<"\"restored_x\":"<<restored.x<<","
+           <<"\"restored_y\":"<<restored.y<<","
+           <<"\"restored_z\":"<<restored.z<<","
+           <<"\"grounded\":"<<restored.grounded<<","
+           <<"\"interactable_42\":1,"
+           <<"\"save_bytes\":"<<bytes<<"}\n";
   return 0;
 }
