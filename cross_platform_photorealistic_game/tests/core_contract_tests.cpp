@@ -1,10 +1,22 @@
 #include "game_core.hpp"
+#include "coordinate_conventions.hpp"
 #include <cmath>
 #include <iostream>
 using namespace gamecore;
 static void tick(World&w,int n){for(int i=0;i<n;++i)w.step();}
 static void require(bool ok,const char* msg){if(!ok){std::cerr<<"FAIL "<<msg<<"\n"; std::exit(1);}}
 int main(){
+  using namespace gamecore::coords;
+  const gamecore::coords::NeutralVec3 n{1.0,2.0,3.0};
+  const auto u=neutral_to_unity(n);
+  if(u.x!=1.0 || u.y!=2.0 || u.z!=3.0){ std::cerr<<"FAIL Unity coordinate mapping\n"; return 10; }
+  const auto ue=neutral_to_unreal(n);
+  if(ue.x!=1.0 || ue.y!=3.0 || ue.z!=2.0){ std::cerr<<"FAIL Unreal coordinate mapping\n"; return 11; }
+  const auto round=unreal_to_neutral(ue);
+  if(round.x!=n.x || round.y!=n.y || round.z!=n.z){ std::cerr<<"FAIL Unreal inverse mapping\n"; return 12; }
+  const auto mv=unreal_move_to_neutral({1.0,0.5,0.0});
+  if(mv.x!=1.0 || mv.y!=0.0 || mv.z!=0.5){ std::cerr<<"FAIL Unreal movement mapping\n"; return 13; }
+
   World w; Entity p; p.id=1; p.transform.position=Vec3(-2,0,0); w.add_entity(p);
   w.add_static_box(Aabb(Vec3(0,0,-1),Vec3(0.5,0.8,1)));
   bool blocked=false;

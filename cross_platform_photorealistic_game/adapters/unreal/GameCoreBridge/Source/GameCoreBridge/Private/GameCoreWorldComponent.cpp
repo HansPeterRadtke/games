@@ -1,4 +1,5 @@
 #include "GameCoreWorldComponent.h"
+#include "coordinate_conventions.hpp"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
@@ -39,7 +40,8 @@ void UGameCoreWorldComponent::SubmitMove(FVector Direction)
     if (!World) return;
     Direction.Z = 0;
     Direction.Normalize();
-    World->enqueue(gamecore::InputCommand(gamecore::InputCommand::Type::Move,Direction.X,0,Direction.Y,++Sequence));
+    const auto N = gamecore::coords::unreal_move_to_neutral({Direction.X,0.0,Direction.Y});
+    World->enqueue(gamecore::InputCommand(gamecore::InputCommand::Type::Move,N.x,0,N.z,++Sequence));
 }
 
 void UGameCoreWorldComponent::SubmitJump()
@@ -72,5 +74,6 @@ void UGameCoreWorldComponent::SyncOwnerTransform()
 {
     if (!World || !GetOwner()) return;
     const auto& P = World->player().transform.position;
-    GetOwner()->SetActorLocation(FVector(P.x*100.0,P.z*100.0,P.y*100.0));
+    const auto U = gamecore::coords::neutral_to_unreal({P.x,P.y,P.z});
+    GetOwner()->SetActorLocation(FVector(U.x*100.0,U.y*100.0,U.z*100.0));
 }
