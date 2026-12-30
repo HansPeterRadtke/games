@@ -1,5 +1,5 @@
 #include "../../../core/game_core.hpp"
-#include "game_core_c.h"
+#include "../../../core/game_core_c.h"
 #include <cstdint>
 #include <cstring>
 #if defined(_WIN32)

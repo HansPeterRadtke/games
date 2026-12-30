@@ -1,7 +1,7 @@
 #include <cstdint>
 #include <cmath>
 #include <iostream>
-#include "../adapters/unity/native/game_core_c.h"
+#include "../core/game_core_c.h"
 
 extern "C" {
 struct GameCoreHandle;
