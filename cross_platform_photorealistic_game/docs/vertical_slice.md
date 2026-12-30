@@ -11,7 +11,7 @@ Historical host evidence correction: ThinkStation Unreal Engine 5.5 and 5.2 were
 
 Snapshot import is transactional and bounded: invalid, truncated, oversized, or trailing-content saves are rejected without changing the existing world. Current snapshots include interactable activation state; old snapshots without that section are not accepted. The Raspi C++ and C ABI tests exercise rollback on malformed input.
 
-Save snapshots now carry an explicit GCGS1 format marker; the loader rejects the wrong format before allocating or mutating world state.
+Save snapshots now write GCGS2, including entity collision radius and height. The loader remains backward-compatible with GCGS1 (which receives the historical default dimensions), rejects invalid dimensions and malformed records before mutating world state, and preserves deterministic replay.
 
 The shared simulation now has a deterministic replay contract: running the same six-hundred-tick command sequence twice produces byte-identical snapshots. The local stress harness also ran one hundred twenty thousand simulation steps against thirty-two static colliders at about 3.91 million simulation steps per second on the current ARM64 host, approximately 0.000256 milliseconds per step. This is a core-simulation measure, not a rendered frame-time claim.
 

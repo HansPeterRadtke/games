@@ -88,8 +88,8 @@ const std::vector<Event>& World::events() const { return events_; }
 
 std::string World::save_snapshot() const {
   std::ostringstream o; o.precision(17);
-  o<<"GCGS1 "<<tick_<<' '<<dt_<<' '<<entities_.size()<<'\n';
-  for(const auto&e:entities_) o<<e.id<<' '<<e.transform.position.x<<' '<<e.transform.position.y<<' '<<e.transform.position.z<<' '<<e.transform.yaw<<' '<<e.velocity.x<<' '<<e.velocity.y<<' '<<e.velocity.z<<' '<<e.grounded<<'\n';
+  o<<"GCGS2 "<<tick_<<' '<<dt_<<' '<<entities_.size()<<'\n';
+  for(const auto&e:entities_) o<<e.id<<' '<<e.transform.position.x<<' '<<e.transform.position.y<<' '<<e.transform.position.z<<' '<<e.transform.yaw<<' '<<e.radius<<' '<<e.height<<' '<<e.velocity.x<<' '<<e.velocity.y<<' '<<e.velocity.z<<' '<<e.grounded<<'\n';
   o<<statics_.size()<<'\n';
   for(const auto&b:statics_) o<<b.min.x<<' '<<b.min.y<<' '<<b.min.z<<' '<<b.max.x<<' '<<b.max.y<<' '<<b.max.z<<'\n';
   o<<interactables_.size()<<'\n';
@@ -107,7 +107,8 @@ bool World::load_snapshot(const std::string& data){
   double next_dt=0;
   std::size_t n=0, s=0, count=0;
   std::string magic;
-  if(!(i>>magic) || magic!="GCGS1") return false;
+  if(!(i>>magic) || (magic!="GCGS1" && magic!="GCGS2")) return false;
+  const bool has_dimensions=(magic=="GCGS2");
   if(!(i>>next_tick>>next_dt>>n) || n==0 || n>MaxEntities ||
      !std::isfinite(next_dt) || next_dt<=0 || next_dt>1) return false;
   std::vector<Entity> ents(n);
@@ -116,8 +117,11 @@ bool World::load_snapshot(const std::string& data){
   for(auto& e:ents){
     int grounded=0;
     if(!(i>>e.id>>e.transform.position.x>>e.transform.position.y>>e.transform.position.z
-       >>e.transform.yaw>>e.velocity.x>>e.velocity.y>>e.velocity.z>>grounded) ||
+       >>e.transform.yaw)) return false;
+    if(has_dimensions && !(i>>e.radius>>e.height)) return false;
+    if(!(i>>e.velocity.x>>e.velocity.y>>e.velocity.z>>grounded) ||
        (grounded!=0 && grounded!=1)) return false;
+    if(!std::isfinite(e.radius)||!std::isfinite(e.height)||e.radius<=0||e.height<=0) return false;
     const auto& p=e.transform.position;
     const auto& v=e.velocity;
     if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z)||

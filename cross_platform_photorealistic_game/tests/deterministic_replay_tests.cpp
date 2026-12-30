@@ -41,7 +41,7 @@ int main(){
   const auto b=run_sequence();
   if(a!=b) { std::cerr << "FAIL deterministic replay snapshots differ\n"; return 1; }
   const auto digest=fnv1a64(a);
-  if(digest!=7084761088992230480ULL) { std::cerr << "FAIL golden replay digest drifted: " << digest << "\n"; return 2; }
+  if(digest!=9460587543353609245ULL) { std::cerr << "FAIL golden replay digest drifted: " << digest << "\n"; return 2; }
   std::cout << "PASS deterministic replay bytes identical; size=" << a.size()
             << " fnv1a64=" << digest << "\n";
 }

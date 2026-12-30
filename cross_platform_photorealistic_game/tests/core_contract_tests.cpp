@@ -43,7 +43,7 @@ int main(){
   w.enqueue(InputCommand(InputCommand::Type::Jump,0,0,0,2)); tick(w,8);
   for(int i=0;i<60;++i){ w.enqueue(InputCommand(InputCommand::Type::Move,1,0,0,static_cast<std::uint64_t>(3+i))); w.step(); }
   require(w.player().transform.position.x > 0.85,"jumped fence and continued movement");
-  auto snap=w.save_snapshot(); require(snap.rfind("GCGS1 ",0)==0,"snapshot carries format version"); auto before=w.player().transform.position; World w2; require(w2.load_snapshot(snap),"snapshot reload succeeds"); require(std::abs(w2.player().transform.position.x-before.x)<1e-12,"reloaded x matches"); require(std::abs(w2.player().transform.position.y-before.y)<1e-12,"reloaded y matches");
+  auto snap=w.save_snapshot(); require(snap.rfind("GCGS2 ",0)==0,"snapshot carries format version"); auto before=w.player().transform.position; World w2; require(w2.load_snapshot(snap),"snapshot reload succeeds"); require(std::abs(w2.player().transform.position.x-before.x)<1e-12,"reloaded x matches"); require(std::abs(w2.player().transform.position.y-before.y)<1e-12,"reloaded y matches");
   World iw; Entity ip; ip.id=7; ip.transform.position=Vec3(1,0,0); iw.add_entity(ip);
   iw.add_interactable(Interactable{42,Vec3(1,0.9,0),1.5,false});
   require(iw.interact(42),"nearby object interaction succeeds");
@@ -66,6 +66,22 @@ int main(){
   World far; Entity fp; fp.id=8; fp.transform.position=Vec3(-5,0,0); far.add_entity(fp);
   far.add_interactable(Interactable{43,Vec3(2,0.9,0),1.5,false});
   require(!far.interact(43),"out-of-range interaction is rejected");
+  World dimensions; Entity custom; custom.id=91; custom.radius=0.62; custom.height=2.15;
+  dimensions.add_entity(custom);
+  const auto dimension_snapshot=dimensions.save_snapshot();
+  World restored_dimensions;
+  require(restored_dimensions.load_snapshot(dimension_snapshot),"custom dimensions snapshot reload");
+  World legacy_dimensions;
+  require(legacy_dimensions.load_snapshot("GCGS1 0 0.0166666667 1\n91 0 0 0 0 0 0 0 1\n0\n0\n"),
+          "legacy version-one snapshot remains readable");
+  require(std::abs(legacy_dimensions.player().radius-0.35)<1e-12 &&
+          std::abs(legacy_dimensions.player().height-1.8)<1e-12,
+          "legacy snapshot receives documented default dimensions");
+  require(std::abs(restored_dimensions.player().radius-0.62)<1e-12 &&
+          std::abs(restored_dimensions.player().height-2.15)<1e-12,
+          "custom collision dimensions persist");
+  require(!restored_dimensions.load_snapshot("GCGS2 0 0.0166666667 1\n91 0 0 0 0 0 -1 1 0 0 0 1\n0\n0\n"),
+          "negative entity dimensions rejected");
   const auto preserved=ir.save_snapshot();
   const auto preserved_tick=ir.tick();
   require(!ir.load_snapshot("broken"),"invalid snapshot rejected");
