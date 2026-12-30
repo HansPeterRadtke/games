@@ -1,6 +1,8 @@
 #include <cstdint>
 #include <cmath>
 #include <iostream>
+#include <cstddef>
+#include <type_traits>
 #include "../core/game_core_c.h"
 
 extern "C" {
@@ -22,6 +24,17 @@ int gamecore_snapshot_size(GameCoreHandle*);
 int gamecore_snapshot_copy(GameCoreHandle*,char*,int);
 int gamecore_snapshot_load(GameCoreHandle*,const char*,int);
 }
+
+static_assert(std::is_standard_layout<GameCorePlayerState>::value, "GameCorePlayerState must be standard-layout");
+static_assert(sizeof(GameCorePlayerState)==64, "GameCorePlayerState size must match C# sequential marshaling");
+static_assert(offsetof(GameCorePlayerState,x)==0, "x ABI offset");
+static_assert(offsetof(GameCorePlayerState,y)==8, "y ABI offset");
+static_assert(offsetof(GameCorePlayerState,z)==16, "z ABI offset");
+static_assert(offsetof(GameCorePlayerState,yaw)==24, "yaw ABI offset");
+static_assert(offsetof(GameCorePlayerState,velocity_x)==32, "velocity_x ABI offset");
+static_assert(offsetof(GameCorePlayerState,velocity_y)==40, "velocity_y ABI offset");
+static_assert(offsetof(GameCorePlayerState,velocity_z)==48, "velocity_z ABI offset");
+static_assert(offsetof(GameCorePlayerState,grounded)==56, "grounded ABI offset");
 
 static void require(bool ok,const char* why) {
     if(!ok) { std::cerr << "FAIL " << why << "\n"; std::exit(1); }
