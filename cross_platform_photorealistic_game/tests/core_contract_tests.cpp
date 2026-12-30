@@ -49,6 +49,18 @@ int main(){
   require(iw.interact(42),"nearby object interaction succeeds");
   require(iw.interactables()[0].activated,"interaction changes authoritative state");
   require(!iw.interact(42),"one-shot interaction cannot repeat");
+  World malformed_interaction;
+  Entity mi; mi.id=3; mi.transform.position=Vec3(1,0,0); malformed_interaction.add_entity(mi);
+  malformed_interaction.add_interactable(Interactable{42,Vec3(1,0.9,0),1.5,false});
+  malformed_interaction.enqueue(InputCommand(InputCommand::Type::Interact,std::numeric_limits<double>::quiet_NaN(),0,0,1));
+  malformed_interaction.enqueue(InputCommand(InputCommand::Type::Interact,-1.0,0,0,2));
+  malformed_interaction.enqueue(InputCommand(InputCommand::Type::Interact,4294967296.0,0,0,3));
+  malformed_interaction.enqueue(InputCommand(InputCommand::Type::Interact,42.5,0,0,4));
+  malformed_interaction.step();
+  require(!malformed_interaction.interactables()[0].activated,"invalid interaction IDs rejected");
+  malformed_interaction.enqueue(InputCommand(InputCommand::Type::Interact,42.0,0,0,5));
+  malformed_interaction.step();
+  require(malformed_interaction.interactables()[0].activated,"valid interaction ID accepted");
   auto isnap=iw.save_snapshot(); World ir; require(ir.load_snapshot(isnap),"interaction snapshot reload succeeds");
   require(ir.interactables().size()==1 && ir.interactables()[0].activated,"interaction state persists after reload");
   World far; Entity fp; fp.id=8; fp.transform.position=Vec3(-5,0,0); far.add_entity(fp);

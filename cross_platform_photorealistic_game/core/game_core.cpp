@@ -53,8 +53,11 @@ void World::process(const InputCommand& c){
     p.velocity.x=x*scale*3.0; p.velocity.z=z*scale*3.0;
   }
   if(c.type==InputCommand::Type::Interact){
+    // Reject malformed IDs before converting floating input to an unsigned integer.
+    if(!std::isfinite(c.x) || c.x<0 || c.x>4294967295.0 || std::floor(c.x)!=c.x) return;
+    const auto id=static_cast<std::uint32_t>(c.x);
     for(const auto& item:interactables_)
-      if(item.id==static_cast<std::uint32_t>(c.x)){ interact(item.id); break; }
+      if(item.id==id){ interact(item.id); break; }
   }
 }
 
