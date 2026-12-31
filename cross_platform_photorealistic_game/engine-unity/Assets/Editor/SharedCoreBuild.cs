@@ -25,6 +25,24 @@ public static class SharedCoreBuild
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
     }
 
+    public static void BuildLinux()
+    {
+        EnsureWorkshopScene();
+        var projectRoot = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, ".."));
+        var output = Path.Combine(projectRoot, "Builds", "Linux", "Workshop.x86_64");
+        Directory.CreateDirectory(Path.GetDirectoryName(output));
+        var options = new BuildPlayerOptions {
+            scenes = new[] { ScenePath },
+            locationPathName = output,
+            target = BuildTarget.StandaloneLinux64,
+            options = BuildOptions.StrictMode
+        };
+        var report = BuildPipeline.BuildPlayer(options);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new System.Exception("Linux build failed: " + report.summary.result);
+        System.Console.WriteLine("BUILD_PASS " + output + " bytes=" + report.summary.totalSize);
+    }
+
     public static void BuildWindows()
     {
         EnsureWorkshopScene();

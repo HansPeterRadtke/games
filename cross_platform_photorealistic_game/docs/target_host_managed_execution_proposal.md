@@ -20,3 +20,16 @@ The Broker's machine roster does not include ThinkStation. A graphical run is fo
 ## Evidence required to close the internal repair
 
 An actual policy-authorized managed route, fresh accepted booking/grant and native job identity with PID and ownership, plus successful host-native graphical interaction, save and restore with screenshot and executable/log hashes. Keep the case open while any prerequisite is missing. This document does not register a broker resource, reserve capacity, modify policy, or start a process.
+
+A **candidate Linux-only managed-job payload** is now tracked as
+`scripts/run_unity_world_slice_linux_managed.sh`, with a Linux build target in
+`SharedCoreBuild.BuildLinux` and a separate Linux PNG/log/hash evidence parser.
+This payload is **not** an admitted job template, does not create broker grants,
+and has **not** been run on Nitro. The broker maintainer must first authorize a
+bounded inventory, establish that a Linux Unity Editor, compiler, graphics
+session and safe free capacity exist, review the script and grant a separate
+eligible scoped managed-job identity. The broker controller, not the script,
+must attach the exact booking/lease, PID, cgroup and ownership evidence. The
+Linux verifier checks exit, a single noncontradictory PASS marker, decoded PNG
+pixels, and hashes; it explicitly does not certify broker admission. The
+Windows PowerShell runner remains Windows-only for a separately enrolled host.
