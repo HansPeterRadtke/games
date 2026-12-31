@@ -123,7 +123,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 throw new Exception("Visible player transform diverged from native world");
             if (gamecore_interact(world, 42) != 1)
                 throw new Exception("Player failed to collect artifact");
-            artifactVisual.gameObject.SetActive(false);
+            SyncArtifactVisual();
             if (artifactVisual.gameObject.activeSelf)
                 throw new Exception("Collected artifact remains visible");
             if (!Save()) throw new Exception("World-slice save failed");
@@ -136,6 +136,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 throw new Exception("Player position not restored from file");
             if (gamecore_interactable_activated(world, 42) != 1)
                 throw new Exception("Collected artifact not restored from file");
+            if (artifactVisual.gameObject.activeSelf)
+                throw new Exception("Restored artifact visibility diverged from native world");
             // The smoke traversal runs in one frame, so ordinary time-based camera
             // smoothing cannot catch up before the proof screenshot. Place the
             // camera deterministically at the restored player state first.
