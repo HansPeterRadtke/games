@@ -14,5 +14,6 @@ for marker in ('set -euo pipefail', 'uname -s', 'DISPLAY:-', 'WAYLAND_DISPLAY:-'
     assert marker in runner, marker
 assert 'scripts/run_unity_world_slice_on_host.ps1' not in runner
 assert 'NOT a broker admission' in runner
+assert 'write_build_fingerprint.py\" \"$root\" --platform Linux' in runner
 assert 'NOT VERIFIED HERE: broker controller must attach exact lease/PID/cgroup' in verifier
 print('UNITY_LINUX_MANAGED_RUNNER_SOURCE_CONTRACT_PASS no host execution')

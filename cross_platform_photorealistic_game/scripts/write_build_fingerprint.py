@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib, json, os, sys
+import argparse, hashlib, json, os, sys
 from pathlib import Path
 
 FILES = [
@@ -23,7 +23,11 @@ def sha256(p):
         for b in iter(lambda:f.read(1024*1024), b''): h.update(b)
     return h.hexdigest()
 
-root=Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).resolve().parents[1]).resolve()
+parser=argparse.ArgumentParser()
+parser.add_argument('root', nargs='?', default=str(Path(__file__).resolve().parents[1]))
+parser.add_argument('--platform', choices=('Windows','Linux'), default='Windows')
+args=parser.parse_args()
+root=Path(args.root).resolve()
 missing=[]
 entries=[]
 for rel in FILES:
@@ -32,7 +36,7 @@ for rel in FILES:
     entries.append({'path':rel,'sha256':sha256(p),'bytes':p.stat().st_size})
 if missing:
     print('BUILD_FINGERPRINT_FAIL missing='+','.join(missing), file=sys.stderr); raise SystemExit(1)
-out=root/'engine-unity'/'Builds'/'Windows'/'build-input-fingerprint.json'
+out=root/'engine-unity'/'Builds'/args.platform/'build-input-fingerprint.json'
 out.parent.mkdir(parents=True, exist_ok=True)
 combined=hashlib.sha256('\n'.join(f"{e['path']} {e['sha256']}" for e in entries).encode()).hexdigest()
 payload={'schema':'cross-platform-build-input-fingerprint-v1','canonical_input_hash':combined,'files':entries}

@@ -26,7 +26,7 @@ plugin="$root/engine-unity/Assets/Plugins/x86_64/libGameCore.so"
 mkdir -p "$(dirname "$plugin")"
 c++ -std=c++14 -O2 -fPIC -shared -I "$root/core" \
     "$root/core/game_core.cpp" "$root/adapters/unity/native/game_core_c.cpp" -o "$plugin"
-python3 "$root/scripts/write_build_fingerprint.py" "$root"
+python3 "$root/scripts/write_build_fingerprint.py" "$root" --platform Linux
 project="$root/engine-unity"
 "$editor" -batchmode -nographics -quit -projectPath "$project" \
     -executeMethod SharedCoreBuild.BuildLinux -logFile "$out/unity-linux-build.log"

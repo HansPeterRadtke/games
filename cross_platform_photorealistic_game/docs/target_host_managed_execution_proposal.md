@@ -42,3 +42,8 @@ session environment; it does not launch engines or compile anything. The
 Broker maintainer must authorize an eligible identity, host, booking and
 managed execution adapter **before** running it on Nitro. The output is
 capability inventory, not evidence that the game has run.
+
+The Linux candidate now writes its build-input fingerprint to the Linux build
+artifact directory rather than the Windows build directory. This keeps the
+platform-specific evidence separated and prevents a Linux run from appearing
+as a Windows build receipt.
