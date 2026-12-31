@@ -273,6 +273,44 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                    new Vector3(1.38f, .11f, 1.2f), new Color(.29f, .20f, .13f));
         Decoration("SafetyStripe", new Vector3(4.53f, .10f, 0),
                    new Vector3(.07f, .18f, 3.8f), new Color(.83f, .55f, .08f));
+        // Close the workshop frame into a readable structure without adding
+        // collision: all physical boundaries remain in the shared C++ world.
+        Decoration("SideRailNorthTop", new Vector3(3.7f, 2.65f, 2.85f),
+                   new Vector3(5.4f, .10f, .10f), new Color(.18f, .22f, .25f));
+        Decoration("SideRailSouthTop", new Vector3(3.7f, 2.65f, -2.85f),
+                   new Vector3(5.4f, .10f, .10f), new Color(.18f, .22f, .25f));
+        Decoration("SideRailNorthMid", new Vector3(3.7f, 1.35f, 2.85f),
+                   new Vector3(5.4f, .07f, .07f), new Color(.24f, .27f, .29f));
+        Decoration("SideRailSouthMid", new Vector3(3.7f, 1.35f, -2.85f),
+                   new Vector3(5.4f, .07f, .07f), new Color(.24f, .27f, .29f));
+        Decoration("EndRailWestTop", new Vector3(1.0f, 2.65f, 0),
+                   new Vector3(.10f, .10f, 5.7f), new Color(.18f, .22f, .25f));
+        Decoration("EndRailEastTop", new Vector3(6.4f, 2.65f, 0),
+                   new Vector3(.10f, .10f, 5.7f), new Color(.18f, .22f, .25f));
+        for (int x = 0; x < 2; x++) {
+            float benchX = x == 0 ? 2.92f : 4.08f;
+            for (int z = 0; z < 2; z++) {
+                float benchZ = z == 0 ? -.48f : .48f;
+                Decoration("WorkbenchLeg_" + x + "_" + z,
+                    new Vector3(benchX, .45f, benchZ), new Vector3(.09f, .84f, .09f),
+                    new Color(.20f, .16f, .12f));
+            }
+        }
+        Decoration("WorkbenchApronNorth", new Vector3(3.5f, .85f, .48f), new Vector3(1.08f, .12f, .07f), new Color(.22f, .17f, .13f));
+        Decoration("WorkbenchApronSouth", new Vector3(3.5f, .85f, -.48f), new Vector3(1.08f, .12f, .07f), new Color(.22f, .17f, .13f));
+        Decoration("WorkbenchApronWest", new Vector3(2.92f, .85f, 0), new Vector3(.07f, .12f, .88f), new Color(.22f, .17f, .13f));
+        Decoration("WorkbenchApronEast", new Vector3(4.08f, .85f, 0), new Vector3(.07f, .12f, .88f), new Color(.22f, .17f, .13f));
+        for (int x = 0; x < 2; x++) {
+            float shelfX = x == 0 ? 5.45f : 7.75f;
+            for (int z = 0; z < 2; z++) {
+                float shelfZ = z == 0 ? -2.40f : -1.80f;
+                Decoration("ShelfUpright_" + x + "_" + z,
+                    new Vector3(shelfX, 1.20f, shelfZ), new Vector3(.08f, 1.95f, .08f),
+                    new Color(.17f, .21f, .24f));
+            }
+        }
+        Decoration("ShelfBackBrace", new Vector3(6.6f, 1.20f, -2.40f),
+                   new Vector3(2.4f, .08f, .08f), new Color(.17f, .21f, .24f));
         var taskLight = new GameObject("WorkbenchTaskLight");
         taskLight.transform.position = new Vector3(3.5f, 2.7f, -.7f);
         var light = taskLight.AddComponent<Light>();
@@ -292,7 +330,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         workshopProxy.GetComponent<Renderer>().enabled = false;
         var workshopCollider = workshopProxy.GetComponent<Collider>();
         if (workshopCollider != null) Destroy(workshopCollider);
-        Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
+        // Keep a named scene proxy for inspection, but replace the opaque
+        // solid block with a tabletop, apron and four visible support legs.
+        var workbenchProxy = Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
+        workbenchProxy.GetComponent<Renderer>().enabled = false;
+        var workbenchCollider = workbenchProxy.GetComponent<Collider>();
+        if (workbenchCollider != null) Destroy(workbenchCollider);
         CreateWorkshopDetail();
         var artifact = new double[3];
         if (gamecore_world_artifact(artifact,artifact.Length) != 1)

@@ -130,7 +130,7 @@ void UGameCoreWorldComponent::BuildPresentationScene()
     // not a visible solid cube that obscures the player and collectible.
     // Open frames, shelves and floor slabs below supply the actual presentation.
     // Core physics still owns collision independently of rendered meshes.
-    SpawnPresentationBox(TEXT("Workbench"), FVector(3.5, .45, 0), FVector(1.2, .9, 1.1));
+    // The workbench is an open frame, not an opaque collision-shaped block.
     for (int i=0;i<13;i++) {
         const double x = -3.5 + i;
         SpawnPresentationBox(*FString::Printf(TEXT("FloorSlab_%d"), i), FVector(x,.012,0), FVector(.96,.025,5.85));
@@ -144,6 +144,34 @@ void UGameCoreWorldComponent::BuildPresentationScene()
         SpawnPresentationBox(*FString::Printf(TEXT("WorkshopShelf_%d"), level), FVector(6.6,.55+level*.65,-2.1), FVector(2.4,.09,.65));
     SpawnPresentationBox(TEXT("WorkbenchTop"), FVector(3.5,.96,0), FVector(1.38,.11,1.2));
     SpawnPresentationBox(TEXT("SafetyStripe"), FVector(4.53,.10,0), FVector(.07,.18,3.8));
+    // Structural rails, bench legs and shelf supports complete the blockout.
+    // Like every presentation actor, they have no collision; the shared core
+    // remains the only source of physical boundaries.
+    SpawnPresentationBox(TEXT("SideRailNorthTop"), FVector(3.7,2.65,2.85), FVector(5.4,.10,.10));
+    SpawnPresentationBox(TEXT("SideRailSouthTop"), FVector(3.7,2.65,-2.85), FVector(5.4,.10,.10));
+    SpawnPresentationBox(TEXT("SideRailNorthMid"), FVector(3.7,1.35,2.85), FVector(5.4,.07,.07));
+    SpawnPresentationBox(TEXT("SideRailSouthMid"), FVector(3.7,1.35,-2.85), FVector(5.4,.07,.07));
+    SpawnPresentationBox(TEXT("EndRailWestTop"), FVector(1.0,2.65,0), FVector(.10,.10,5.7));
+    SpawnPresentationBox(TEXT("EndRailEastTop"), FVector(6.4,2.65,0), FVector(.10,.10,5.7));
+    for (int x=0;x<2;x++) {
+        const double benchX = x==0 ? 2.92 : 4.08;
+        for (int z=0;z<2;z++) {
+            const double benchZ = z==0 ? -.48 : .48;
+            SpawnPresentationBox(*FString::Printf(TEXT("WorkbenchLeg_%d_%d"),x,z), FVector(benchX,.45,benchZ), FVector(.09,.84,.09));
+        }
+    }
+    SpawnPresentationBox(TEXT("WorkbenchApronNorth"), FVector(3.5,.85,.48), FVector(1.08,.12,.07));
+    SpawnPresentationBox(TEXT("WorkbenchApronSouth"), FVector(3.5,.85,-.48), FVector(1.08,.12,.07));
+    SpawnPresentationBox(TEXT("WorkbenchApronWest"), FVector(2.92,.85,0), FVector(.07,.12,.88));
+    SpawnPresentationBox(TEXT("WorkbenchApronEast"), FVector(4.08,.85,0), FVector(.07,.12,.88));
+    for (int x=0;x<2;x++) {
+        const double shelfX = x==0 ? 5.45 : 7.75;
+        for (int z=0;z<2;z++) {
+            const double shelfZ = z==0 ? -2.40 : -1.80;
+            SpawnPresentationBox(*FString::Printf(TEXT("ShelfUpright_%d_%d"),x,z), FVector(shelfX,1.20,shelfZ), FVector(.08,1.95,.08));
+        }
+    }
+    SpawnPresentationBox(TEXT("ShelfBackBrace"), FVector(6.6,1.20,-2.40), FVector(2.4,.08,.08));
     // The artifact is visual-only. Interaction remains authoritative in the core.
     auto* sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     if (sphere && GetWorld()) {
