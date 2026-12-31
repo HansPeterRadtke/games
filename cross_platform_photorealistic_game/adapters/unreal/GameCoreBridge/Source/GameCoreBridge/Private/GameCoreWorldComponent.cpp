@@ -3,6 +3,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 
@@ -162,7 +163,7 @@ void UGameCoreWorldComponent::BuildPresentationScene()
 
 void UGameCoreWorldComponent::ClearPresentationScene()
 {
-    for (auto* actor : PresentationActors)
+    for (const TObjectPtr<AActor>& actor : PresentationActors)
         if (actor && !actor->IsActorBeingDestroyed()) actor->Destroy();
     PresentationActors.Reset();
     ArtifactActor = nullptr;
