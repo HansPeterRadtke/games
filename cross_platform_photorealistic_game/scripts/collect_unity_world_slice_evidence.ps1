@@ -8,7 +8,10 @@ $evidence = Join-Path $root 'artifacts\world-slice'
 New-Item -ItemType Directory -Force $evidence | Out-Null
 $timestamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
 $gitSha = (git -C $root rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Cannot determine local Git revision' }
 $gitRemote = (git -C $root ls-remote origin refs/heads/main | ForEach-Object { ($_ -split '\s+')[0] }).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($gitRemote)) { throw 'Cannot verify remote main revision' }
+if ($gitSha -ne $gitRemote) { throw "Evidence source mismatch: local=$gitSha remote=$gitRemote" }
 $exe = Join-Path $root 'engine-unity\Builds\Windows\Workshop.exe'
 $log = Join-Path $root 'engine-unity\Builds\Windows\world-slice-smoke.log'
 $inspection = Join-Path $root 'artifacts\target-host-inspection.json'
@@ -21,6 +24,9 @@ $fingerprintData = Get-Content -LiteralPath $fingerprint -Raw | ConvertFrom-Json
 if ($fingerprintData.schema -ne "cross-platform-build-input-fingerprint-v1" -or $fingerprintData.canonical_input_hash -notmatch "^[0-9a-f]{64}$") { throw "Invalid build-input fingerprint" }
 $pass = Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=' -SimpleMatch | Select-Object -Last 1
 if (-not $pass) { throw 'Required world-slice PASS marker missing from smoke log' }
+if (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_FAIL' -SimpleMatch -Quiet) {
+  throw 'World-slice smoke log contains failure marker despite PASS marker'
+}
 $screenshot = ($pass.Line -split ' screenshot=',2)[1].Trim()
 if (-not (Test-Path $screenshot)) { throw "Missing screenshot: $screenshot" }
 $manifestPath = Join-Path $evidence ("$HostRole-$timestamp.json")
