@@ -73,18 +73,23 @@ bool UGameCoreWorldComponent::Interact(uint32 ObjectId)
 
 bool UGameCoreWorldComponent::SaveWorld()
 {
-    return World && FFileHelper::SaveStringToFile(
-        UTF8_TO_TCHAR(World->save_snapshot().c_str()),
-        *(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")));
+    if (!World) return false;
+    // Persist the exact shared-core snapshot bytes, as Unity's C ABI does.
+    // String conversions could rewrite line endings or introduce a BOM.
+    const std::string Snapshot = World->save_snapshot();
+    TArray<uint8> Bytes;
+    Bytes.Append(reinterpret_cast<const uint8*>(Snapshot.data()), static_cast<int32>(Snapshot.size()));
+    return FFileHelper::SaveArrayToFile(Bytes, *(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")));
 }
 
 bool UGameCoreWorldComponent::LoadWorld()
 {
     if (!World) return false;
-    FString Data;
-    if (!FFileHelper::LoadFileToString(Data,*(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")))) return false;
-    FTCHARToUTF8 Utf8(*Data);
-    if (!World->load_snapshot(std::string(Utf8.Get(),Utf8.Length()))) return false;
+    TArray<uint8> Bytes;
+    if (!FFileHelper::LoadFileToArray(Bytes, *(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")))) return false;
+    if (Bytes.Num() == 0 || Bytes.Num() > 16 * 1024 * 1024) return false;
+    const std::string Snapshot(reinterpret_cast<const char*>(Bytes.GetData()), static_cast<size_t>(Bytes.Num()));
+    if (!World->load_snapshot(Snapshot)) return false;
     SyncOwnerTransform();
     SyncArtifactVisual();
     return true;
