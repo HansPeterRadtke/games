@@ -48,16 +48,19 @@ assert all(all(math.isfinite(x) for x in node['translation'] + node['scale']) an
            all(x > 0 for x in node['scale']) for node in gltf['nodes'])
 assert all(0 <= node['mesh'] < len(gltf['meshes']) for node in gltf['nodes'])
 assert gltf['accessors'][0]['count'] == 24 and gltf['accessors'][1]['count'] == 24
-assert gltf['accessors'][2]['count'] == 36
+assert gltf['accessors'][2]['count'] == 24
+assert gltf['accessors'][2]['type'] == 'VEC2'
+assert gltf['accessors'][3]['count'] == 36
 assert all(mesh['primitives'][0]['mode'] == 4 for mesh in gltf['meshes'])
-assert all(mesh['primitives'][0]['attributes'] == {'POSITION': 0, 'NORMAL': 1}
+assert all(mesh['primitives'][0]['attributes'] == {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}
            for mesh in gltf['meshes'])
-assert all(mesh['primitives'][0]['indices'] == 2 for mesh in gltf['meshes'])
+assert all(mesh['primitives'][0]['indices'] == 3 for mesh in gltf['meshes'])
 for view in gltf['bufferViews']:
     assert view['byteOffset'] % 4 == 0
     assert view['byteOffset'] + view['byteLength'] <= len(binary)
 assert manifest['geometry']['triangle_count'] == 45 * 12
 assert manifest['geometry']['vertex_count'] == 4 * 24
+assert manifest['uv_lightmap'] == {'uv_sets': 1, 'lightmap_uv_set': None}
 nodes = {node['name']: node for node in gltf['nodes']}
 assert nodes['WorkbenchTop']['translation'] == [3.5, .96, 0]
 assert nodes['WorkbenchTop']['scale'] == [1.38, .11, 1.2]
@@ -74,7 +77,11 @@ positions = [struct.unpack_from('<3f', binary, views[0]['byteOffset'] + i * 12)
              for i in range(24)]
 normals = [struct.unpack_from('<3f', binary, views[1]['byteOffset'] + i * 12)
            for i in range(24)]
-indices = struct.unpack_from('<36H', binary, views[2]['byteOffset'])
+uvs = [struct.unpack_from('<2f', binary, views[2]['byteOffset'] + i * 8)
+       for i in range(24)]
+assert all(0 <= uv[0] <= 1 and 0 <= uv[1] <= 1 for uv in uvs)
+assert len(set(uvs)) == 4
+indices = struct.unpack_from('<36H', binary, views[3]['byteOffset'])
 for i in range(0, 36, 3):
     a, b, c = [positions[indices[i + j]] for j in range(3)]
     u = [b[k] - a[k] for k in range(3)]

@@ -28,3 +28,9 @@ triangle winding. The CMake `workshop_glb_native_roundtrip` test additionally
 rebuilds the GLB from the current compiled C++ layout and compares its bytes
 and source digest against the checked-in artifact. A valid local manifest
 is not independent legal clearance or a real engine import test.
+
+Each shared cube face now has a complete `TEXCOORD_0` UV island. The GLB is
+still untextured, but a future independently authored first-party material can
+be applied without changing mesh topology. The checked-in payload and manifest
+are regenerated together, with byte-level native source round-trip validation.
+No external texture, paid asset or model has been imported.

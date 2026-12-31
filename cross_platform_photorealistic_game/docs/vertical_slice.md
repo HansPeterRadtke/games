@@ -82,3 +82,8 @@ external meshes or textures. The adjacent manifest records exact payload
 and source hashes, and an isolated native C++-to-GLB round-trip test checks
 byte-identical regeneration. This is a first-party **blockout asset**, not a
 photorealistic model, screenshot, imported engine scene or playable build.
+
+The neutral workshop GLB now exports a valid per-face UV coordinate set
+(`TEXCOORD_0`) alongside positions and flat normals, allowing later
+first-party texture authoring without rebuilding mesh topology. The source
+remains a deliberately simple untextured blockout, not photorealistic output.

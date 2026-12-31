@@ -58,17 +58,20 @@ def cube_geometry():
         ((0, 0, 1), ((.5, -.5, .5), (.5, .5, .5), (-.5, .5, .5), (-.5, -.5, .5))),
         ((0, 0, -1), ((-.5, -.5, -.5), (-.5, .5, -.5), (.5, .5, -.5), (.5, -.5, -.5))),
     )
-    positions, normals, indices = [], [], []
+    positions, normals, texcoords, indices = [], [], [], []
     for normal, corners in faces:
         base = len(positions)
         positions.extend(corners)
         normals.extend((normal,) * 4)
+        # One UV island per planar face, so later first-party textures can be
+        # added without changing mesh topology or shared-core dimensions.
+        texcoords.extend(((0., 0.), (1., 0.), (1., 1.), (0., 1.)))
         indices.extend((base, base + 1, base + 2, base, base + 2, base + 3))
-    return positions, normals, indices
+    return positions, normals, texcoords, indices
 
 
 def build_glb(boxes):
-    positions, normals, indices = cube_geometry()
+    positions, normals, texcoords, indices = cube_geometry()
     binary = bytearray()
     views = []
 
@@ -82,11 +85,14 @@ def build_glb(boxes):
 
     position_view = append_view(b''.join(struct.pack('<3f', *p) for p in positions), 34962)
     normal_view = append_view(b''.join(struct.pack('<3f', *n) for n in normals), 34962)
+    texcoord_view = append_view(b''.join(struct.pack('<2f', *uv) for uv in texcoords), 34962)
     index_view = append_view(struct.pack('<' + 'H' * len(indices), *indices), 34963)
     accessors = [
         {'bufferView': position_view, 'componentType': 5126, 'count': len(positions),
          'type': 'VEC3', 'min': [-.5, -.5, -.5], 'max': [.5, .5, .5]},
         {'bufferView': normal_view, 'componentType': 5126, 'count': len(normals), 'type': 'VEC3'},
+        {'bufferView': texcoord_view, 'componentType': 5126, 'count': len(texcoords), 'type': 'VEC2',
+         'min': [0, 0], 'max': [1, 1]},
         {'bufferView': index_view, 'componentType': 5123, 'count': len(indices), 'type': 'SCALAR'},
     ]
     materials, material_ids, meshes, nodes = [], {}, [], []
@@ -98,7 +104,7 @@ def build_glb(boxes):
                 'baseColorFactor': color, 'metallicFactor': metallic, 'roughnessFactor': roughness},
                 'doubleSided': False})
             meshes.append({'name': 'cube-' + label, 'primitives': [{
-                'attributes': {'POSITION': 0, 'NORMAL': 1}, 'indices': 2,
+                'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3,
                 'material': material_ids[label], 'mode': 4}]})
         nodes.append({'name': name, 'mesh': material_ids[label], 'translation': center,
                       'scale': size, 'extras': {'visualOnly': True, 'source': 'gamecore::workshop_presentation_boxes'}})
@@ -143,6 +149,7 @@ def export(executable, destination):
                      'triangle_count': 12 * len(boxes), 'bounds_m': bounds},
         'materials': [{'name': m['name'], 'workflow': 'metallic-roughness'} for m in gltf['materials']],
         'collision': {'mode': 'none', 'source': 'visual-only; core/game_core.cpp owns physics'},
+        'uv_lightmap': {'uv_sets': 1, 'lightmap_uv_set': None},
         'lods': [{'level': 0, 'triangle_count': 12 * len(boxes), 'switch_distance_m': 0,
                   'hysteresis_m': 0}],
         'provenance': {'creator': 'Cross-platform photorealistic game project',
