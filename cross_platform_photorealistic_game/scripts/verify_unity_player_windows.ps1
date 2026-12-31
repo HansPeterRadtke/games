@@ -32,6 +32,27 @@ try {
         $bytes[5] -ne 10 -or $bytes[6] -ne 26 -or $bytes[7] -ne 10) {
         throw 'Screenshot is not a valid PNG signature'
     }
+    # A PNG header alone does not establish a rendered game frame. Decode it
+    # and sample the image for real scene variation, rejecting blank captures.
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [System.Drawing.Bitmap]::new($screenshot)
+    try {
+        if ($bitmap.Width -lt 320 -or $bitmap.Height -lt 240) {
+            throw "Screenshot dimensions too small: $($bitmap.Width)x$($bitmap.Height)"
+        }
+        $colors = [System.Collections.Generic.HashSet[int]]::new()
+        for ($row = 1; $row -le 8; $row++) {
+            for ($col = 1; $col -le 12; $col++) {
+                $x = [int](($bitmap.Width - 1) * $col / 13)
+                $y = [int](($bitmap.Height - 1) * $row / 9)
+                [void]$colors.Add($bitmap.GetPixel($x, $y).ToArgb())
+            }
+        }
+        if ($colors.Count -lt 5) {
+            throw "Screenshot has insufficient scene variation: $($colors.Count) sampled colors"
+        }
+        Write-Output "WORLD_SLICE_FRAME_CHECK width=$($bitmap.Width) height=$($bitmap.Height) sampled_colors=$($colors.Count)"
+    } finally { $bitmap.Dispose() }
     $imageHash = (Get-FileHash -LiteralPath $screenshot -Algorithm SHA256).Hash
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
     Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash screenshot=$screenshot screenshot_sha256=$imageHash log=$log"

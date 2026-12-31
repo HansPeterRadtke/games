@@ -56,3 +56,5 @@ The Unity editor build step now tests and creates the generated scene using an a
 The Unreal presentation now marks its actor and mesh `TObjectPtr` members as `UPROPERTY(Transient)` so Unreal garbage collection can track these references. The shared non-UObject C++ world remains managed by `TUniquePtr`. UE5 Header Tool and packaged-runtime behavior remain unverified until authorized host execution.
 
 The Unity material fallback now checks `isSupported` for each candidate before selecting it. A discoverable but unsupported URP shader no longer blocks a supported Standard or Unlit shader on a built-in-render-pipeline host. The selection is source-tested; visual rendering still requires authorized target-host acceptance.
+
+The Windows graphical acceptance script now decodes the captured PNG and requires at least 320 by 240 pixels and five distinct colors in a 96-point interior sampling grid. This rejects blank or single-color frames that previously passed PNG-signature and size checks. The host-native check remains pending authorized execution; passing this image heuristic alone does not prove scene correctness.
