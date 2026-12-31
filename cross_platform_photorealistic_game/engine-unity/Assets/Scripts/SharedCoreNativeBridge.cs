@@ -179,7 +179,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         go.transform.position = position;
         go.transform.localScale = scale;
         var renderer = go.GetComponent<Renderer>();
-        renderer.material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        // The fresh project does not declare URP. Select an available shader
+        // explicitly and fail rather than producing a misleading magenta scene.
+        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
+        if (shader == null || !shader.isSupported)
+            throw new Exception("No supported shader for procedural workshop visuals");
+        renderer.material = new Material(shader);
         renderer.material.color = color;
         return go;
     }
