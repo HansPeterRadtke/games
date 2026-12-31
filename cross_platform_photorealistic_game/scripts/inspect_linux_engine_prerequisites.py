@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Read-only inventory payload; run ONLY under an approved managed host grant.
+
+Does not launch an editor, compiler, graphics job, network scan or SSH.
+Not a broker admission or proof of usable graphical runtime.
+"""
+import argparse
+import json
+import os
+import platform
+import shutil
+from pathlib import Path
+
+
+def executable(path):
+    p = Path(path)
+    return p.is_file() and os.access(p, os.X_OK)
+
+
+def inventory(editor_candidates):
+    known = ['/opt/unity/Editor/Unity', '/opt/Unity/Editor/Unity',
+             str(Path.home() / 'Unity/Hub/Editor/6000.7.0f1/Editor/Unity')]
+    candidates = list(dict.fromkeys([*editor_candidates, *known]))
+    editors = [{'path': path, 'exists': executable(path)} for path in candidates]
+    tools = {name: shutil.which(name) for name in ('c++', 'g++', 'clang++', 'cmake', 'python3', 'git', 'UnrealEditor')}
+    return {'schema': 'linux-game-engine-prerequisites-v1',
+            'host_os': platform.system(), 'architecture': platform.machine(),
+            'editors': editors, 'tools': tools,
+            'graphics_session': {'display_present': bool(os.environ.get('DISPLAY')),
+                                 'wayland_present': bool(os.environ.get('WAYLAND_DISPLAY'))},
+            'warning': 'Read-only inventory only; no broker grant or graphical acceptance'}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--editor-candidate', action='append', default=[])
+    args = parser.parse_args()
+    print(json.dumps(inventory(args.editor_candidate), sort_keys=True))

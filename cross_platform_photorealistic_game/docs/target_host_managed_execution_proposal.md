@@ -33,3 +33,12 @@ must attach the exact booking/lease, PID, cgroup and ownership evidence. The
 Linux verifier checks exit, a single noncontradictory PASS marker, decoded PNG
 pixels, and hashes; it explicitly does not certify broker admission. The
 Windows PowerShell runner remains Windows-only for a separately enrolled host.
+
+For the first **low-impact, separately broker-admitted Nitro inventory**, a
+read-only candidate payload is `scripts/inspect_linux_engine_prerequisites.py`.
+It checks a small explicit list of Unity Editor executable paths, native
+compiler and Unreal Editor command availability, operating system and graphics
+session environment; it does not launch engines or compile anything. The
+Broker maintainer must authorize an eligible identity, host, booking and
+managed execution adapter **before** running it on Nitro. The output is
+capability inventory, not evidence that the game has run.

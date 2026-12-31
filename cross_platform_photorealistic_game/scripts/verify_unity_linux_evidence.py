@@ -17,6 +17,8 @@ def sha(path):
 
 
 def inspect_png(path):
+    if Path(path).stat().st_size > 64 * 1024 * 1024:
+        raise ValueError('Screenshot exceeds maximum input size')
     data = Path(path).read_bytes()
     if not data.startswith(b'\x89PNG\r\n\x1a\n'):
         raise ValueError('Not a PNG screenshot')
@@ -41,7 +43,7 @@ def inspect_png(path):
             if width is not None or length != 13:
                 raise ValueError('Invalid PNG header')
             width, height, depth, color, compression, filtering, interlace = struct.unpack('>IIBBBBB', payload)
-            if width < 320 or height < 240 or depth != 8 or color not in (2, 6) or compression or filtering or interlace:
+            if width < 320 or height < 240 or width > 4096 or height > 4096 or depth != 8 or color not in (2, 6) or compression or filtering or interlace:
                 raise ValueError('Unsupported or too-small PNG screenshot')
         if tag == b'IDAT':
             compressed.extend(payload)
@@ -55,7 +57,10 @@ def inspect_png(path):
     channels = 3 if color == 2 else 4
     stride = width * channels
     expected_size = (stride + 1) * height
-    raw = zlib.decompress(bytes(compressed))
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(bytes(compressed), expected_size + 1)
+    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+        raise ValueError('Invalid or oversized PNG compressed stream')
     if len(raw) != expected_size:
         raise ValueError('Invalid PNG pixel payload')
     prev = bytearray(stride)

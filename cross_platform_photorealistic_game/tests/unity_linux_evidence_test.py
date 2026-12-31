@@ -52,4 +52,11 @@ with tempfile.TemporaryDirectory(prefix='unity-linux-evidence-') as tmp:
     png(screenshot)
     bad = bytearray(screenshot.read_bytes()); bad[32] ^= 0x7f; screenshot.write_bytes(bad)
     rejected(lambda: inspect_png(screenshot))
+    # Malformed dimensions and decompression bombs must fail before allocation.
+    png(screenshot)
+    oversized = bytearray(screenshot.read_bytes())
+    oversized[16:20] = struct.pack('>I', 100000)
+    oversized[29:33] = struct.pack('>I', zlib.crc32(oversized[12:29]) & 0xffffffff)
+    screenshot.write_bytes(oversized)
+    rejected(lambda: inspect_png(screenshot))
 print('UNITY_LINUX_EVIDENCE_PARSER_PASS synthetic-only; no host acceptance')
