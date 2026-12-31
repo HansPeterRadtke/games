@@ -288,7 +288,13 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         accumulator += Time.fixedDeltaTime;
         while (accumulator >= Tick)
         {
-            var move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            // The fresh Unity project does not ship a tracked InputManager.asset.
+            // Avoid relying on named axes that may not exist on a clean host.
+            var move = new Vector2(
+                (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) -
+                (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f),
+                (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) -
+                (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f));
             if (move.sqrMagnitude > 1) move.Normalize();
             gamecore_move(world, move.x, move.y, ++sequence);
             if (jumpQueued) { gamecore_jump(world, ++sequence); jumpQueued = false; }

@@ -46,3 +46,5 @@ The Unreal presentation now converts **both** centers and extents through the sh
 Before the first real Unreal build, the reflected component header was corrected so `GameCoreWorldComponent.generated.h` is the final include, as required by Unreal Header Tool conventions. A dedicated source-order regression now rejects any non-comment content after the generated include.
 
 The Unreal movement adapter now preserves analog input magnitude and clamps only over-length vectors, matching Unity's input behavior and the authoritative core. Its earlier unconditional `Normalize()` made slight stick deflections move at full speed, a cross-engine gameplay mismatch. The source contract checks this, but Unreal runtime compilation is still pending authorized host access.
+
+The Unity keyboard movement path now reads WASD and arrow keys directly instead of assuming named `Horizontal` and `Vertical` legacy Input Manager axes exist on a fresh checkout. The diagonal magnitude clamp remains. The code still uses Unity's legacy Input API, so target Editor project input handling must be validated during the first authorized host run.
