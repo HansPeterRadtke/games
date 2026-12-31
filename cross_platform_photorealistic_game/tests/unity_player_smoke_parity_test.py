@@ -27,7 +27,7 @@ for fragment in (
     "playerVisual.position.x - reachedX", "gamecore_interact(world, 42) != 1",
     "artifactVisual.gameObject.activeSelf", "Save()", "Load()",
     "Post-save movement did not change state",
-    "Player position not restored from file",
+    "Player position and motion not restored from file",
     "Collected artifact not restored from file",
     "SnapCameraToPlayer()", "ScreenCapture.CaptureScreenshot(screenshot)",
 ):

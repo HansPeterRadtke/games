@@ -140,13 +140,21 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             if (artifactVisual.gameObject.activeSelf)
                 throw new Exception("Collected artifact remains visible");
             if (!Save()) throw new Exception("World-slice save failed");
-            var savedX = ReadPlayerState(world).x;
+            var savedState = ReadPlayerState(world);
             for (int i = 0; i < 30; i++) { gamecore_move(world, -1, 0, ++sequence); gamecore_step(world); }
-            if (Math.Abs(ReadPlayerState(world).x - savedX) < 0.01)
+            if (Math.Abs(ReadPlayerState(world).x - savedState.x) < 0.01)
                 throw new Exception("Post-save movement did not change state");
             if (!Load()) throw new Exception("World-slice load failed");
-            if (Math.Abs(ReadPlayerState(world).x - savedX) > 0.0001)
-                throw new Exception("Player position not restored from file");
+            var restoredState = ReadPlayerState(world);
+            if (Math.Abs(restoredState.x - savedState.x) > 0.000001 ||
+                Math.Abs(restoredState.y - savedState.y) > 0.000001 ||
+                Math.Abs(restoredState.z - savedState.z) > 0.000001 ||
+                Math.Abs(restoredState.yaw - savedState.yaw) > 0.000001 ||
+                Math.Abs(restoredState.velocity_x - savedState.velocity_x) > 0.000001 ||
+                Math.Abs(restoredState.velocity_y - savedState.velocity_y) > 0.000001 ||
+                Math.Abs(restoredState.velocity_z - savedState.velocity_z) > 0.000001 ||
+                restoredState.grounded != savedState.grounded)
+                throw new Exception("Player position and motion not restored from file");
             if (gamecore_interactable_activated(world, 42) != 1)
                 throw new Exception("Collected artifact not restored from file");
             if (artifactVisual.gameObject.activeSelf)
@@ -369,7 +377,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private bool Save()
     {
         var size = gamecore_snapshot_size(world);
-        if (size <= 0) { message = "Save failed."; return false; }
+        if (size <= 0 || size > 16 * 1024 * 1024) { message = "Save failed."; return false; }
         var bytes = new byte[size];
         var copied = gamecore_snapshot_copy(world,bytes,bytes.Length);
         if (copied != size) { message = "Save failed."; return false; }
@@ -381,6 +389,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private bool Load()
     {
         if (!File.Exists(SavePath)) { message = "No save exists yet."; return false; }
+        var file = new FileInfo(SavePath);
+        if (file.Length <= 0 || file.Length > 16 * 1024 * 1024)
+        {
+            message = "Save file size invalid.";
+            return false;
+        }
         var bytes = File.ReadAllBytes(SavePath);
         if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return false; }
         message = "World state restored.";
