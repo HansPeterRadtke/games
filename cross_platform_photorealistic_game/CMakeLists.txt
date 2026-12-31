@@ -35,3 +35,12 @@ if(Python3_Interpreter_FOUND)
            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/workshop_glb_native_roundtrip_runner.py"
                    --layout-dump "$<TARGET_FILE:presentation_layout_dump>")
 endif()
+
+# Genuine interactive, text-only playable harness over the shared game world.
+add_executable(portable_game_cli tools/portable_game_cli.cpp)
+target_link_libraries(portable_game_cli PRIVATE game_core)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME portable_game_cli_integration
+           COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_game_cli_integration_runner.py"
+                   --cli "$<TARGET_FILE:portable_game_cli>")
+endif()
