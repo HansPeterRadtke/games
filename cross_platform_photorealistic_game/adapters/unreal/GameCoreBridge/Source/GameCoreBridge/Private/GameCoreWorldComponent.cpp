@@ -49,8 +49,12 @@ void UGameCoreWorldComponent::TickComponent(float DeltaTime, ELevelTick TickType
 void UGameCoreWorldComponent::SubmitMove(FVector Direction)
 {
     if (!World) return;
+    // Match Unity and the C++ core: preserve analog stick intensity, but cap
+    // diagonal input at unit length. Normalize() would make a slight stick
+    // deflection move at full speed and silently diverge from Unity.
     Direction.Z = 0;
-    Direction.Normalize();
+    if (!FMath::IsFinite(Direction.X) || !FMath::IsFinite(Direction.Y)) return;
+    Direction = Direction.GetClampedToMaxSize(1.0f);
     const auto N = gamecore::coords::unreal_move_to_neutral({Direction.X,0.0,Direction.Y});
     World->enqueue(gamecore::InputCommand(gamecore::InputCommand::Type::Move,N.x,0,N.z,++Sequence));
 }
