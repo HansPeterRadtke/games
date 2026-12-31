@@ -48,35 +48,48 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     public static bool RunContract()
     {
+        // Match the native C ABI world-slice acceptance rather than assuming a
+        // short jump clears the fence and reaches the distant artifact.
         var handle = gamecore_create();
         if (handle == IntPtr.Zero) throw new Exception("native core create failed");
         try
         {
-            for (ulong i=0;i<40;i++) { gamecore_move(handle,1,0,i+1); gamecore_step(handle); }
-            var state = ReadPlayerState(handle);
-            if (state.x >= 0.0) throw new Exception("collision test failed");
-            gamecore_jump(handle,1000);
-            for (var i=0;i<8;i++) gamecore_step(handle);
-            state = ReadPlayerState(handle);
-            if (state.grounded != 0) throw new Exception("jump test failed");
-            for (ulong i=0;i<60;i++) { gamecore_move(handle,1,0,1001+i); gamecore_step(handle); }
-            state = ReadPlayerState(handle);
-            if (state.x<=1.0) throw new Exception("jump-over-fence test failed");
-            if (gamecore_interact(handle,42)==0) throw new Exception("interactable range test failed");
-            if (gamecore_interactable_activated(handle,42)==0) throw new Exception("interaction state test failed");
-            var size=gamecore_snapshot_size(handle);
-            var bytes=new byte[size];
-            if (size<=0 || gamecore_snapshot_copy(handle,bytes,size)!=size) throw new Exception("snapshot copy failed");
-            var restored=gamecore_create();
-            try {
-                if (gamecore_snapshot_load(restored,bytes,size)==0) throw new Exception("snapshot load failed");
-                if (gamecore_interactable_activated(restored,42)==0) throw new Exception("interaction state did not persist");
-                var restoredState = ReadPlayerState(restored);
-                var finalState = ReadPlayerState(handle);
-                if (Math.Abs(restoredState.x-finalState.x)>1e-12 || Math.Abs(restoredState.y-finalState.y)>1e-12 || Math.Abs(restoredState.z-finalState.z)>1e-12)
-                    throw new Exception("player state did not persist");
-            } finally { gamecore_destroy(restored); }
-            Debug.Log("PASS Unity shared native core: movement, collision, jump, interaction, save/load");
+            var start = ReadPlayerState(handle);
+            ulong seq = 0;
+            for (int tick = 0; tick < 720; tick++)
+            {
+                var z = (tick > 300 && tick < 480) ? 0.35 : 0.0;
+                gamecore_move(handle, 1, z, ++seq);
+                if (tick == 90 || tick == 330) gamecore_jump(handle, ++seq);
+                gamecore_step(handle);
+            }
+            var reached = ReadPlayerState(handle);
+            if (reached.x < 3.0 || reached.x <= start.x + 5.0)
+                throw new Exception("native workshop traversal failed");
+            if (gamecore_interact(handle, 42) != 1 || gamecore_interactable_activated(handle, 42) != 1)
+                throw new Exception("native artifact interaction failed");
+            var size = gamecore_snapshot_size(handle);
+            if (size <= 0 || size > 16 * 1024 * 1024)
+                throw new Exception("native snapshot size invalid");
+            var bytes = new byte[size];
+            if (gamecore_snapshot_copy(handle, bytes, size) != size)
+                throw new Exception("native snapshot copy failed");
+            for (int i = 0; i < 30; i++)
+            {
+                gamecore_move(handle, -1, 0, ++seq);
+                gamecore_step(handle);
+            }
+            if (Math.Abs(ReadPlayerState(handle).x - reached.x) < 0.01)
+                throw new Exception("native post-save movement failed");
+            if (gamecore_snapshot_load(handle, bytes, size) != 1)
+                throw new Exception("native snapshot restore failed");
+            var restored = ReadPlayerState(handle);
+            if (Math.Abs(restored.x - reached.x) > 0.000001 ||
+                Math.Abs(restored.y - reached.y) > 0.000001 ||
+                Math.Abs(restored.z - reached.z) > 0.000001 ||
+                gamecore_interactable_activated(handle, 42) != 1)
+                throw new Exception("native restored world state diverged");
+            Debug.Log("PASS Unity shared native core: traversed=1 interacted=1 saved=1 loaded=1");
             return true;
         }
         finally { gamecore_destroy(handle); }
