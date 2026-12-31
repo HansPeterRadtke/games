@@ -1,0 +1,22 @@
+# Proposed managed graphical acceptance route — not an authorization
+
+Project: `owner-dynamic-20261228-cross-platform-photoreal-55add6f0`.
+Internal repair: `rp_b65ddcf1c81a17c902ea` (keep open until verified recovery).
+
+The System Integrity Supervisor independently reproduced `project_client_refused_or_unverified` for the dynamic project identity. This is correct under the current policy: dynamic owner-queue identities are not production named-service identities. No project-side whitelist, policy bypass, SSH launch, existing lease reuse or direct process launch is permitted. The Broker maintainer (`supplementary-resource-broker`) has no enrolled Worker Manager route; coordination is through the existing internal exchange and Integrity Supervisor. This document proposes requirements for maintainer review, not a claim that the maintainer accepted them.
+
+## Nitro — request for maintainer decision
+
+* Have the Broker maintainer identify **an existing eligible managed-service/project identity**, or decline if no delegation is authorized. The identity must be explicitly permitted to act on this game project's behalf without granting the dynamic identity named-service capability. Record the precise authorized project, broker resource, job template, principal, allowed binary/script and maximum duration. Do not select or reuse another project's identity merely because its credentials work.
+* The job template should run the canonical, source-matched Unity Windows world-slice acceptance script `scripts/run_unity_world_slice_on_host.ps1` with an approved checkout and **interactive graphical desktop**. Unity Editor `6000.7.0f1`, Windows C++ toolchain, writable project artifact directory and a genuine graphics session must be available. The script refuses dirty/diverged Git checkouts. Preserve another worker's local changes rather than resetting or overwriting them.
+* Broker reservation must account for CPU, RAM, GPU, disk, host thermal/safety headroom and existing consumers. Integrity measured nominal CPU reservations of **6700/8000 millicores** and normal host safety at the time of its inspection; this is **not** free admission for a new build or render. The maintainer must select actual supported numeric amounts and a time window after fresh resource measurements, without evicting or interrupting existing users.
+* Before any execution, capture exact broker authorization, booking ID, active lease/grant, host, eligible project identity, scoped template and resource amounts. Launch only through the approved managed-job adapter, and verify exact PID/start identity and broker ownership; retain lifecycle observations and release only after verified process exit. Do not retry a refused booking or uncertain start as a fresh effect.
+* Retain a source-matched executable SHA-256, native build and Unity Editor logs, actual player exit code, PNG screenshot and decode/variation check, interaction/save/load runtime marker, host inventory, canonical Git SHA and immutable evidence manifest. These are acceptance receipts, **not** evidence of broker authorization on their own.
+
+## ThinkStation — separate host enrollment prerequisite
+
+The Broker's machine roster does not include ThinkStation. A graphical run is forbidden until the authorized administrator enrolls that host with a verified native capacity/safety controller, authenticated per-project managed-job grants and tested execution adapter. Confirm actual host hardware inventory, CPU/RAM/GPU safety observations, supported graphical session, disk headroom and protected existing users. Only then request a distinct exact booking and run the same source-matched world slice. No automatic transfer of a Nitro grant or assumption that ThinkStation is a supported controller target.
+
+## Evidence required to close the internal repair
+
+An actual policy-authorized managed route, fresh accepted booking/grant and native job identity with PID and ownership, plus successful host-native graphical interaction, save and restore with screenshot and executable/log hashes. Keep the case open while any prerequisite is missing. This document does not register a broker resource, reserve capacity, modify policy, or start a process.

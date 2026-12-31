@@ -8,6 +8,9 @@ $exe = Join-Path $project 'engine-unity\Builds\Windows\Workshop.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw "Built Unity player missing: $exe" }
 $logDir = Join-Path $project 'engine-unity\Builds\Windows'
 $log = Join-Path $logDir 'world-slice-smoke.log'
+# A previous successful receipt must never be accepted for a fresh failed run.
+$receiptPath = Join-Path $logDir 'world-slice-runtime-receipt.json'
+Remove-Item $receiptPath -Force -ErrorAction SilentlyContinue
 Remove-Item $log -Force -ErrorAction SilentlyContinue
 $quote = [char]34
 $arguments = "--world-slice-smoke -logFile $quote$log$quote"
@@ -51,11 +54,30 @@ try {
         if ($colors.Count -lt 5) {
             throw "Screenshot has insufficient scene variation: $($colors.Count) sampled colors"
         }
-        Write-Output "WORLD_SLICE_FRAME_CHECK width=$($bitmap.Width) height=$($bitmap.Height) sampled_colors=$($colors.Count)"
+        $bitmapWidth = $bitmap.Width
+        $bitmapHeight = $bitmap.Height
+        $sampledColors = $colors.Count
+        Write-Output "WORLD_SLICE_FRAME_CHECK width=$bitmapWidth height=$bitmapHeight sampled_colors=$sampledColors"
     } finally { $bitmap.Dispose() }
     $imageHash = (Get-FileHash -LiteralPath $screenshot -Algorithm SHA256).Hash
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-    Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash screenshot=$screenshot screenshot_sha256=$imageHash log=$log"
+    # Record the observed process identity and exit result, not just a log
+    # marker. This file is runtime evidence, NOT a resource booking permit.
+    $receipt = [ordered]@{
+        schema = 'unity-world-slice-runtime-v1'
+        pid = $process.Id
+        exit_code = $process.ExitCode
+        executable_sha256 = $hash
+        screenshot_sha256 = $imageHash
+        screenshot_width = $bitmapWidth
+        screenshot_height = $bitmapHeight
+        sampled_colors = $sampledColors
+        log_sha256 = (Get-FileHash -LiteralPath $log -Algorithm SHA256).Hash
+        pass_marker = $passLine.Line
+    }
+    $receiptPath = Join-Path $logDir 'world-slice-runtime-receipt.json'
+    $receipt | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $receiptPath -Encoding UTF8
+    Write-Output "WORLD_SLICE_VERIFIED executable=$exe sha256=$hash screenshot=$screenshot screenshot_sha256=$imageHash log=$log receipt=$receiptPath"
 } finally {
     if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
 }
