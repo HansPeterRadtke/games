@@ -12,5 +12,8 @@ for term in ('world-slice-runtime-receipt.json','Missing real player runtime rec
              '$runtime.pass_marker -ne $pass.Line','runtime_receipt=[ordered]@'):
     assert term in collector,term
 assert runner.index('WORLD_SLICE_FRAME_CHECK') < runner.index("$receipt = [ordered]@{")
+assert 'Unity player logged a failure marker despite PASS marker' in runner
+assert 'Unity player did not emit a screenshot-bearing PASS marker' in runner
+assert 'Unity player PASS marker has no screenshot path' in runner
 assert collector.index("throw 'Player runtime receipt hashes or PASS marker do not match current evidence'") < collector.index('$manifest = [ordered]@{')
 print('UNITY_RUNTIME_RECEIPT_CONTRACT_PASS')

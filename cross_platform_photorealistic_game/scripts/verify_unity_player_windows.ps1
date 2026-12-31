@@ -24,8 +24,13 @@ try {
     if (-not (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1' -SimpleMatch -Quiet)) {
         throw 'Unity player did not prove the scene and native gameplay contract'
     }
+    if (Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_FAIL' -SimpleMatch -Quiet) {
+        throw 'Unity player logged a failure marker despite PASS marker'
+    }
     $passLine = Select-String -Path $log -Pattern 'WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=' -SimpleMatch | Select-Object -Last 1
+    if ($null -eq $passLine) { throw 'Unity player did not emit a screenshot-bearing PASS marker' }
     $screenshot = ($passLine.Line -split ' screenshot=', 2)[1].Trim()
+    if ([string]::IsNullOrWhiteSpace($screenshot)) { throw 'Unity player PASS marker has no screenshot path' }
     if (-not (Test-Path -LiteralPath $screenshot) -or (Get-Item -LiteralPath $screenshot).Length -lt 1024) {
         throw "Unity player screenshot missing or too small: $screenshot"
     }
