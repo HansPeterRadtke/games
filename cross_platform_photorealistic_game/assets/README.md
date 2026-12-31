@@ -34,3 +34,11 @@ still untextured, but a future independently authored first-party material can
 be applied without changing mesh topology. The checked-in payload and manifest
 are regenerated together, with byte-level native source round-trip validation.
 No external texture, paid asset or model has been imported.
+
+A deterministic CPU-rendered preview is stored at `docs/previews/workshop-preview.png`.
+It is generated directly from the first-party GLB by
+`tools/render_workshop_preview.py`, with a fixed perspective camera, simple
+surface shading and no third-party renderer or textures. This is a genuine
+image of the portable model, not a Unity or Unreal screenshot, photorealistic
+render or proof of host-native gameplay. Its pixel bytes are regenerated and
+checked by `tests/workshop_software_preview_test.py`.
