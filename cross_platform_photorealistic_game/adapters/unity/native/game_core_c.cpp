@@ -31,6 +31,22 @@ GAMECORE_API int gamecore_world_box(int index, double* six_values, int capacity)
     six_values[3]=b.max.x; six_values[4]=b.max.y; six_values[5]=b.max.z;
     return 1;
 }
+GAMECORE_API int gamecore_presentation_box_count() {
+    return static_cast<int>(gamecore::workshop_presentation_boxes().size());
+}
+GAMECORE_API int gamecore_presentation_box(int index, char* name, int name_capacity,
+                                           double* center_size, int values_capacity) {
+    const auto& boxes=gamecore::workshop_presentation_boxes();
+    if(index<0 || static_cast<std::size_t>(index)>=boxes.size() || !name ||
+       name_capacity<=0 || !center_size || values_capacity<6) return 0;
+    const auto& box=boxes[static_cast<std::size_t>(index)];
+    const std::size_t required=box.name.size()+1;
+    if(required>static_cast<std::size_t>(name_capacity)) return 0;
+    std::memcpy(name,box.name.c_str(),required);
+    center_size[0]=box.center.x; center_size[1]=box.center.y; center_size[2]=box.center.z;
+    center_size[3]=box.size.x; center_size[4]=box.size.y; center_size[5]=box.size.z;
+    return 1;
+}
 GAMECORE_API int gamecore_world_artifact(double* xyz, int capacity) {
     if(!xyz || capacity<3) return 0;
     xyz[0]=gamecore::WorldSliceLayout::ArtifactX;

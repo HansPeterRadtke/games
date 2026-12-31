@@ -24,6 +24,16 @@ struct Entity {
   bool grounded=true;
 };
 
+struct PresentationBox {
+  std::string name;
+  Vec3 center;
+  Vec3 size;
+};
+
+// One neutral-space source for visual-only workshop geometry consumed by both
+// engine adapters. Physics and interaction remain defined by WorldSliceLayout.
+const std::vector<PresentationBox>& workshop_presentation_boxes();
+
 struct WorldSliceLayout {
   static constexpr double GroundMinX=-4.0;
   static constexpr double GroundMaxX=10.0;

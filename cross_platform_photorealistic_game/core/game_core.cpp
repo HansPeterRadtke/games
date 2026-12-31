@@ -171,6 +171,53 @@ bool World::load_snapshot(const std::string& data){
   return true;
 }
 
+const std::vector<PresentationBox>& workshop_presentation_boxes(){
+  static const std::vector<PresentationBox> boxes=[] {
+    std::vector<PresentationBox> out;
+    out.reserve(45);
+    for(int i=0;i<13;i++) {
+      const double x=-3.5+i;
+      out.push_back({"FloorSlab_"+std::to_string(i),Vec3(x,.012,0),Vec3(.96,.025,5.85)});
+    }
+    for(int i=0;i<4;i++) {
+      const double x=1.0+i*1.8;
+      out.push_back({"NorthFrame_"+std::to_string(i),Vec3(x,1.35,2.85),Vec3(.09,2.7,.10)});
+      out.push_back({"SouthFrame_"+std::to_string(i),Vec3(x,1.35,-2.85),Vec3(.09,2.7,.10)});
+    }
+    for(int level=0;level<3;level++)
+      out.push_back({"WorkshopShelf_"+std::to_string(level),Vec3(6.6,.55+level*.65,-2.1),Vec3(2.4,.09,.65)});
+    out.push_back({"WorkbenchTop",Vec3(3.5,.96,0),Vec3(1.38,.11,1.2)});
+    out.push_back({"SafetyStripe",Vec3(4.53,.10,0),Vec3(.07,.18,3.8)});
+    out.push_back({"SideRailNorthTop",Vec3(3.7,2.65,2.85),Vec3(5.4,.10,.10)});
+    out.push_back({"SideRailSouthTop",Vec3(3.7,2.65,-2.85),Vec3(5.4,.10,.10)});
+    out.push_back({"SideRailNorthMid",Vec3(3.7,1.35,2.85),Vec3(5.4,.07,.07)});
+    out.push_back({"SideRailSouthMid",Vec3(3.7,1.35,-2.85),Vec3(5.4,.07,.07)});
+    out.push_back({"EndRailWestTop",Vec3(1.0,2.65,0),Vec3(.10,.10,5.7)});
+    out.push_back({"EndRailEastTop",Vec3(6.4,2.65,0),Vec3(.10,.10,5.7)});
+    for(int x=0;x<2;x++) {
+      const double benchX=x==0 ? 2.92 : 4.08;
+      for(int z=0;z<2;z++) {
+        const double benchZ=z==0 ? -.48 : .48;
+        out.push_back({"WorkbenchLeg_"+std::to_string(x)+"_"+std::to_string(z),Vec3(benchX,.45,benchZ),Vec3(.09,.84,.09)});
+      }
+    }
+    out.push_back({"WorkbenchApronNorth",Vec3(3.5,.85,.48),Vec3(1.08,.12,.07)});
+    out.push_back({"WorkbenchApronSouth",Vec3(3.5,.85,-.48),Vec3(1.08,.12,.07)});
+    out.push_back({"WorkbenchApronWest",Vec3(2.92,.85,0),Vec3(.07,.12,.88)});
+    out.push_back({"WorkbenchApronEast",Vec3(4.08,.85,0),Vec3(.07,.12,.88)});
+    for(int x=0;x<2;x++) {
+      const double shelfX=x==0 ? 5.45 : 7.75;
+      for(int z=0;z<2;z++) {
+        const double shelfZ=z==0 ? -2.40 : -1.80;
+        out.push_back({"ShelfUpright_"+std::to_string(x)+"_"+std::to_string(z),Vec3(shelfX,1.20,shelfZ),Vec3(.08,1.95,.08)});
+      }
+    }
+    out.push_back({"ShelfBackBrace",Vec3(6.6,1.20,-2.40),Vec3(2.4,.08,.08)});
+    return out;
+  }();
+  return boxes;
+}
+
 void populate_workshop_slice(World& world){
   Entity player;
   player.id=1;

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections;
 using System.Runtime.InteropServices;
+using System.Text;
 using UnityEngine;
 
 [StructLayout(LayoutKind.Sequential)]
@@ -17,6 +18,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     [DllImport(Lib)] private static extern IntPtr gamecore_create();
     [DllImport(Lib)] private static extern int gamecore_world_box(int index, [Out] double[] sixValues, int capacity);
     [DllImport(Lib)] private static extern int gamecore_world_artifact([Out] double[] xyz, int capacity);
+    [DllImport(Lib)] private static extern int gamecore_presentation_box_count();
+    [DllImport(Lib, CharSet = CharSet.Ansi)] private static extern int gamecore_presentation_box(int index, StringBuilder name, int nameCapacity, [Out] double[] centerSize, int valuesCapacity);
     [DllImport(Lib)] private static extern void gamecore_destroy(IntPtr handle);
     [DllImport(Lib)] private static extern void gamecore_move(IntPtr handle, double x, double z, ulong sequence);
     [DllImport(Lib)] private static extern void gamecore_jump(IntPtr handle, ulong sequence);
@@ -242,75 +245,49 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         if (collider != null) Destroy(collider);
     }
 
+    private static Color PresentationColor(string name)
+    {
+        if (name.StartsWith("FloorSlab_", StringComparison.Ordinal))
+        {
+            int index = int.Parse(name.Substring("FloorSlab_".Length));
+            if (index % 3 == 0) return new Color(.31f, .34f, .32f);
+            if (index % 3 == 1) return new Color(.35f, .37f, .34f);
+            return new Color(.33f, .36f, .33f);
+        }
+        if (name == "SafetyStripe") return new Color(.83f, .55f, .08f);
+        if (name == "WorkbenchTop" || name.StartsWith("WorkshopShelf_", StringComparison.Ordinal))
+            return new Color(.30f, .24f, .19f);
+        if (name.StartsWith("WorkbenchLeg_", StringComparison.Ordinal))
+            return new Color(.20f, .16f, .12f);
+        if (name.StartsWith("WorkbenchApron", StringComparison.Ordinal))
+            return new Color(.22f, .17f, .13f);
+        if (name.StartsWith("ShelfUpright_", StringComparison.Ordinal) || name == "ShelfBackBrace")
+            return new Color(.17f, .21f, .24f);
+        if (name.StartsWith("SideRail", StringComparison.Ordinal) ||
+            name.StartsWith("EndRail", StringComparison.Ordinal))
+            return name.EndsWith("Top", StringComparison.Ordinal)
+                ? new Color(.18f, .22f, .25f) : new Color(.24f, .27f, .29f);
+        return new Color(.16f, .20f, .23f); // vertical steel framing
+    }
+
     private void CreateWorkshopDetail()
     {
-        // Repeating concrete slab joints and subtle tone variation communicate scale
-        // without imported textures or externally licensed geometry.
-        for (int i = 0; i < 13; i++)
+        // Both engines consume the same neutral-space table from the portable
+        // core. Only material presentation remains engine-specific.
+        int count = gamecore_presentation_box_count();
+        if (count <= 0 || count > 256)
+            throw new Exception("Shared workshop presentation table count invalid: " + count);
+        var values = new double[6];
+        for (int i = 0; i < count; i++)
         {
-            float x = -3.5f + i;
-            var tone = (i % 3 == 0) ? new Color(.31f, .34f, .32f) :
-                       (i % 3 == 1) ? new Color(.35f, .37f, .34f) : new Color(.33f, .36f, .33f);
-            Decoration("FloorSlab_" + i, new Vector3(x, .012f, 0),
-                       new Vector3(.96f, .025f, 5.85f), tone);
+            var name = new StringBuilder(64);
+            if (gamecore_presentation_box(i, name, name.Capacity, values, values.Length) != 1)
+                throw new Exception("Shared workshop presentation query failed: " + i);
+            Decoration(name.ToString(),
+                new Vector3((float)values[0], (float)values[1], (float)values[2]),
+                new Vector3((float)values[3], (float)values[4], (float)values[5]),
+                PresentationColor(name.ToString()));
         }
-        // Steel framing and shelving sit beside, not across, the authoritative path.
-        for (int i = 0; i < 4; i++)
-        {
-            float x = 1.0f + i * 1.8f;
-            Decoration("NorthFrame_" + i, new Vector3(x, 1.35f, 2.85f),
-                       new Vector3(.09f, 2.7f, .10f), new Color(.16f, .20f, .23f));
-            Decoration("SouthFrame_" + i, new Vector3(x, 1.35f, -2.85f),
-                       new Vector3(.09f, 2.7f, .10f), new Color(.16f, .20f, .23f));
-        }
-        for (int level = 0; level < 3; level++)
-        {
-            Decoration("WorkshopShelf_" + level,
-                       new Vector3(6.6f, .55f + level * .65f, -2.1f),
-                       new Vector3(2.4f, .09f, .65f), new Color(.30f, .24f, .19f));
-        }
-        Decoration("WorkbenchTop", new Vector3(3.5f, .96f, 0),
-                   new Vector3(1.38f, .11f, 1.2f), new Color(.29f, .20f, .13f));
-        Decoration("SafetyStripe", new Vector3(4.53f, .10f, 0),
-                   new Vector3(.07f, .18f, 3.8f), new Color(.83f, .55f, .08f));
-        // Close the workshop frame into a readable structure without adding
-        // collision: all physical boundaries remain in the shared C++ world.
-        Decoration("SideRailNorthTop", new Vector3(3.7f, 2.65f, 2.85f),
-                   new Vector3(5.4f, .10f, .10f), new Color(.18f, .22f, .25f));
-        Decoration("SideRailSouthTop", new Vector3(3.7f, 2.65f, -2.85f),
-                   new Vector3(5.4f, .10f, .10f), new Color(.18f, .22f, .25f));
-        Decoration("SideRailNorthMid", new Vector3(3.7f, 1.35f, 2.85f),
-                   new Vector3(5.4f, .07f, .07f), new Color(.24f, .27f, .29f));
-        Decoration("SideRailSouthMid", new Vector3(3.7f, 1.35f, -2.85f),
-                   new Vector3(5.4f, .07f, .07f), new Color(.24f, .27f, .29f));
-        Decoration("EndRailWestTop", new Vector3(1.0f, 2.65f, 0),
-                   new Vector3(.10f, .10f, 5.7f), new Color(.18f, .22f, .25f));
-        Decoration("EndRailEastTop", new Vector3(6.4f, 2.65f, 0),
-                   new Vector3(.10f, .10f, 5.7f), new Color(.18f, .22f, .25f));
-        for (int x = 0; x < 2; x++) {
-            float benchX = x == 0 ? 2.92f : 4.08f;
-            for (int z = 0; z < 2; z++) {
-                float benchZ = z == 0 ? -.48f : .48f;
-                Decoration("WorkbenchLeg_" + x + "_" + z,
-                    new Vector3(benchX, .45f, benchZ), new Vector3(.09f, .84f, .09f),
-                    new Color(.20f, .16f, .12f));
-            }
-        }
-        Decoration("WorkbenchApronNorth", new Vector3(3.5f, .85f, .48f), new Vector3(1.08f, .12f, .07f), new Color(.22f, .17f, .13f));
-        Decoration("WorkbenchApronSouth", new Vector3(3.5f, .85f, -.48f), new Vector3(1.08f, .12f, .07f), new Color(.22f, .17f, .13f));
-        Decoration("WorkbenchApronWest", new Vector3(2.92f, .85f, 0), new Vector3(.07f, .12f, .88f), new Color(.22f, .17f, .13f));
-        Decoration("WorkbenchApronEast", new Vector3(4.08f, .85f, 0), new Vector3(.07f, .12f, .88f), new Color(.22f, .17f, .13f));
-        for (int x = 0; x < 2; x++) {
-            float shelfX = x == 0 ? 5.45f : 7.75f;
-            for (int z = 0; z < 2; z++) {
-                float shelfZ = z == 0 ? -2.40f : -1.80f;
-                Decoration("ShelfUpright_" + x + "_" + z,
-                    new Vector3(shelfX, 1.20f, shelfZ), new Vector3(.08f, 1.95f, .08f),
-                    new Color(.17f, .21f, .24f));
-            }
-        }
-        Decoration("ShelfBackBrace", new Vector3(6.6f, 1.20f, -2.40f),
-                   new Vector3(2.4f, .08f, .08f), new Color(.17f, .21f, .24f));
         var taskLight = new GameObject("WorkbenchTaskLight");
         taskLight.transform.position = new Vector3(3.5f, 2.7f, -.7f);
         var light = taskLight.AddComponent<Light>();

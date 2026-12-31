@@ -3,6 +3,8 @@
 #include <iostream>
 #include <cstddef>
 #include <type_traits>
+#include <set>
+#include <string>
 #include "../core/game_core_c.h"
 
 extern "C" {
@@ -10,6 +12,8 @@ struct GameCoreHandle;
 GameCoreHandle* gamecore_create();
 int gamecore_world_box(int,double*,int);
 int gamecore_world_artifact(double*,int);
+int gamecore_presentation_box_count();
+int gamecore_presentation_box(int,char*,int,double*,int);
 void gamecore_destroy(GameCoreHandle*);
 void gamecore_move(GameCoreHandle*,double,double,std::uint64_t);
 void gamecore_jump(GameCoreHandle*,std::uint64_t);
@@ -49,6 +53,46 @@ int main() {
     double artifact[3]={};
     require(gamecore_world_artifact(artifact,3)==1,"artifact geometry query");
     require(artifact[0]==3.5 && artifact[1]==0.9,"shared artifact position");
+    const int presentation_count=gamecore_presentation_box_count();
+    require(presentation_count==45,"shared presentation table count");
+    char presentation_name[64]={};
+    double presentation_values[6]={};
+    std::set<std::string> presentation_names;
+    bool found_workbench_top=false, found_safety_stripe=false;
+    for(int i=0;i<presentation_count;i++) {
+        require(gamecore_presentation_box(i,presentation_name,sizeof(presentation_name),presentation_values,6)==1,
+                "shared presentation table item query");
+        require(presentation_names.insert(presentation_name).second,"unique shared presentation name");
+        for(int axis=0;axis<6;axis++)
+            require(std::isfinite(presentation_values[axis]),"finite shared presentation geometry");
+        require(presentation_values[3]>0 && presentation_values[4]>0 && presentation_values[5]>0,
+                "positive shared presentation dimensions");
+        if(std::string(presentation_name)=="WorkbenchTop") {
+            found_workbench_top=true;
+            require(presentation_values[0]==3.5 && presentation_values[1]==.96 && presentation_values[2]==0 &&
+                    presentation_values[3]==1.38 && presentation_values[4]==.11 && presentation_values[5]==1.2,
+                    "shared workbench top geometry");
+        }
+        if(std::string(presentation_name)=="SafetyStripe") {
+            found_safety_stripe=true;
+            require(presentation_values[0]==4.53 && presentation_values[1]==.10 && presentation_values[2]==0 &&
+                    presentation_values[3]==.07 && presentation_values[4]==.18 && presentation_values[5]==3.8,
+                    "shared safety stripe geometry");
+        }
+    }
+    require(found_workbench_top && found_safety_stripe,"required shared presentation parts present");
+    require(gamecore_presentation_box(-1,presentation_name,sizeof(presentation_name),presentation_values,6)==0,
+            "negative presentation index rejected");
+    require(gamecore_presentation_box(presentation_count,presentation_name,sizeof(presentation_name),presentation_values,6)==0,
+            "out-of-range presentation index rejected");
+    require(gamecore_presentation_box(0,presentation_name,1,presentation_values,6)==0,
+            "undersized presentation name rejected");
+    require(gamecore_presentation_box(0,presentation_name,sizeof(presentation_name),presentation_values,5)==0,
+            "undersized presentation geometry rejected");
+    require(gamecore_presentation_box(0,nullptr,sizeof(presentation_name),presentation_values,6)==0,
+            "null presentation name rejected");
+    require(gamecore_presentation_box(0,presentation_name,sizeof(presentation_name),nullptr,6)==0,
+            "null presentation geometry rejected");
     GameCorePlayerState absent{};
     std::int32_t absent_active=-1;
     require(gamecore_player_state(nullptr,&absent)==0,"null world state rejected");
