@@ -286,7 +286,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     {
         Primitive(PrimitiveType.Cube, "Ground", CoreBoxCenter(0), CoreBoxSize(0), new Color(.28f,.32f,.27f));
         Primitive(PrimitiveType.Cube, "Fence", CoreBoxCenter(1), CoreBoxSize(1), new Color(.34f,.25f,.16f));
-        Primitive(PrimitiveType.Cube, "Workshop", CoreBoxCenter(2), CoreBoxSize(2), new Color(.42f,.43f,.40f));
+        // Preserve the authoritative core workshop proxy for smoke assertions,
+        // but do not render a solid block that hides the player and artifact.
+        var workshopProxy = Primitive(PrimitiveType.Cube, "Workshop", CoreBoxCenter(2), CoreBoxSize(2), new Color(.42f,.43f,.40f));
+        workshopProxy.GetComponent<Renderer>().enabled = false;
+        var workshopCollider = workshopProxy.GetComponent<Collider>();
+        if (workshopCollider != null) Destroy(workshopCollider);
         Primitive(PrimitiveType.Cube, "Workbench", new Vector3(3.5f,.45f,0), new Vector3(1.2f,.9f,1.1f), new Color(.24f,.20f,.16f));
         CreateWorkshopDetail();
         var artifact = new double[3];

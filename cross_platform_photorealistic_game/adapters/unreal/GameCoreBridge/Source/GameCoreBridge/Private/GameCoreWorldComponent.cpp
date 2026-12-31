@@ -126,7 +126,10 @@ void UGameCoreWorldComponent::BuildPresentationScene()
     using L = gamecore::WorldSliceLayout;
     SpawnPresentationBox(TEXT("Ground"), FVector((L::GroundMinX+L::GroundMaxX)*.5, -.05, (L::GroundMinZ+L::GroundMaxZ)*.5), FVector(L::GroundMaxX-L::GroundMinX, .10, L::GroundMaxZ-L::GroundMinZ));
     SpawnPresentationBox(TEXT("Fence"), FVector((L::FenceMinX+L::FenceMaxX)*.5, (L::FenceMinY+L::FenceMaxY)*.5, (L::FenceMinZ+L::FenceMaxZ)*.5), FVector(L::FenceMaxX-L::FenceMinX, L::FenceMaxY-L::FenceMinY, L::FenceMaxZ-L::FenceMinZ));
-    SpawnPresentationBox(TEXT("Workshop"), FVector((L::WorkshopMinX+L::WorkshopMaxX)*.5, (L::WorkshopMinY+L::WorkshopMaxY)*.5, (L::WorkshopMinZ+L::WorkshopMaxZ)*.5), FVector(L::WorkshopMaxX-L::WorkshopMinX, L::WorkshopMaxY-L::WorkshopMinY, L::WorkshopMaxZ-L::WorkshopMinZ));
+    // The full-size workshop box is an authoritative collision/layout proxy,
+    // not a visible solid cube that obscures the player and collectible.
+    // Open frames, shelves and floor slabs below supply the actual presentation.
+    // Core physics still owns collision independently of rendered meshes.
     SpawnPresentationBox(TEXT("Workbench"), FVector(3.5, .45, 0), FVector(1.2, .9, 1.1));
     for (int i=0;i<13;i++) {
         const double x = -3.5 + i;
