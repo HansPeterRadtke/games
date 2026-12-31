@@ -25,8 +25,12 @@ public:
 
 private:
     TUniquePtr<gamecore::World> World;
+    // UObject references must be reflected to remain visible to Unreal GC.
+    UPROPERTY(Transient)
     TArray<TObjectPtr<AActor>> PresentationActors;
+    UPROPERTY(Transient)
     TObjectPtr<UStaticMesh> PresentationCube = nullptr;
+    UPROPERTY(Transient)
     TObjectPtr<AStaticMeshActor> ArtifactActor = nullptr;
     uint64 Sequence = 0;
     double Accumulator = 0.0;
