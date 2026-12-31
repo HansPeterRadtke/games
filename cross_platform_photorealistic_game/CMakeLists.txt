@@ -24,3 +24,14 @@ add_test(NAME core_c_api_contract_tests COMMAND core_c_api_contract_tests)
 add_executable(c_api_world_slice_runner core/game_core.cpp adapters/unity/native/game_core_c.cpp tests/c_api_world_slice_runner.cpp)
 target_include_directories(c_api_world_slice_runner PRIVATE core)
 add_test(NAME c_api_world_slice_runner COMMAND c_api_world_slice_runner)
+
+# Export the authoritative workshop visual layout for a portable glTF asset.
+add_executable(presentation_layout_dump tests/presentation_layout_dump.cpp)
+target_link_libraries(presentation_layout_dump PRIVATE game_core)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME workshop_glb_native_roundtrip
+           COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/workshop_glb_native_roundtrip_runner.py"
+                   --layout-dump "$<TARGET_FILE:presentation_layout_dump>")
+endif()

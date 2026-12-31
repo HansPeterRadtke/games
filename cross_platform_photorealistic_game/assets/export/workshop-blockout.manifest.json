@@ -1,0 +1,61 @@
+{
+  "asset_id": "original.shared-core.workshop-visual-blockout-v1",
+  "collision": {
+    "mode": "none",
+    "source": "visual-only; core/game_core.cpp owns physics"
+  },
+  "coordinates": {
+    "forward": "Z",
+    "handedness": "right",
+    "up": "Y"
+  },
+  "geometry": {
+    "bounds_m": [
+      12.96,
+      2.7005000000000003,
+      5.85
+    ],
+    "format": "GLB",
+    "triangle_count": 540,
+    "vertex_count": 96
+  },
+  "license": {
+    "attribution": "Generated entirely from this game project shared core",
+    "name": "Original procedural source",
+    "status": "original"
+  },
+  "lods": [
+    {
+      "hysteresis_m": 0,
+      "level": 0,
+      "switch_distance_m": 0,
+      "triangle_count": 540
+    }
+  ],
+  "materials": [
+    {
+      "name": "concrete",
+      "workflow": "metallic-roughness"
+    },
+    {
+      "name": "steel",
+      "workflow": "metallic-roughness"
+    },
+    {
+      "name": "wood",
+      "workflow": "metallic-roughness"
+    },
+    {
+      "name": "safety-paint",
+      "workflow": "metallic-roughness"
+    }
+  ],
+  "provenance": {
+    "content_hash_sha256": "160996531f40c3f9c41960bc506de77038d7839ed9460957c329b915d5009d8b",
+    "created_utc": "2026-12-31T18:33:46.420033+00:00",
+    "creator": "Cross-platform photorealistic game project",
+    "source_identity_sha256": "59cd7addb66e17ae057bebd498fa91c2b1d31e76a77d0d75e8bb2068661592cd"
+  },
+  "source": "core/game_core.cpp workshop_presentation_boxes via presentation_layout_dump",
+  "units": "meters"
+}

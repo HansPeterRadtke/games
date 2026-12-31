@@ -73,3 +73,12 @@ The first-party workshop blockout now includes matching upper and mid-height sid
 
 
 Workshop presentation geometry now has a single platform-neutral source in the shared C++ core. The core exposes a stable read-only C ABI table of named boxes, neutral-space centers and dimensions; Unity queries that table through the native bridge, while Unreal iterates the same C++ table directly. This removes independent hard-coded geometry copies from the two engine adapters and makes the exact forty-five visual pieces testable at the ABI boundary, including unique names, bounds and required workbench/safety-stripe dimensions. Material colors and lighting remain engine presentation choices. All geometry remains visual-only and non-colliding; gameplay collision and interaction still come from the authoritative shared world. The portable ABI and source-contract checks pass; Unity and Unreal graphical builds remain pending authorized host execution.
+
+The first independently inspectable neutral-format asset is now
+`assets/export/workshop-blockout.glb`, generated from the same forty-five
+shared-core presentation boxes used by Unity and Unreal. It contains four
+simple metallic-roughness materials, 540 instanced visible triangles and no
+external meshes or textures. The adjacent manifest records exact payload
+and source hashes, and an isolated native C++-to-GLB round-trip test checks
+byte-identical regeneration. This is a first-party **blockout asset**, not a
+photorealistic model, screenshot, imported engine scene or playable build.
