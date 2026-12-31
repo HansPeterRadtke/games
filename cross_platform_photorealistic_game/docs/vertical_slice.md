@@ -50,3 +50,5 @@ The Unreal movement adapter now preserves analog input magnitude and clamps only
 The Unity keyboard movement path now reads WASD and arrow keys directly instead of assuming named `Horizontal` and `Vertical` legacy Input Manager axes exist on a fresh checkout. The diagonal magnitude clamp remains. The code still uses Unity's legacy Input API, so target Editor project input handling must be validated during the first authorized host run.
 
 Unreal save/load now persists the shared core snapshot as exact bytes using `SaveArrayToFile` and `LoadFileToArray`, matching Unity's byte-oriented C ABI. This avoids Unreal text encoding, BOM and newline conversion differences and retains the core's 16 MiB snapshot size guard. This is source-verified; UE runtime save/restore still requires authorized host acceptance.
+
+The Unity editor build step now tests and creates the generated scene using an absolute path anchored at `Application.dataPath` instead of assuming the Unity batch process working directory equals the project root. A failed scene save now aborts the build. Host-native Unity compilation is still pending.

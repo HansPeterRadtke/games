@@ -10,12 +10,17 @@ public static class SharedCoreBuild
 
     private static void EnsureWorkshopScene()
     {
-        if (!File.Exists(ScenePath))
+        // File.Exists uses the process working directory, which may not be the
+        // Unity project root when launched by a host-side automation script.
+        var absoluteScenePath = Path.Combine(
+            Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "..")),
+            ScenePath.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(absoluteScenePath))
         {
-            // A fresh Git checkout has no generated Assets/Scenes directory.
-            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+            Directory.CreateDirectory(Path.GetDirectoryName(absoluteScenePath));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new System.Exception("Could not save generated workshop scene: " + absoluteScenePath);
         }
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
     }
