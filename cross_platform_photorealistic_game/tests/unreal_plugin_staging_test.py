@@ -1,4 +1,5 @@
 import importlib.util
+import subprocess
 import tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -17,6 +18,14 @@ with tempfile.TemporaryDirectory() as temp:
     assert '"../../ThirdParty/GameCore"' in rules.read_text()
     for name in module.SOURCES:
         assert (fallback/name).is_file()
+    wrapper = dest/'Source/GameCoreBridge/Private/GameCoreCore.cpp'
+    assert '#include "game_core.cpp"' in wrapper.read_text()
+    # Compile the exact staged translation unit and verify core world symbols.
+    subprocess.run(['c++','-std=c++14','-I',str(fallback),'-c',str(wrapper),
+                    '-o',str(Path(temp)/'gamecore.o')],check=True)
+    symbols = subprocess.check_output(['nm','-C',str(Path(temp)/'gamecore.o')],text=True)
+    assert 'gamecore::World::step()' in symbols
+    assert 'gamecore::populate_workshop_slice(gamecore::World&)' in symbols
     try:module.stage(dest)
     except ValueError:pass
     else:raise AssertionError('staging must not overwrite an existing plugin')
