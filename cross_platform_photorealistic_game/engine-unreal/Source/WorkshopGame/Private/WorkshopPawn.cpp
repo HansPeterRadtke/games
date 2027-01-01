@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Engine.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/SpringArmComponent.h"
 
@@ -25,6 +26,11 @@ AWorkshopPawn::AWorkshopPawn()
     PlayerVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> PlayerSphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     if (PlayerSphere.Succeeded()) PlayerVisual->SetStaticMesh(PlayerSphere.Object);
+    // Distinguish the moving player from gray workshop primitives without
+    // external art assets. The built-in basic-shape material supports color.
+    if (UMaterialInstanceDynamic* PlayerMaterial = PlayerVisual->CreateAndSetMaterialInstanceDynamic(0)) {
+        PlayerMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.62f, 0.95f));
+    }
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(Root);
     CameraBoom->TargetArmLength = 480.f;

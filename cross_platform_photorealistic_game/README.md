@@ -115,3 +115,8 @@ The standalone Unreal workshop now declares an ambient skylight alongside
 the directional key light, intended to keep shaded workshop geometry legible.
 The lighting change is source-tested only; actual rendered quality remains
 unverified until an admitted Unreal Editor run.
+
+The Unreal pawn now requests a blue dynamic material instance for its
+built-in player mesh, distinguishing the character from gray blockout
+geometry without third-party assets. The color depends on the engine
+material exposing its Color parameter; it has not been visually accepted.

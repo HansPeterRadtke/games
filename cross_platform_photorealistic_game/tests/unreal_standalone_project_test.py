@@ -32,6 +32,8 @@ for marker in ('CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"
     assert marker in pawn, marker
 header = (PROJECT / 'Source/WorkshopGame/Public/WorkshopPawn.h').read_text()
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
+assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
+assert 'SetVectorParameterValue(TEXT("Color")' in pawn
 # Interaction and persistence must expose real success/failure, not claim success unconditionally.
 for marker in ('const bool Collected = GameCore && GameCore->Interact(42)',
                'const bool Saved = GameCore && GameCore->SaveWorld()',
