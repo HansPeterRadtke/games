@@ -17,3 +17,13 @@ assert 'NOT a broker admission' in runner
 assert 'write_build_fingerprint.py\" \"$root\" --platform Linux' in runner
 assert 'NOT VERIFIED HERE: broker controller must attach exact lease/PID/cgroup' in verifier
 print('UNITY_LINUX_MANAGED_RUNNER_SOURCE_CONTRACT_PASS no host execution')
+
+proposal = (ROOT / 'docs/target_host_managed_execution_proposal.md').read_text()
+assert 'Nitro — Linux-only staged route' in proposal
+assert 'unity-linux-prerequisite-inventory-v1' in proposal
+assert 'unity-linux-world-slice-acceptance-v1' in proposal
+assert 'Do not register, submit or execute `scripts/run_unity_world_slice_on_host.ps1` on Nitro.' in proposal
+thinkstation = proposal.split('## ThinkStation — separate Windows host enrollment prerequisite',1)[1]
+assert 'scripts/run_unity_world_slice_on_host.ps1' in thinkstation
+assert 'No automatic transfer of a Nitro grant' in thinkstation
+print('HOST_RUNNER_OS_SEPARATION_CONTRACT_PASS Nitro Linux vs ThinkStation Windows')

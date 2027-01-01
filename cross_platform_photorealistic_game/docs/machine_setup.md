@@ -31,3 +31,13 @@ The exact enrolled project client returned project_client_refused_or_unverified.
 
 Before the first authorized target-host run, execute scripts/inspect_target_host.ps1 on Windows hosts or scripts/inspect_target_host.sh on Linux hosts from the canonical project checkout. The scripts record the actual host identity, operating system, GPU information where available, RAM, storage, Unity/Unreal/Blender discovery and Git state under artifacts/target-host-inspection.*. These records are execution evidence, not historical assumptions; do not substitute the older ThinkStation inventory for a fresh inspection.
 \nThe same host inspection is available as scripts/inspect_target_host.ps1 for Windows targets.\n
+
+## Host-specific runner boundary
+
+Nitro is Linux. Use only a broker-authorized Linux inventory payload first;
+never submit `run_unity_world_slice_on_host.ps1` there. A Linux Unity build
+requires a verified Linux Editor and native compiler, and the player run needs
+a real graphical session. ThinkStation is a separate Windows host that first
+requires administrator enrollment and its own managed-job grant before the
+PowerShell Windows runner may be considered. A grant on one host does not
+authorize the other.

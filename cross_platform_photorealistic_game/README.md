@@ -44,3 +44,9 @@ The committed isometric SVG and PNG previews can be regenerated with
 `rsvg-convert` from the host `librsvg2-bin` package; librsvg is a preview-only
 host tool and is not linked into or distributed with the game. The dependency
 audit now reports that renderer explicitly.
+
+The Nitro admission proposal is Linux-specific: a bounded read-only Unity/Unreal
+prerequisite inventory must be separately authorized before any engine build.
+Only a positive inventory can justify a distinct Linux Unity acceptance job.
+ThinkStation requires independent Windows host enrollment and a separate
+Windows managed-job grant; the PowerShell runner is never a Nitro payload.
