@@ -49,12 +49,12 @@ def main() -> int:
             'license_clearance': 'manual installed-engine/version verification required'
         })
 
-    for name in ('scripts/build_unity_native.ps1','scripts/build_windows_unity.ps1','assets/tools/blender_export_glb.py'):
+    for name in ('scripts/build_unity_native.ps1','scripts/build_windows_unity.ps1','assets/tools/blender_export_glb.py','scripts/render_portable_previews.sh'):
         p = root/name
         if p.exists():
             text = p.read_text(encoding='utf-8', errors='replace')
             tools = []
-            for token in ('Visual Studio','vswhere.exe','Unity.exe','Blender','bpy','CMake','cl.exe'):
+            for token in ('Visual Studio','vswhere.exe','Unity.exe','Blender','bpy','CMake','cl.exe','rsvg-convert'):
                 if token.lower() in text.lower():
                     tools.append(token)
             evidence.append({'component':'build/tool script','source':name,'referenced_tools':tools})
@@ -63,13 +63,19 @@ def main() -> int:
         if p.is_file() and p.suffix.lower() in EMBEDDED_SUFFIXES:
             embedded.append(str(p.relative_to(root)))
 
+    conclusion = (
+        'embedded payloads were found; each listed file requires manual provenance review; '
+        'this source scan does not establish third-party origin or commercial clearance'
+        if embedded else
+        'no embedded payload was found in the checked tree; this does not prove historical tool/provider usage or installed-license compliance'
+    )
     result = {
         'schema_version': 1,
         'source_root': '.',
         'embedded_payloads': sorted(embedded),
         'embedded_payload_policy': 'manual provenance required for every listed payload before commercial distribution',
         'declared_external_components': evidence,
-        'conclusion': 'no embedded third-party asset can be identified when embedded_payloads is empty; this does not prove historical tool/provider usage or installed-license compliance',
+        'conclusion': conclusion,
     }
     out = args.json or (root/'docs/release_dependency_audit.json')
     out.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n', encoding='utf-8')

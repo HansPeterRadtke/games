@@ -1,5 +1,5 @@
 {
-  "conclusion": "no embedded third-party asset can be identified when embedded_payloads is empty; this does not prove historical tool/provider usage or installed-license compliance",
+  "conclusion": "embedded payloads were found; each listed file requires manual provenance review; this source scan does not establish third-party origin or commercial clearance",
   "declared_external_components": [
     {
       "component": "Unity packages",
@@ -45,10 +45,23 @@
         "bpy"
       ],
       "source": "assets/tools/blender_export_glb.py"
+    },
+    {
+      "component": "build/tool script",
+      "referenced_tools": [
+        "CMake",
+        "rsvg-convert"
+      ],
+      "source": "scripts/render_portable_previews.sh"
     }
   ],
   "embedded_payload_policy": "manual provenance required for every listed payload before commercial distribution",
-  "embedded_payloads": [],
+  "embedded_payloads": [
+    "assets/export/workshop-blockout.glb",
+    "docs/previews/workshop-before-isometric.png",
+    "docs/previews/workshop-collected-isometric.png",
+    "docs/previews/workshop-preview.png"
+  ],
   "schema_version": 1,
   "source_root": "."
 }

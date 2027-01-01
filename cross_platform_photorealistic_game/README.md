@@ -30,3 +30,17 @@ the destination, so an ordinary failed write does not truncate the existing
 save. The loader rejects malformed snapshots and retains the current world
 when validation fails. This is not a transactional database or a guarantee
 against power loss; important saves still require normal backups.
+
+The portable native game now also supports `render_iso PATH.svg`, an
+isometric software view generated from the same 45-node neutral workshop
+layout, the authoritative collision fence, live player transform and actual
+collectible state. The parity harness captures top-down and isometric views
+before collection and after restoration; the restored isometric frame must be
+byte-identical to the collected-state frame. This improves the low-resolution
+visual review path but remains a software preview, not a Unity/Unreal render.
+
+The committed isometric SVG and PNG previews can be regenerated with
+`scripts/render_portable_previews.sh`. This uses the native portable CLI and
+`rsvg-convert` from the host `librsvg2-bin` package; librsvg is a preview-only
+host tool and is not linked into or distributed with the game. The dependency
+audit now reports that renderer explicitly.

@@ -87,3 +87,14 @@ The neutral workshop GLB now exports a valid per-face UV coordinate set
 (`TEXCOORD_0`) alongside positions and flat normals, allowing later
 first-party texture authoring without rebuilding mesh topology. The source
 remains a deliberately simple untextured blockout, not photorealistic output.
+
+
+The portable native CLI now exposes `render_iso PATH.svg` in addition to its
+top-down state map. The isometric view projects the same forty-five shared
+workshop presentation boxes, the authoritative collision fence, and the live
+player and collectible state into a bounded SVG viewport. The integration
+test checks that the expected cuboid faces stay inside the viewport and that
+movement, collection and save/restore change the view correctly; the restored
+view must be byte-identical to the saved collected state. Four reproducible
+SVG previews cover two gameplay states in both views. This is a low-resource
+software visualization aid, not a Unity or Unreal graphical runtime capture.
