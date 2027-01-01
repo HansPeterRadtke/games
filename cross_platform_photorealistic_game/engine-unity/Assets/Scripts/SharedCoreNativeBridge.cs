@@ -326,6 +326,8 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         light.range = 5f;
         light.intensity = 2.1f;
         light.color = new Color(1f, .82f, .62f);
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = .75f;
     }
 
     private void CreateEnvironment()
@@ -357,12 +359,18 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         cameraTransform = cam.transform;
         cam.AddComponent<Camera>();
         cam.GetComponent<Camera>().fieldOfView = 65;
+        cam.GetComponent<Camera>().allowHDR = true;
+        cam.GetComponent<Camera>().allowMSAA = true;
         cameraTransform.position = new Vector3(-6,4,-7);
         cameraTransform.LookAt(playerVisual.position);
         var light = new GameObject("Sun");
         var directional = light.AddComponent<Light>();
         directional.type = LightType.Directional;
         directional.intensity = 1.1f;
+        directional.shadows = LightShadows.Soft;
+        directional.shadowStrength = .65f;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(.26f, .30f, .34f);
         light.transform.rotation = Quaternion.Euler(48,-32,0);
     }
 

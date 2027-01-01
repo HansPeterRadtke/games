@@ -181,3 +181,9 @@ A deterministic first-party review ZIP can be generated with
 It contains the GLB, provenance manifest, two software previews, and SHA256
 checksums, explicitly labeled as blockout review rather than native engine
 acceptance or photorealistic buyer-ready art.
+
+The procedural Unity workshop now requests soft shadows from its sun and
+workbench task light, sets a neutral ambient fill, and enables camera HDR
+and MSAA where supported by the active render pipeline. This improves the
+scene lighting configuration without external assets or changing physics;
+actual quality and engine compatibility remain unverified until native run.
