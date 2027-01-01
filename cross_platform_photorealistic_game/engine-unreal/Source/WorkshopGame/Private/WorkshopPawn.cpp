@@ -76,7 +76,7 @@ void AWorkshopPawn::InputRight(float Value) { Right = Value; }
 void AWorkshopPawn::InputJump() { if (GameCore) GameCore->SubmitJump(); }
 void AWorkshopPawn::InputInteract()
 {
-    const bool Collected = GameCore && GameCore->Interact(42);
+    const bool Collected = GameCore && GameCore->Interact(gamecore::WorldSliceLayout::ArtifactId);
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, Collected ? FColor::Green : FColor::Yellow,
         Collected ? TEXT("Artifact collected") : TEXT("No artifact in range or already collected"));
 }

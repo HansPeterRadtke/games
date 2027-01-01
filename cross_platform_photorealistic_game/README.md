@@ -128,3 +128,7 @@ The onboarding message is source-tested but not yet seen in a native run.
 The Unreal follow camera now offsets its target toward the player marker
 instead of framing the ground-level simulation origin. The change affects
 presentation only and awaits native graphical acceptance.
+
+Unreal interaction now uses the shared-core artifact identifier rather than
+a separately hard-coded value, avoiding engine drift when the game-world
+layout changes. This is source-verified and still awaits Unreal execution.

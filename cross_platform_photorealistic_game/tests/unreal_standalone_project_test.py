@@ -21,7 +21,7 @@ for path in ('Source/WorkshopGame.Target.cs', 'Source/WorkshopGameEditor.Target.
     assert (PROJECT / path).is_file(), path
 pawn = (PROJECT / 'Source/WorkshopGame/Private/WorkshopPawn.cpp').read_text()
 for marker in ('CreateDefaultSubobject<UGameCoreWorldComponent>', 'CreateDefaultSubobject<UCameraComponent>',
-               'SubmitMove(', 'SubmitJump()', 'Interact(42)', 'SaveWorld()', 'LoadWorld()',
+               'SubmitMove(', 'SubmitJump()', 'Interact(gamecore::WorldSliceLayout::ArtifactId)', 'SaveWorld()', 'LoadWorld()',
                'BindAxis(TEXT("MoveForward")', 'BindAxis(TEXT("MoveRight")'):
     assert marker in pawn, marker
 # The standalone Pawn must have a visible non-colliding representation.
@@ -36,12 +36,13 @@ assert 'void AWorkshopPawn::BeginPlay()' in pawn
 assert 'Super::BeginPlay();' in pawn
 assert 'WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load' in pawn
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
+assert 'static constexpr std::uint32_t ArtifactId=42;' in (ROOT / 'core/game_core.hpp').read_text()
 assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
 assert 'CameraBoom->SocketOffset = FVector(0.f, 0.f, 105.f)' in pawn
 assert 'CameraBoom->bDoCollisionTest = false' in pawn
 assert 'SetVectorParameterValue(TEXT("Color")' in pawn
 # Interaction and persistence must expose real success/failure, not claim success unconditionally.
-for marker in ('const bool Collected = GameCore && GameCore->Interact(42)',
+for marker in ('const bool Collected = GameCore && GameCore->Interact(gamecore::WorldSliceLayout::ArtifactId)',
                'const bool Saved = GameCore && GameCore->SaveWorld()',
                'const bool Loaded = GameCore && GameCore->LoadWorld()',
                'Artifact collected', 'No artifact in range or already collected',
