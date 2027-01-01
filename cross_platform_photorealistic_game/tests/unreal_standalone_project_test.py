@@ -41,6 +41,11 @@ assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
 assert 'CameraBoom->SocketOffset = FVector(0.f, 0.f, 105.f)' in pawn
 assert 'CameraBoom->bDoCollisionTest = false' in pawn
 assert 'SetVectorParameterValue(TEXT("Color")' in pawn
+constructor = pawn[pawn.index('AWorkshopPawn::AWorkshopPawn()'):pawn.index('void AWorkshopPawn::BeginPlay()')]
+startup = pawn[pawn.index('void AWorkshopPawn::BeginPlay()'):pawn.index('void AWorkshopPawn::SetupPlayerInputComponent(')]
+assert 'CreateAndSetMaterialInstanceDynamic' not in constructor
+assert 'CreateAndSetMaterialInstanceDynamic(0)' in startup
+assert startup.index('Super::BeginPlay();') < startup.index('CreateAndSetMaterialInstanceDynamic(0)')
 # Interaction and persistence must expose real success/failure, not claim success unconditionally.
 for marker in ('const bool Collected = GameCore && GameCore->Interact(gamecore::WorldSliceLayout::ArtifactId)',
                'const bool Saved = GameCore && GameCore->SaveWorld()',

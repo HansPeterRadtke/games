@@ -132,3 +132,8 @@ presentation only and awaits native graphical acceptance.
 Unreal interaction now uses the shared-core artifact identifier rather than
 a separately hard-coded value, avoiding engine drift when the game-world
 layout changes. This is source-verified and still awaits Unreal execution.
+
+The Unreal player marker now creates its dynamic material in `BeginPlay`
+after component initialization, rather than in the constructor for the
+class-default object. This avoids creating runtime material instances during
+object construction. Native Unreal compilation is still pending.

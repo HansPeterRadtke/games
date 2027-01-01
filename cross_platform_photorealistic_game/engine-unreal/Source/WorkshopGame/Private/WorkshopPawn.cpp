@@ -26,11 +26,6 @@ AWorkshopPawn::AWorkshopPawn()
     PlayerVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> PlayerSphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     if (PlayerSphere.Succeeded()) PlayerVisual->SetStaticMesh(PlayerSphere.Object);
-    // Distinguish the moving player from gray workshop primitives without
-    // external art assets. The built-in basic-shape material supports color.
-    if (UMaterialInstanceDynamic* PlayerMaterial = PlayerVisual->CreateAndSetMaterialInstanceDynamic(0)) {
-        PlayerMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.62f, 0.95f));
-    }
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(Root);
     CameraBoom->TargetArmLength = 480.f;
@@ -47,6 +42,13 @@ AWorkshopPawn::AWorkshopPawn()
 void AWorkshopPawn::BeginPlay()
 {
     Super::BeginPlay();
+    // Dynamic material instances are runtime objects: create them only after
+    // actor components have initialized, never in the CDO constructor.
+    if (PlayerVisual) {
+        if (UMaterialInstanceDynamic* PlayerMaterial = PlayerVisual->CreateAndSetMaterialInstanceDynamic(0)) {
+            PlayerMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.10f, 0.62f, 0.95f));
+        }
+    }
     // Show actual controls in the playable world; no external UI assets needed.
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Cyan,
         TEXT("WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load"));
