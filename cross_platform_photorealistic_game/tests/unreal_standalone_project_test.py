@@ -31,6 +31,10 @@ for marker in ('CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"
                '/Engine/BasicShapes/Sphere.Sphere'):
     assert marker in pawn, marker
 header = (PROJECT / 'Source/WorkshopGame/Public/WorkshopPawn.h').read_text()
+assert 'virtual void BeginPlay() override;' in header
+assert 'void AWorkshopPawn::BeginPlay()' in pawn
+assert 'Super::BeginPlay();' in pawn
+assert 'WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load' in pawn
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
 assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
 assert 'SetVectorParameterValue(TEXT("Color")' in pawn

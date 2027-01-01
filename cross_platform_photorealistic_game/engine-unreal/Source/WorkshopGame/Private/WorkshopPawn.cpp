@@ -41,6 +41,14 @@ AWorkshopPawn::AWorkshopPawn()
     Camera->bUsePawnControlRotation = false;
 }
 
+void AWorkshopPawn::BeginPlay()
+{
+    Super::BeginPlay();
+    // Show actual controls in the playable world; no external UI assets needed.
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Cyan,
+        TEXT("WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load"));
+}
+
 void AWorkshopPawn::SetupPlayerInputComponent(UInputComponent* Input)
 {
     Super::SetupPlayerInputComponent(Input);

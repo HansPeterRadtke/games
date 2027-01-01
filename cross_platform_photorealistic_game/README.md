@@ -120,3 +120,7 @@ The Unreal pawn now requests a blue dynamic material instance for its
 built-in player mesh, distinguishing the character from gray blockout
 geometry without third-party assets. The color depends on the engine
 material exposing its Color parameter; it has not been visually accepted.
+
+The Unreal pawn displays its movement, jump, collection and save/load key
+controls for ten seconds at the start of play, using built-in on-screen text.
+The onboarding message is source-tested but not yet seen in a native run.

@@ -17,6 +17,7 @@ class WORKSHOPGAME_API AWorkshopPawn : public APawn
     GENERATED_BODY()
 public:
     AWorkshopPawn();
+    virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaSeconds) override;
 private:
