@@ -14,12 +14,31 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_nodes(path):
+    """Reject truncated or malformed GLB files before accessing geometry."""
     data = Path(path).read_bytes()
-    if data[:4] != b'glTF' or struct.unpack_from('<I', data, 4)[0] != 2:
-        raise ValueError('Not a glTF 2.0 binary')
-    length = struct.unpack_from('<I', data, 12)[0]
+    if len(data) < 28:
+        raise ValueError('Truncated glTF 2.0 binary')
+    magic, version, declared_size = struct.unpack_from('<4sII', data)
+    if magic != b'glTF' or version != 2 or declared_size != len(data):
+        raise ValueError('Invalid glTF 2.0 header or declared size')
+    length, kind = struct.unpack_from('<I4s', data, 12)
+    if kind != b'JSON' or length % 4 or 20 + length + 8 > len(data):
+        raise ValueError('Invalid glTF JSON chunk')
+    binary_size, binary_kind = struct.unpack_from('<I4s', data, 20 + length)
+    if binary_kind != b'BIN\x00' or 28 + length + binary_size != len(data):
+        raise ValueError('Invalid glTF binary chunk')
     doc = json.loads(data[20:20 + length])
-    return doc['nodes']
+    nodes = doc['nodes']
+    for node in nodes:
+        if not isinstance(node.get('name'), str) or not node['name']:
+            raise ValueError('Invalid workshop node name')
+        center, size = node.get('translation'), node.get('scale')
+        if (not isinstance(center, list) or not isinstance(size, list) or
+                len(center) != 3 or len(size) != 3 or
+                any(not isinstance(v, (int, float)) or not math.isfinite(v)
+                    for v in center + size) or any(v <= 0 for v in size)):
+            raise ValueError('Invalid workshop node transform')
+    return nodes
 
 
 def project(point, width, height):

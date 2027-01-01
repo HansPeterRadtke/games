@@ -74,3 +74,7 @@ The first-party CPU workshop preview also supports `--supersample 2` in
 PNG from a twice-resolution render with deterministic box-filter antialiasing.
 This improves diagonal geometry edges in the independent visual review path;
 it does not constitute a native Unity or Unreal screenshot.
+
+The standalone preview reader validates GLB header/chunk lengths and finite,
+positive geometry transforms before rasterizing. Corrupted input is rejected
+with a clear error rather than rendering untrusted geometry.
