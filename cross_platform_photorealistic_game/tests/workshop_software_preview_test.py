@@ -79,6 +79,12 @@ assert forward == backward, 'Workshop occlusion depends on source node order'
 alternate, alternate_pixels = render(nodes, 320, 216, CAMERAS['southeast'])
 assert alternate_pixels > 2000
 assert alternate != forward, 'Second camera must show a different workshop view'
+southeast_high, southeast_pixels = render(nodes, 1600, 1080, CAMERAS['southeast'])
+assert southeast_pixels > high_colored // 4
+southeast_png = png(downsample_2x(southeast_high, 800, 540), 800, 540)
+assert southeast_png == (ROOT / 'docs/previews/workshop-preview-southeast-antialiased.png').read_bytes(), \
+    'Committed southeast preview must reproduce exactly from the GLB'
+assert southeast_png != antialiased, 'Two camera previews must be distinct'
 assert alternate == render(list(reversed(nodes)), 320, 216, CAMERAS['southeast'])[0], \
     'Alternate camera must preserve occlusion order'
 assert downsample_2x(high_rgb, 800, 540) == smooth, 'Supersampling must be deterministic'

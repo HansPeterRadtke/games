@@ -91,3 +91,8 @@ accidental rendering of a different or incomplete workshop GLB.
 The CPU workshop preview also supports `--camera southeast` alongside the
 original southwest viewpoint. The second view exposes geometry hidden behind
 foreground objects in the original view, with tested depth-order independence.
+
+The alternate southeast camera also has a reproducible antialiased preview
+at `docs/previews/workshop-preview-southeast-antialiased.png`. Its test
+compares the committed PNG byte-for-byte against the current shared workshop
+GLB, preventing stale second-view visual evidence.
