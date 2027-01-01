@@ -164,3 +164,9 @@ Unity now bounds its fixed-step catch-up to five simulation ticks and
 rejects invalid frame intervals, matching the Unreal adapter and avoiding
 unbounded update loops after a long pause. Source contract tests pass;
 engine runtime behavior is still unverified.
+
+Run `python3 scripts/verify_engine_source_contracts.py` to execute all
+Unity and Unreal source-contract scripts individually, rather than relying
+on unittest discovery of script-style assertions. Its output explicitly
+marks `native_engine_run=0` to prevent conflating structural verification
+with graphical engine acceptance.
