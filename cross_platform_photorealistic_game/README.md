@@ -155,3 +155,7 @@ and power-loss durability still require target-host acceptance.
 Unity load now handles read and permission failures without an unhandled
 exception, and checks the actual bytes read in case the file changes between
 metadata inspection and reading. This remains source-tested only.
+
+The Unreal adapter rejects empty or oversized world snapshots before
+converting their byte length to int32 and before writing, matching the
+16 MiB loader limit and preventing saves that cannot be reloaded.

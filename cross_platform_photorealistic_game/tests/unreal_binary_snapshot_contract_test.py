@@ -4,6 +4,8 @@ p=(r/'adapters/unreal/GameCoreBridge/Source/GameCoreBridge/Private/GameCoreWorld
 save=p[p.index('bool UGameCoreWorldComponent::SaveWorld()'):p.index('bool UGameCoreWorldComponent::LoadWorld()')]
 load=p[p.index('bool UGameCoreWorldComponent::LoadWorld()'):p.index('void UGameCoreWorldComponent::SpawnPresentationBox(')]
 assert 'SaveArrayToFile' in save and 'Snapshot.data()' in save
+assert 'Snapshot.empty() || Snapshot.size() > 16u * 1024u * 1024u' in save
+assert save.index('Snapshot.size() >') < save.index('Bytes.Append(')
 assert 'LoadFileToArray' in load and 'Bytes.GetData()' in load
 assert 'Bytes.Num() > 16 * 1024 * 1024' in load
 assert 'World->load_snapshot(Snapshot)' in load

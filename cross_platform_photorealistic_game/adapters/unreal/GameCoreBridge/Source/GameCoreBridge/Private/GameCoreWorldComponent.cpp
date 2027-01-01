@@ -82,6 +82,9 @@ bool UGameCoreWorldComponent::SaveWorld()
     // Persist the exact shared-core snapshot bytes, as Unity's C ABI does.
     // String conversions could rewrite line endings or introduce a BOM.
     const std::string Snapshot = World->save_snapshot();
+    // Match the loader and Unity adapter's 16 MiB snapshot limit. Avoid
+    // narrowing an unbounded size_t to int32 or creating an unloadable save.
+    if (Snapshot.empty() || Snapshot.size() > 16u * 1024u * 1024u) return false;
     TArray<uint8> Bytes;
     Bytes.Append(reinterpret_cast<const uint8*>(Snapshot.data()), static_cast<int32>(Snapshot.size()));
     // Stage the snapshot first. A failed write must not truncate an existing save.
