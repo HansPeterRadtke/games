@@ -1,6 +1,7 @@
 #include "GameCoreWorldComponent.h"
 #include "coordinate_conventions.hpp"
 #include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -80,7 +81,19 @@ bool UGameCoreWorldComponent::SaveWorld()
     const std::string Snapshot = World->save_snapshot();
     TArray<uint8> Bytes;
     Bytes.Append(reinterpret_cast<const uint8*>(Snapshot.data()), static_cast<int32>(Snapshot.size()));
-    return FFileHelper::SaveArrayToFile(Bytes, *(FPaths::ProjectSavedDir() / TEXT("SharedWorld.save")));
+    // Stage the snapshot first. A failed write must not truncate an existing save.
+    const FString Destination = FPaths::ProjectSavedDir() / TEXT("SharedWorld.save");
+    const FString Temporary = Destination + TEXT(".pending");
+    IFileManager& Files = IFileManager::Get();
+    if (!FFileHelper::SaveArrayToFile(Bytes, *Temporary)) {
+        Files.Delete(*Temporary, false, true);
+        return false;
+    }
+    if (!Files.Move(*Destination, *Temporary, true, true)) {
+        Files.Delete(*Temporary, false, true);
+        return false;
+    }
+    return true;
 }
 
 bool UGameCoreWorldComponent::LoadWorld()

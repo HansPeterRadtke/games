@@ -105,3 +105,8 @@ This source-only addition has not yet been compiled in Unreal Engine.
 The Unreal pawn now displays short success-or-failure messages for artifact
 interaction, save and load, based on the actual shared-core bridge results.
 These are source-verified UI responses, not evidence of Unreal runtime testing.
+
+The Unreal adapter now stages its binary world snapshot to a temporary file
+before replacing the existing save, and removes the temporary file on write
+or rename failure. This reduces accidental save truncation; power-loss
+durability and Unreal runtime behavior remain unverified.

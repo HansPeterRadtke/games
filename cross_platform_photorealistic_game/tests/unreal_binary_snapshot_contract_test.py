@@ -8,5 +8,12 @@ assert 'LoadFileToArray' in load and 'Bytes.GetData()' in load
 assert 'Bytes.Num() > 16 * 1024 * 1024' in load
 assert 'World->load_snapshot(Snapshot)' in load
 assert 'SaveStringToFile' not in save and 'LoadFileToString' not in load
+# Save must stage bytes before replacing the previous snapshot, and clean failed stages.
+assert 'Destination + TEXT(".pending")' in save
+assert 'SaveArrayToFile(Bytes, *Temporary)' in save
+assert 'Files.Move(*Destination, *Temporary, true, true)' in save
+assert save.index('SaveArrayToFile(Bytes, *Temporary)') < save.index('Files.Move(*Destination')
+assert save.count('Files.Delete(*Temporary, false, true)') == 2
+assert 'SaveArrayToFile(Bytes, *Destination)' not in save
 assert 'SyncOwnerTransform();' in load and 'SyncArtifactVisual();' in load
 print('UNREAL_BINARY_SNAPSHOT_CONTRACT_PASS')
