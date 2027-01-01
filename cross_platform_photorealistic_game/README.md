@@ -83,3 +83,7 @@ The reproducible antialiased preview is committed at
 `docs/previews/workshop-preview-antialiased.png`. Its test requires exact
 byte parity with the current GLB and confirms occlusion is independent of
 node order at the test viewport. This is still a CPU software preview.
+
+The preview loader additionally enforces the expected forty-five unique workshop
+nodes, valid material-mesh references and the full scene membership, preventing
+accidental rendering of a different or incomplete workshop GLB.

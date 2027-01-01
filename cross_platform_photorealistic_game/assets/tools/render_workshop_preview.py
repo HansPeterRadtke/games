@@ -28,10 +28,24 @@ def load_nodes(path):
     if binary_kind != b'BIN\x00' or 28 + length + binary_size != len(data):
         raise ValueError('Invalid glTF binary chunk')
     doc = json.loads(data[20:20 + length])
-    nodes = doc['nodes']
+    nodes = doc.get('nodes')
+    meshes = doc.get('meshes')
+    scenes = doc.get('scenes')
+    if (not isinstance(nodes, list) or len(nodes) != 45 or
+            not isinstance(meshes, list) or len(meshes) != 4 or
+            not isinstance(scenes, list) or not scenes or
+            scenes[0].get('nodes') != list(range(len(nodes)))):
+        raise ValueError('Unexpected workshop GLB scene layout')
+    names = set()
     for node in nodes:
-        if not isinstance(node.get('name'), str) or not node['name']:
-            raise ValueError('Invalid workshop node name')
+        if (not isinstance(node, dict) or
+                not isinstance(node.get('mesh'), int) or
+                not 0 <= node['mesh'] < len(meshes)):
+            raise ValueError('Invalid workshop mesh reference')
+        if (not isinstance(node.get('name'), str) or not node['name'] or
+                node['name'] in names):
+            raise ValueError('Invalid or duplicate workshop node name')
+        names.add(node['name'])
         center, size = node.get('translation'), node.get('scale')
         if (not isinstance(center, list) or not isinstance(size, list) or
                 len(center) != 3 or len(size) != 3 or

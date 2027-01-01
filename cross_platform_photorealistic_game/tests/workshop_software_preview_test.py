@@ -25,6 +25,32 @@ with TemporaryDirectory(prefix='gamecore-corrupt-glb-') as tmp:
             pass
         else:
             raise AssertionError('Accepted malformed GLB: ' + name)
+# Reject structurally plausible but wrong workshop node tables as well.
+import json
+import struct
+with TemporaryDirectory(prefix='gamecore-wrong-scene-') as tmp:
+    original = (ROOT / 'assets/export/workshop-blockout.glb').read_bytes()
+    json_size = struct.unpack_from('<I', original, 12)[0]
+    document = json.loads(original[20:20 + json_size])
+    for name, change in (
+        ('duplicate-name', lambda d: d['nodes'][1].update(name=d['nodes'][0]['name'])),
+        ('invalid-mesh', lambda d: d['nodes'][0].update(mesh=99)),
+        ('missing-node', lambda d: d['nodes'].pop()),
+    ):
+        doc = json.loads(json.dumps(document))
+        change(doc)
+        packed = json.dumps(doc, separators=(',', ':')).encode()
+        packed += b' ' * (-len(packed) % 4)
+        binary = original[20 + json_size:]
+        bad = Path(tmp) / (name + '.glb')
+        bad.write_bytes(struct.pack('<4sII', b'glTF', 2, 20 + len(packed) + len(binary)) +
+                        struct.pack('<I4s', len(packed), b'JSON') + packed + binary)
+        try:
+            load_nodes(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Accepted invalid workshop scene: ' + name)
 rgb, colored = render(nodes)
 assert colored > 2000
 payload = png(rgb, 800, 540)
