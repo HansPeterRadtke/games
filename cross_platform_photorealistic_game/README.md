@@ -124,3 +124,7 @@ material exposing its Color parameter; it has not been visually accepted.
 The Unreal pawn displays its movement, jump, collection and save/load key
 controls for ten seconds at the start of play, using built-in on-screen text.
 The onboarding message is source-tested but not yet seen in a native run.
+
+The Unreal follow camera now offsets its target toward the player marker
+instead of framing the ground-level simulation origin. The change affects
+presentation only and awaits native graphical acceptance.

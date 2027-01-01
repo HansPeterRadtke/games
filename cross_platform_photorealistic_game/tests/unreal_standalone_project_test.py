@@ -37,6 +37,8 @@ assert 'Super::BeginPlay();' in pawn
 assert 'WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load' in pawn
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
 assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
+assert 'CameraBoom->SocketOffset = FVector(0.f, 0.f, 105.f)' in pawn
+assert 'CameraBoom->bDoCollisionTest = false' in pawn
 assert 'SetVectorParameterValue(TEXT("Color")' in pawn
 # Interaction and persistence must expose real success/failure, not claim success unconditionally.
 for marker in ('const bool Collected = GameCore && GameCore->Interact(42)',

@@ -34,6 +34,9 @@ AWorkshopPawn::AWorkshopPawn()
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(Root);
     CameraBoom->TargetArmLength = 480.f;
+    // Aim at the character's upper body rather than the shared-core ground
+    // origin, while leaving gameplay movement and collision untouched.
+    CameraBoom->SocketOffset = FVector(0.f, 0.f, 105.f);
     CameraBoom->SetRelativeRotation(FRotator(-27.f, 0.f, 0.f));
     CameraBoom->bDoCollisionTest = false;
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
