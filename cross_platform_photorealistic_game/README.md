@@ -146,3 +146,8 @@ behavior is still unverified.
 The Unreal Pawn explicitly orders the shared-core component tick after the
 Pawn input-submission tick. This prevents a frame of movement input lag from
 unspecified actor/component tick ordering; the native result is not yet tested.
+
+Unity saves now stage snapshot bytes to a temporary file before replacing
+the prior save and report write/replace failures. The previous save is not
+opened for truncating writes. Native Unity platform support for File.Replace
+and power-loss durability still require target-host acceptance.

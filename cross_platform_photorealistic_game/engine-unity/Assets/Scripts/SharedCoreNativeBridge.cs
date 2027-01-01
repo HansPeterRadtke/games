@@ -406,7 +406,25 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         var bytes = new byte[size];
         var copied = gamecore_snapshot_copy(world,bytes,bytes.Length);
         if (copied != size) { message = "Save failed."; return false; }
-        File.WriteAllBytes(SavePath,bytes);
+        // Preserve the last good save if writing the replacement fails.
+        var pending = SavePath + ".pending";
+        try
+        {
+            File.WriteAllBytes(pending, bytes);
+            if (File.Exists(SavePath)) File.Replace(pending, SavePath, null);
+            else File.Move(pending, SavePath);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("WORLD_SLICE_SAVE_FAIL " + ex);
+            message = "Save failed.";
+            return false;
+        }
+        finally
+        {
+            try { if (File.Exists(pending)) File.Delete(pending); }
+            catch (IOException cleanupError) { Debug.LogWarning("WORLD_SLICE_SAVE_CLEANUP " + cleanupError); }
+        }
         message = "Saved world state.";
         return true;
     }
