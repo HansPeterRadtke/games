@@ -56,3 +56,18 @@ as a Windows build receipt.
 ## Current-turn route correction — 2027-01-01
 
 The next action is explicitly split by host and operating system. Nitro has a proposed bounded Linux inventory template first, followed only after positive inventory by a distinct Linux Unity acceptance template. ThinkStation remains a separate administrator enrollment and Windows grant. Neither template has been registered with the Broker, no managed-job identity has been delegated, and no host inventory or graphical process was launched in this turn. The project client still returns `project_client_refused_or_unverified`; that refusal was not retried.
+
+
+## Platform-specific build fingerprint and receipt validation
+
+The Linux candidate now fingerprints its own managed runner, evidence verifier
+and read-only inventory script, as well as shared gameplay and Unity sources.
+The Windows candidate fingerprints its Windows build, player verification and
+evidence collection scripts separately. The Linux evidence verifier checks
+that the fingerprint explicitly identifies Linux, that every recorded source
+file still matches its recorded size and SHA-256, and that the combined digest
+recomputes correctly. Its output includes the fingerprint file SHA-256 and
+combined source digest. A changed source file or a Windows fingerprint is
+rejected even when a synthetic PNG and PASS marker are present. These checks
+are local contract tests, **not** broker authorization or actual host runtime
+proof.

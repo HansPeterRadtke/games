@@ -27,3 +27,9 @@ thinkstation = proposal.split('## ThinkStation — separate Windows host enrollm
 assert 'scripts/run_unity_world_slice_on_host.ps1' in thinkstation
 assert 'No automatic transfer of a Nitro grant' in thinkstation
 print('HOST_RUNNER_OS_SEPARATION_CONTRACT_PASS Nitro Linux vs ThinkStation Windows')
+
+fingerprint = (ROOT / 'scripts/write_build_fingerprint.py').read_text()
+assert "'platform':args.platform" in fingerprint
+assert "'Linux': ['scripts/run_unity_world_slice_linux_managed.sh'" in fingerprint
+assert "'Windows': ['scripts/build_unity_native.ps1'" in fingerprint
+print('HOST_FINGERPRINT_PLATFORM_SOURCE_COVERAGE_PASS')

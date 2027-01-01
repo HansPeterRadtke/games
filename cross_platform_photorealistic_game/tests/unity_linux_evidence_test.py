@@ -1,4 +1,5 @@
 import json
+import hashlib
 import struct
 import sys
 import tempfile
@@ -41,14 +42,35 @@ with tempfile.TemporaryDirectory(prefix='unity-linux-evidence-') as tmp:
     (out / 'unity-linux-build.log').write_text('fake editor build log\n')
     (out / 'unity-linux-player-exit.txt').write_text('PLAYER_EXIT_CODE=0\n')
     (out / 'unity-linux-player.log').write_text(PASS + str(screenshot) + '\n')
-    receipt = verify(ROOT, out, player, 'a' * 40)
+    repo = out / 'repo'
+    (repo / 'engine-unity/Builds/Linux').mkdir(parents=True)
+    (repo / 'scripts').mkdir()
+    source = repo / 'scripts/test-source.py'
+    source.write_text('original source\n')
+    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    digest = hashlib.sha256(('scripts/test-source.py ' + source_hash).encode()).hexdigest()
+    fingerprint = repo / 'engine-unity/Builds/Linux/build-input-fingerprint.json'
+    record = {'schema': 'cross-platform-build-input-fingerprint-v1', 'platform': 'Linux',
+              'canonical_input_hash': digest, 'files': [
+                  {'path': 'scripts/test-source.py', 'sha256': source_hash, 'bytes': source.stat().st_size}]}
+    fingerprint.write_text(json.dumps(record))
+    receipt = verify(repo, out, player, 'a' * 40)
+    assert receipt['build_input_sha256'] == hashlib.sha256(fingerprint.read_bytes()).hexdigest()
+    source.write_text('changed source\n')
+    rejected(lambda: verify(repo, out, player, 'a' * 40))
+    source.write_text('original source\n')
+    record['platform'] = 'Windows'
+    fingerprint.write_text(json.dumps(record))
+    rejected(lambda: verify(repo, out, player, 'a' * 40))
+    record['platform'] = 'Linux'
+    fingerprint.write_text(json.dumps(record))
     assert receipt['screenshot_width'] == 320 and receipt['sampled_colors'] >= 5
     assert receipt['admission'].startswith('NOT VERIFIED HERE')
     (out / 'unity-linux-player.log').write_text('WORLD_SLICE_PLAYER_FAIL error\n' + PASS + str(screenshot) + '\n')
-    rejected(lambda: verify(ROOT, out, player, 'a' * 40))
+    rejected(lambda: verify(repo, out, player, 'a' * 40))
     (out / 'unity-linux-player.log').write_text(PASS + str(screenshot) + '\n')
     png(screenshot, colored=False)
-    rejected(lambda: verify(ROOT, out, player, 'a' * 40))
+    rejected(lambda: verify(repo, out, player, 'a' * 40))
     png(screenshot)
     bad = bytearray(screenshot.read_bytes()); bad[32] ^= 0x7f; screenshot.write_bytes(bad)
     rejected(lambda: inspect_png(screenshot))

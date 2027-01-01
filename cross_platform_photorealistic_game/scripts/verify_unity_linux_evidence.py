@@ -116,7 +116,31 @@ def verify(repo, output, player, source):
     width, height, colors = inspect_png(screenshot)
     if not re.fullmatch('[a-f0-9]{40}', source):
         raise ValueError('Invalid Git source revision')
+    root = Path(repo).resolve()
+    fingerprint = root / 'engine-unity/Builds/Linux/build-input-fingerprint.json'
+    try:
+        record = json.loads(fingerprint.read_text())
+    except (OSError, ValueError) as exc:
+        raise ValueError('Missing or invalid Linux build-input fingerprint') from exc
+    if record.get('schema') != 'cross-platform-build-input-fingerprint-v1' or record.get('platform') != 'Linux':
+        raise ValueError('Fingerprint is not for the Linux build')
+    files = record.get('files')
+    if not isinstance(files, list) or not files:
+        raise ValueError('Fingerprint missing source entries')
+    import hashlib
+    entries = []
+    for item in files:
+        rel = item.get('path', '')
+        if not isinstance(rel, str) or not rel or Path(rel).is_absolute() or '..' in Path(rel).parts:
+            raise ValueError('Invalid fingerprint source path')
+        file_path = root / rel
+        if not file_path.is_file() or file_path.stat().st_size != item.get('bytes') or sha(file_path) != item.get('sha256'):
+            raise ValueError('Fingerprint source differs from current checkout')
+        entries.append(rel + ' ' + item['sha256'])
+    if hashlib.sha256('\n'.join(entries).encode()).hexdigest() != record.get('canonical_input_hash'):
+        raise ValueError('Fingerprint source digest mismatch')
     receipt = {'schema': 'unity-linux-player-evidence-v1', 'source_revision': source,
+               'build_input_sha256': sha(fingerprint), 'build_input_digest': record['canonical_input_hash'],
                'player_sha256': sha(player), 'player_log_sha256': sha(log),
                'editor_log_sha256': sha(build), 'screenshot_sha256': sha(screenshot),
                'screenshot_width': width, 'screenshot_height': height,

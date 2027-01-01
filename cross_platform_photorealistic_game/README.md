@@ -50,3 +50,9 @@ prerequisite inventory must be separately authorized before any engine build.
 Only a positive inventory can justify a distinct Linux Unity acceptance job.
 ThinkStation requires independent Windows host enrollment and a separate
 Windows managed-job grant; the PowerShell runner is never a Nitro payload.
+
+Linux and Windows Unity acceptance now have distinct source fingerprints.
+The Linux evidence checker verifies its platform label and source-file hashes
+before issuing a runtime-evidence record, so a valid screenshot marker cannot
+mask a mismatched or changed Linux build input. This source guard does not
+replace a real broker lease, PID/cgroup verification or engine execution.
