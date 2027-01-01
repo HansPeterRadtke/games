@@ -137,3 +137,8 @@ The Unreal player marker now creates its dynamic material in `BeginPlay`
 after component initialization, rather than in the constructor for the
 class-default object. This avoids creating runtime material instances during
 object construction. Native Unreal compilation is still pending.
+
+The Unreal fixed-step adapter now ignores nonfinite and negative frame
+intervals before accumulating simulation time, while retaining its bounded
+catch-up policy. The guard has a source-level regression test; native engine
+behavior is still unverified.

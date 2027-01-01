@@ -39,7 +39,10 @@ void UGameCoreWorldComponent::TickComponent(float DeltaTime, ELevelTick TickType
 {
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
     if (!World) return;
-    Accumulator = FMath::Min(Accumulator + DeltaTime, FixedStep * 5.0);
+    // Reject invalid frame intervals before they contaminate the fixed-step
+    // accumulator. Cap catch-up after a stall without rewinding simulation.
+    if (!FMath::IsFinite(DeltaTime) || DeltaTime < 0.f) return;
+    Accumulator = FMath::Min(Accumulator + static_cast<double>(DeltaTime), FixedStep * 5.0);
     while (Accumulator >= FixedStep) {
         World->step();
         Accumulator -= FixedStep;
