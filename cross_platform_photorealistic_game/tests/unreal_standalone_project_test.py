@@ -32,6 +32,14 @@ for marker in ('CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"
     assert marker in pawn, marker
 header = (PROJECT / 'Source/WorkshopGame/Public/WorkshopPawn.h').read_text()
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
+# Interaction and persistence must expose real success/failure, not claim success unconditionally.
+for marker in ('const bool Collected = GameCore && GameCore->Interact(42)',
+               'const bool Saved = GameCore && GameCore->SaveWorld()',
+               'const bool Loaded = GameCore && GameCore->LoadWorld()',
+               'Artifact collected', 'No artifact in range or already collected',
+               'World saved', 'World save failed', 'World restored',
+               'World load failed or no save exists'):
+    assert marker in pawn, marker
 mode = (PROJECT / 'Source/WorkshopGame/Private/WorkshopGameMode.cpp').read_text()
 assert 'DefaultPawnClass = AWorkshopPawn::StaticClass()' in mode
 assert 'SpawnActor<ADirectionalLight>' in mode

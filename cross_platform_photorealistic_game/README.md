@@ -101,3 +101,7 @@ The standalone Unreal workshop pawn now has a visible built-in sphere mesh,
 scaled into an upright player marker and attached to its shared-core-driven
 transform. Its collision is disabled so the core remains authoritative.
 This source-only addition has not yet been compiled in Unreal Engine.
+
+The Unreal pawn now displays short success-or-failure messages for artifact
+interaction, save and load, based on the actual shared-core bridge results.
+These are source-verified UI responses, not evidence of Unreal runtime testing.

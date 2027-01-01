@@ -5,6 +5,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Engine.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/SpringArmComponent.h"
 
@@ -56,6 +57,21 @@ void AWorkshopPawn::Tick(float DeltaSeconds)
 void AWorkshopPawn::InputForward(float Value) { Forward = Value; }
 void AWorkshopPawn::InputRight(float Value) { Right = Value; }
 void AWorkshopPawn::InputJump() { if (GameCore) GameCore->SubmitJump(); }
-void AWorkshopPawn::InputInteract() { if (GameCore) GameCore->Interact(42); }
-void AWorkshopPawn::InputSave() { if (GameCore) GameCore->SaveWorld(); }
-void AWorkshopPawn::InputLoad() { if (GameCore) GameCore->LoadWorld(); }
+void AWorkshopPawn::InputInteract()
+{
+    const bool Collected = GameCore && GameCore->Interact(42);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, Collected ? FColor::Green : FColor::Yellow,
+        Collected ? TEXT("Artifact collected") : TEXT("No artifact in range or already collected"));
+}
+void AWorkshopPawn::InputSave()
+{
+    const bool Saved = GameCore && GameCore->SaveWorld();
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, Saved ? FColor::Green : FColor::Red,
+        Saved ? TEXT("World saved") : TEXT("World save failed"));
+}
+void AWorkshopPawn::InputLoad()
+{
+    const bool Loaded = GameCore && GameCore->LoadWorld();
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, Loaded ? FColor::Green : FColor::Red,
+        Loaded ? TEXT("World restored") : TEXT("World load failed or no save exists"));
+}
