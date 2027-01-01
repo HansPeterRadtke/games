@@ -2,6 +2,7 @@
 // simulation used by Unity and Unreal. No graphical host or engine required.
 #include "game_core.hpp"
 #include <cmath>
+#include <cstdio>
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
@@ -125,9 +126,19 @@ int main(int argc,char** argv) {
       if(op=="save") {
         const std::string bytes=world.save_snapshot();
         if(bytes.empty() || bytes.size()>16*1024*1024) {std::cout<<"SAVE_FAIL\n";continue;}
-        std::ofstream out(path.c_str(),std::ios::binary|std::ios::trunc);
+        // Preserve the previous valid save if a write fails. The temporary
+        // file is owned by this CLI invocation, not an arbitrary shared file.
+        const std::string temp=path+".gamecore-writing";
+        std::ofstream out(temp.c_str(),std::ios::binary|std::ios::trunc);
+        if(!out) { std::cout<<"SAVE_FAIL\n"; continue; }
         out.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));
-        std::cout<<(out.good()?"SAVE_OK":"SAVE_FAIL")<<'\n';
+        out.flush();
+        const bool written=out.good();
+        out.close();
+        if(!written || std::rename(temp.c_str(),path.c_str())!=0) {
+          std::remove(temp.c_str());
+          std::cout<<"SAVE_FAIL\n";
+        } else std::cout<<"SAVE_OK\n";
       } else {
         std::ifstream in(path.c_str(),std::ios::binary|std::ios::ate);
         if(!in || in.tellg()<=0 || in.tellg()>16*1024*1024) {std::cout<<"LOAD_FAIL\n";continue;}

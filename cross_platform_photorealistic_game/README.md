@@ -24,3 +24,9 @@ collected/uncollected artifact status. `docs/previews/workshop-before.svg` and
 real gameplay interaction. The CMake `portable_game_frame_parity` test verifies
 byte-identical regeneration from the compiled native game. These are native
 software visualization frames, **not** Unity/Unreal graphical acceptance.
+
+Native CLI save writes are staged to a temporary file before renaming into
+the destination, so an ordinary failed write does not truncate the existing
+save. The loader rejects malformed snapshots and retains the current world
+when validation fails. This is not a transactional database or a guarantee
+against power loss; important saves still require normal backups.

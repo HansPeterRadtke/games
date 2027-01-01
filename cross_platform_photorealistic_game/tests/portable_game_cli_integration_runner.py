@@ -12,11 +12,13 @@ with tempfile.TemporaryDirectory(prefix='gamecore-cli-test-') as d:
     collected=Path(d)/'collected.svg'
     moved=Path(d)/'moved.svg'
     restored=Path(d)/'restored.svg'
+    bad=Path(d)/'corrupted.save'
+    bad.write_bytes(b'bad save content')
     # First confirm interaction cannot happen before reaching the artifact,
     # then exercise movement, jump, save, restore and state rollback.
     script='\n'.join(['status',f'render {before}','interact','move 1 0 70','jump','move 1 0 80',
                       'move 1 .35 240','move 1 0 140','interact',f'render {collected}',
-                      f'save {save}','move -1 0 35',f'render {moved}',f'load {save}',f'render {restored}',
+                      f'save {save}','move -1 0 35',f'load {bad}',f'render {moved}',f'load {save}',f'render {restored}',
                       'move nan 0 3','quit'])+'\n'
     result=subprocess.run([str(args.cli)],input=script,text=True,capture_output=True,timeout=12,check=True)
     text=result.stdout
@@ -25,7 +27,9 @@ with tempfile.TemporaryDirectory(prefix='gamecore-cli-test-') as d:
     assert text.count('RENDER_OK')==4
     assert 'JUMP_OK' in text and 'INTERACT_OK' in text and 'SAVE_OK' in text and 'LOAD_OK' in text
     assert 'ERROR move expects finite' in text
+    assert 'LOAD_FAIL' in text
     assert save.is_file() and save.stat().st_size>100
+    assert not Path(str(save)+'.gamecore-writing').exists()
     from xml.etree import ElementTree
     for svg in (before,collected,moved,restored):
         root=ElementTree.parse(svg).getroot()
