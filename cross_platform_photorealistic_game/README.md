@@ -192,3 +192,8 @@ Unity procedural presentation materials now configure metallic and surface
 smoothness parameters only when supported by the selected render shader,
 with separate values for steel framing versus matte workshop surfaces.
 This remains a first-party primitive scene, not a photorealistic asset.
+
+The Unreal presentation now assigns a first-party color palette to the
+workshop geometry using a built-in parameterized material: concrete slabs,
+wood workbenches, safety paint, and steel framing are visually distinct.
+This remains source-verified blockout art, not engine-rendered acceptance.

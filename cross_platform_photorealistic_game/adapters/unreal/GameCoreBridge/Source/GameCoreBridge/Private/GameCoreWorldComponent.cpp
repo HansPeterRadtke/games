@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 
 UGameCoreWorldComponent::UGameCoreWorldComponent()
 {
@@ -134,6 +136,23 @@ void UGameCoreWorldComponent::SpawnPresentationBox(const TCHAR* Name, const FVec
     actor->SetActorScale3D(FVector(S.x, S.y, S.z));
     if (auto* mesh = actor->GetStaticMeshComponent()) {
         mesh->SetStaticMesh(PresentationCube);
+        // First-party workshop blockout surface palette. Use a built-in
+        // parameterized material, not third-party textures or asset downloads.
+        UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        if (Base) {
+            UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Base, actor);
+            if (Surface) {
+                const FString Label(Name);
+                FLinearColor Color(0.18f, 0.22f, 0.25f);
+                if (Label.StartsWith(TEXT("FloorSlab_"))) Color = FLinearColor(0.34f, 0.36f, 0.33f);
+                else if (Label == TEXT("SafetyStripe")) Color = FLinearColor(0.83f, 0.55f, 0.08f);
+                else if (Label.StartsWith(TEXT("Workbench")) || Label.StartsWith(TEXT("WorkshopShelf_")))
+                    Color = FLinearColor(0.30f, 0.23f, 0.17f);
+                Surface->SetVectorParameterValue(TEXT("Color"), Color);
+                mesh->SetMaterial(0, Surface);
+            }
+        }
         mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     }
     actor->SetActorEnableCollision(false);

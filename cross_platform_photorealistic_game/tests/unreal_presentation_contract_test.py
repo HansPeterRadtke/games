@@ -18,3 +18,13 @@ for n in ('FloorSlab_', 'NorthFrame_', 'SouthFrame_', 'WorkshopShelf_', 'Workben
 assert 'gamecore::WorldSliceLayout' in c
 assert 'ClearPresentationScene();' in c
 print('UNREAL_PRESENTATION_CONTRACT_PASS')
+
+# Built-in dynamic material palette for legible concrete/wood/steel/safety detail.
+for marker in ('BasicShapeMaterial.BasicShapeMaterial',
+               'UMaterialInstanceDynamic::Create(Base, actor)',
+               'Label.StartsWith(TEXT("FloorSlab_"))',
+               'Label == TEXT("SafetyStripe")',
+               'Label.StartsWith(TEXT("Workbench"))',
+               'Surface->SetVectorParameterValue(TEXT("Color"), Color)',
+               'mesh->SetMaterial(0, Surface)'):
+    assert marker in c, marker
