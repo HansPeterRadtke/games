@@ -68,3 +68,9 @@ plugin. The destination must not exist. Source/staging tests pass locally;
 **the Unreal Editor has not compiled or launched this project**, and its
 actual visual and gameplay behavior still require a broker-authorized host
 build and graphical test.
+
+The first-party CPU workshop preview also supports `--supersample 2` in
+`assets/tools/render_workshop_preview.py`, producing an eight-hundred-by-five-hundred-forty
+PNG from a twice-resolution render with deterministic box-filter antialiasing.
+This improves diagonal geometry edges in the independent visual review path;
+it does not constitute a native Unity or Unreal screenshot.

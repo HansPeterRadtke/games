@@ -99,6 +99,23 @@ def render(nodes, width=800, height=540):
     return bytes(rgb), rendered
 
 
+def downsample_2x(rgb, width, height):
+    """Box-filter a twice-resolution RGB frame without external dependencies."""
+    if len(rgb) != 3 * (width * 2) * (height * 2):
+        raise ValueError('Invalid supersampled RGB frame size')
+    out = bytearray(width * height * 3)
+    stride = width * 2 * 3
+    for y in range(height):
+        for x in range(width):
+            base = (y * 2) * stride + x * 6
+            dest = (y * width + x) * 3
+            for channel in range(3):
+                out[dest + channel] = (rgb[base + channel] + rgb[base + 3 + channel] +
+                                       rgb[base + stride + channel] +
+                                       rgb[base + stride + 3 + channel] + 2) // 4
+    return bytes(out)
+
+
 def chunk(tag, data):
     return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
 
@@ -113,9 +130,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--glb', type=Path, default=ROOT / 'assets/export/workshop-blockout.glb')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--supersample', type=int, choices=(1, 2), default=1,
+                        help='Render at twice the resolution and downsample for smoother edges')
     args = parser.parse_args()
     nodes = load_nodes(args.glb)
-    rgb, pixels = render(nodes)
+    rgb, pixels = render(nodes, 800 * args.supersample, 540 * args.supersample)
+    if args.supersample == 2:
+        rgb = downsample_2x(rgb, 800, 540)
     if pixels < 2000:
         raise SystemExit('Workshop preview has insufficient visible geometry')
     args.output.parent.mkdir(parents=True, exist_ok=True)

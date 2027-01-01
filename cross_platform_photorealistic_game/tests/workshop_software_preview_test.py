@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'assets/tools'))
 sys.path.insert(0, str(ROOT / 'scripts'))
-from render_workshop_preview import load_nodes, render, png
+from render_workshop_preview import load_nodes, render, png, downsample_2x
 from verify_unity_linux_evidence import inspect_png
 nodes = load_nodes(ROOT / 'assets/export/workshop-blockout.glb')
 assert len(nodes) == 45
@@ -21,4 +21,16 @@ with TemporaryDirectory(prefix='gamecore-preview-') as tmp:
     width, height, colors = inspect_png(path)
     assert (width, height) == (800, 540)
     assert colors >= 5
-print('WORKSHOP_SOFTWARE_PREVIEW_PASS nodes=45 pixels=800x540')
+high_rgb, high_colored = render(nodes, 1600, 1080)
+assert high_colored > colored
+smooth = downsample_2x(high_rgb, 800, 540)
+assert len(smooth) == len(rgb)
+assert smooth != rgb, 'Supersampling should smooth some geometry edges'
+assert downsample_2x(high_rgb, 800, 540) == smooth, 'Supersampling must be deterministic'
+try:
+    downsample_2x(b'broken', 800, 540)
+except ValueError:
+    pass
+else:
+    raise AssertionError('Malformed supersample input was accepted')
+print('WORKSHOP_SOFTWARE_PREVIEW_PASS nodes=45 pixels=800x540 supersample=2')
