@@ -55,6 +55,13 @@ with tempfile.TemporaryDirectory(prefix='unity-linux-evidence-') as tmp:
                   {'path': 'scripts/test-source.py', 'sha256': source_hash, 'bytes': source.stat().st_size}]}
     fingerprint.write_text(json.dumps(record))
     receipt = verify(repo, out, player, 'a' * 40)
+    elsewhere = out / 'outside'
+    elsewhere.mkdir()
+    other_png = elsewhere / 'unrelated.png'
+    png(other_png)
+    (out / 'unity-linux-player.log').write_text(PASS + str(other_png) + '\n')
+    rejected(lambda: verify(repo, out, player, 'a' * 40))
+    (out / 'unity-linux-player.log').write_text(PASS + str(screenshot) + '\n')
     assert receipt['build_input_sha256'] == hashlib.sha256(fingerprint.read_bytes()).hexdigest()
     source.write_text('changed source\n')
     rejected(lambda: verify(repo, out, player, 'a' * 40))

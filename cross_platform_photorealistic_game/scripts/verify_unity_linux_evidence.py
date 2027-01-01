@@ -113,6 +113,10 @@ def verify(repo, output, player, source):
     screenshot = Path(passing[0].split(PASS, 1)[1].strip())
     if not screenshot.is_absolute() or not screenshot.is_file():
         raise ValueError('Missing absolute screenshot path')
+    # The screenshot must belong to this particular managed job's output.
+    # An unrelated prior PNG with plausible pixels is not runtime evidence.
+    if screenshot.resolve().parent != output:
+        raise ValueError('Screenshot is outside managed output directory')
     width, height, colors = inspect_png(screenshot)
     if not re.fullmatch('[a-f0-9]{40}', source):
         raise ValueError('Invalid Git source revision')

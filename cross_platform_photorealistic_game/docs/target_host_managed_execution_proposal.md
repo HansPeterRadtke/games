@@ -71,3 +71,13 @@ combined source digest. A changed source file or a Windows fingerprint is
 rejected even when a synthetic PNG and PASS marker are present. These checks
 are local contract tests, **not** broker authorization or actual host runtime
 proof.
+
+
+## Evidence output ownership
+
+The Linux player evidence verifier now rejects screenshots whose resolved
+parent directory differs from the exact managed job output directory. This
+prevents an unrelated or previous run's screenshot from being accepted solely
+because its path appears in a PASS marker. This does not authenticate the
+process or grant: the broker controller still must independently attach
+booking, lease, exact PID/start identity, cgroup and host ownership evidence.
