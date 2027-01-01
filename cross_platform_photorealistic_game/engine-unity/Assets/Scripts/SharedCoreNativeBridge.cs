@@ -246,8 +246,21 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
         }
         if (shader == null)
             throw new Exception("No supported shader for procedural workshop visuals");
-        renderer.material = new Material(shader);
-        renderer.material.color = color;
+        // Preserve simple first-party materials, but use the active pipeline's
+        // physically based surface controls where the shader supports them.
+        var material = new Material(shader);
+        material.color = color;
+        bool metal = name.StartsWith("NorthFrame_", StringComparison.Ordinal) ||
+                     name.StartsWith("SouthFrame_", StringComparison.Ordinal) ||
+                     name.StartsWith("ShelfUpright_", StringComparison.Ordinal) ||
+                     name.StartsWith("SideRail", StringComparison.Ordinal) ||
+                     name.StartsWith("EndRail", StringComparison.Ordinal);
+        float metallic = metal ? .65f : 0f;
+        float smoothness = metal ? .48f : .16f;
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+        if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
+        renderer.material = material;
         return go;
     }
 

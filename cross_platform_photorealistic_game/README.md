@@ -187,3 +187,8 @@ workbench task light, sets a neutral ambient fill, and enables camera HDR
 and MSAA where supported by the active render pipeline. This improves the
 scene lighting configuration without external assets or changing physics;
 actual quality and engine compatibility remain unverified until native run.
+
+Unity procedural presentation materials now configure metallic and surface
+smoothness parameters only when supported by the selected render shader,
+with separate values for steel framing versus matte workshop surfaces.
+This remains a first-party primitive scene, not a photorealistic asset.
