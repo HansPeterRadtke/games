@@ -338,7 +338,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     private void FixedUpdate()
     {
         if (world == IntPtr.Zero || smokeMode) return;
-        accumulator += Time.fixedDeltaTime;
+        // Match Unreal's bounded fixed-step catch-up after a stall. Without a
+        // cap, a long pause can trigger an unbounded simulation loop in one
+        // Unity FixedUpdate and make the game appear frozen.
+        var frameTime = Time.fixedDeltaTime;
+        if (float.IsNaN(frameTime) || float.IsInfinity(frameTime) || frameTime < 0f) return;
+        accumulator = Mathf.Min(accumulator + frameTime, Tick * 5f);
         while (accumulator >= Tick)
         {
             // The fresh Unity project does not ship a tracked InputManager.asset.

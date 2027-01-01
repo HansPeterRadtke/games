@@ -159,3 +159,8 @@ metadata inspection and reading. This remains source-tested only.
 The Unreal adapter rejects empty or oversized world snapshots before
 converting their byte length to int32 and before writing, matching the
 16 MiB loader limit and preventing saves that cannot be reloaded.
+
+Unity now bounds its fixed-step catch-up to five simulation ticks and
+rejects invalid frame intervals, matching the Unreal adapter and avoiding
+unbounded update loops after a long pause. Source contract tests pass;
+engine runtime behavior is still unverified.
