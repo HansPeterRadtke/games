@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'assets/tools'))
 sys.path.insert(0, str(ROOT / 'scripts'))
-from render_workshop_preview import load_nodes, render, png, downsample_2x
+from render_workshop_preview import load_nodes, render, png, downsample_2x, CAMERAS
 from verify_unity_linux_evidence import inspect_png
 nodes = load_nodes(ROOT / 'assets/export/workshop-blockout.glb')
 assert len(nodes) == 45
@@ -76,6 +76,11 @@ assert antialiased == (ROOT / 'docs/previews/workshop-preview-antialiased.png').
 forward, _ = render(nodes, 320, 216)
 backward, _ = render(list(reversed(nodes)), 320, 216)
 assert forward == backward, 'Workshop occlusion depends on source node order'
+alternate, alternate_pixels = render(nodes, 320, 216, CAMERAS['southeast'])
+assert alternate_pixels > 2000
+assert alternate != forward, 'Second camera must show a different workshop view'
+assert alternate == render(list(reversed(nodes)), 320, 216, CAMERAS['southeast'])[0], \
+    'Alternate camera must preserve occlusion order'
 assert downsample_2x(high_rgb, 800, 540) == smooth, 'Supersampling must be deterministic'
 try:
     downsample_2x(b'broken', 800, 540)

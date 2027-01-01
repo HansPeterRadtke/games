@@ -55,10 +55,15 @@ def load_nodes(path):
     return nodes
 
 
-def project(point, width, height):
-    # Camera sees the open workshop from the south-west, looking north-east.
+CAMERAS = {
+    'southwest': (-10.0, 7.5, -12.0),
+    'southeast': (15.0, 8.5, -12.0),
+}
+
+
+def project(point, width, height, camera=CAMERAS['southwest']):
+    # Two independent views expose hidden workshop geometry and occlusion.
     x, y, z = point
-    camera = (-10.0, 7.5, -12.0)
     target = (2.5, .6, 0)
     forward = [target[i] - camera[i] for i in range(3)]
     fmag = math.sqrt(sum(v * v for v in forward))
@@ -78,7 +83,7 @@ def project(point, width, height):
             height / 2 - focal * sum(delta[i] * up[i] for i in range(3)) / depth, depth)
 
 
-def render(nodes, width=800, height=540):
+def render(nodes, width=800, height=540, camera=CAMERAS['southwest']):
     if width < 100 or height < 100 or width > 2048 or height > 2048:
         raise ValueError('Invalid preview dimensions')
     rgb = bytearray((24, 31, 42) * (width * height))
@@ -95,7 +100,7 @@ def render(nodes, width=800, height=540):
         corners = [(center[0] + dx * size[0] / 2, center[1] + dy * size[1] / 2,
                     center[2] + dz * size[2] / 2)
                    for dz in (-1, 1) for dy in (-1, 1) for dx in (-1, 1)]
-        vertices = [project(p, width, height) for p in corners]
+        vertices = [project(p, width, height, camera) for p in corners]
         color = next((value for prefix, value in palette.items() if node['name'].startswith(prefix)),
                      (74, 105, 123))
         for face, normal in faces:
@@ -163,11 +168,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--glb', type=Path, default=ROOT / 'assets/export/workshop-blockout.glb')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--camera', choices=tuple(CAMERAS), default='southwest')
     parser.add_argument('--supersample', type=int, choices=(1, 2), default=1,
                         help='Render at twice the resolution and downsample for smoother edges')
     args = parser.parse_args()
     nodes = load_nodes(args.glb)
-    rgb, pixels = render(nodes, 800 * args.supersample, 540 * args.supersample)
+    rgb, pixels = render(nodes, 800 * args.supersample, 540 * args.supersample, CAMERAS[args.camera])
     if args.supersample == 2:
         rgb = downsample_2x(rgb, 800, 540)
     if pixels < 2000:

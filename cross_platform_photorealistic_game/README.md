@@ -87,3 +87,7 @@ node order at the test viewport. This is still a CPU software preview.
 The preview loader additionally enforces the expected forty-five unique workshop
 nodes, valid material-mesh references and the full scene membership, preventing
 accidental rendering of a different or incomplete workshop GLB.
+
+The CPU workshop preview also supports `--camera southeast` alongside the
+original southwest viewpoint. The second view exposes geometry hidden behind
+foreground objects in the original view, with tested depth-order independence.
