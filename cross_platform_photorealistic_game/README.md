@@ -15,3 +15,12 @@ The executable can also read a script from standard input. Its integration
 test performs movement, jumping, actual artifact collection, saving, moving
 away and restoration. This is a usable native text interface, **not** a
 Unity/Unreal graphical build or evidence of target-host acceptance.
+
+The native text game also supports `render PATH.svg`, producing a portable
+vector top-down map from the **current real world state**. The frame contains
+the shared workshop geometry, actual collision fence, player position and
+collected/uncollected artifact status. `docs/previews/workshop-before.svg` and
+`workshop-collected.svg` are reproducible frames captured before and after a
+real gameplay interaction. The CMake `portable_game_frame_parity` test verifies
+byte-identical regeneration from the compiled native game. These are native
+software visualization frames, **not** Unity/Unreal graphical acceptance.

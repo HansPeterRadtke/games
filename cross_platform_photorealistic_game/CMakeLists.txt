@@ -44,3 +44,8 @@ if(Python3_Interpreter_FOUND)
            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_game_cli_integration_runner.py"
                    --cli "$<TARGET_FILE:portable_game_cli>")
 endif()
+if(Python3_Interpreter_FOUND)
+  add_test(NAME portable_game_frame_parity
+           COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/portable_game_frame_parity_runner.py"
+                   --cli "$<TARGET_FILE:portable_game_cli>")
+endif()
