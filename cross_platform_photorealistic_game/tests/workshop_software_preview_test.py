@@ -43,6 +43,13 @@ assert high_colored > colored
 smooth = downsample_2x(high_rgb, 800, 540)
 assert len(smooth) == len(rgb)
 assert smooth != rgb, 'Supersampling should smooth some geometry edges'
+antialiased = png(smooth, 800, 540)
+assert antialiased == (ROOT / 'docs/previews/workshop-preview-antialiased.png').read_bytes(), \
+    'Committed antialiased preview must reproduce exactly from the GLB'
+# Depth buffering must preserve visible geometry regardless of node ordering.
+forward, _ = render(nodes, 320, 216)
+backward, _ = render(list(reversed(nodes)), 320, 216)
+assert forward == backward, 'Workshop occlusion depends on source node order'
 assert downsample_2x(high_rgb, 800, 540) == smooth, 'Supersampling must be deterministic'
 try:
     downsample_2x(b'broken', 800, 540)

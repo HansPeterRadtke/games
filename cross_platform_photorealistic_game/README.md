@@ -78,3 +78,8 @@ it does not constitute a native Unity or Unreal screenshot.
 The standalone preview reader validates GLB header/chunk lengths and finite,
 positive geometry transforms before rasterizing. Corrupted input is rejected
 with a clear error rather than rendering untrusted geometry.
+
+The reproducible antialiased preview is committed at
+`docs/previews/workshop-preview-antialiased.png`. Its test requires exact
+byte parity with the current GLB and confirms occlusion is independent of
+node order at the test viewport. This is still a CPU software preview.
