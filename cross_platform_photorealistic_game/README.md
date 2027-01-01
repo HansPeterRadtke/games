@@ -175,3 +175,9 @@ The Unity graphical smoke proof now validates the screenshot PNG signature,
 IHDR chunk, and nonzero dimensions before emitting a PASS. This prevents
 mislabeling an arbitrary nonempty file as captured graphical evidence; it
 remains source-only until an authorized Unity player actually runs.
+
+A deterministic first-party review ZIP can be generated with
+`python3 scripts/package_workshop_review.py /tmp/workshop-review.zip`.
+It contains the GLB, provenance manifest, two software previews, and SHA256
+checksums, explicitly labeled as blockout review rather than native engine
+acceptance or photorealistic buyer-ready art.
