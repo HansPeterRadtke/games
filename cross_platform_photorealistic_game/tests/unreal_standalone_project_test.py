@@ -24,6 +24,14 @@ for marker in ('CreateDefaultSubobject<UGameCoreWorldComponent>', 'CreateDefault
                'SubmitMove(', 'SubmitJump()', 'Interact(42)', 'SaveWorld()', 'LoadWorld()',
                'BindAxis(TEXT("MoveForward")', 'BindAxis(TEXT("MoveRight")'):
     assert marker in pawn, marker
+# The standalone Pawn must have a visible non-colliding representation.
+for marker in ('CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"))',
+               'PlayerVisual->SetupAttachment(Root)',
+               'PlayerVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision)',
+               '/Engine/BasicShapes/Sphere.Sphere'):
+    assert marker in pawn, marker
+header = (PROJECT / 'Source/WorkshopGame/Public/WorkshopPawn.h').read_text()
+assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
 mode = (PROJECT / 'Source/WorkshopGame/Private/WorkshopGameMode.cpp').read_text()
 assert 'DefaultPawnClass = AWorkshopPawn::StaticClass()' in mode
 assert 'SpawnActor<ADirectionalLight>' in mode

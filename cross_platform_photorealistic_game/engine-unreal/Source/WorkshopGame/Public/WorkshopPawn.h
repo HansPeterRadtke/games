@@ -7,6 +7,7 @@ class UGameCoreWorldComponent;
 class USceneComponent;
 class USpringArmComponent;
 class UCameraComponent;
+class UStaticMeshComponent;
 
 // The Pawn is presentation and input only. Movement and interaction remain
 // authoritative in the shared C++ core via UGameCoreWorldComponent.
@@ -21,6 +22,7 @@ public:
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UGameCoreWorldComponent> GameCore;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> PlayerVisual;
     UPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> CameraBoom;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
     float Forward = 0.f;

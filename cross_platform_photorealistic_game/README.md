@@ -96,3 +96,8 @@ The alternate southeast camera also has a reproducible antialiased preview
 at `docs/previews/workshop-preview-southeast-antialiased.png`. Its test
 compares the committed PNG byte-for-byte against the current shared workshop
 GLB, preventing stale second-view visual evidence.
+
+The standalone Unreal workshop pawn now has a visible built-in sphere mesh,
+scaled into an upright player marker and attached to its shared-core-driven
+transform. Its collision is disabled so the core remains authoritative.
+This source-only addition has not yet been compiled in Unreal Engine.

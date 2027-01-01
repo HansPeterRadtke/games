@@ -3,6 +3,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "GameFramework/SpringArmComponent.h"
 
 AWorkshopPawn::AWorkshopPawn()
@@ -12,6 +15,15 @@ AWorkshopPawn::AWorkshopPawn()
     Root = CreateDefaultSubobject<USceneComponent>(TEXT("WorkshopRoot"));
     SetRootComponent(Root);
     GameCore = CreateDefaultSubobject<UGameCoreWorldComponent>(TEXT("SharedSimulation"));
+    // A visible first-party player marker makes movement and jumping legible
+    // in the standalone project without changing shared-core collision.
+    PlayerVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"));
+    PlayerVisual->SetupAttachment(Root);
+    PlayerVisual->SetRelativeLocation(FVector(0.f, 0.f, 85.f));
+    PlayerVisual->SetRelativeScale3D(FVector(.45f, .45f, .9f));
+    PlayerVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> PlayerSphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (PlayerSphere.Succeeded()) PlayerVisual->SetStaticMesh(PlayerSphere.Object);
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(Root);
     CameraBoom->TargetArmLength = 480.f;
