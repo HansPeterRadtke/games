@@ -40,6 +40,10 @@ assert 'static constexpr std::uint32_t ArtifactId=42;' in (ROOT / 'core/game_cor
 assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
 assert 'CameraBoom->SocketOffset = FVector(0.f, 0.f, 105.f)' in pawn
 assert 'CameraBoom->bDoCollisionTest = false' in pawn
+# Unreal actor and component ticks have no implicit ordering guarantee.
+assert 'GameCore->PrimaryComponentTick.AddPrerequisite(this, PrimaryActorTick)' in pawn
+assert pawn.index('CreateDefaultSubobject<UGameCoreWorldComponent>') < pawn.index('PrimaryComponentTick.AddPrerequisite')
+assert 'GameCore->SubmitMove(FVector(Forward, Right, 0.f))' in pawn
 assert 'SetVectorParameterValue(TEXT("Color")' in pawn
 constructor = pawn[pawn.index('AWorkshopPawn::AWorkshopPawn()'):pawn.index('void AWorkshopPawn::BeginPlay()')]
 startup = pawn[pawn.index('void AWorkshopPawn::BeginPlay()'):pawn.index('void AWorkshopPawn::SetupPlayerInputComponent(')]

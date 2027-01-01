@@ -142,3 +142,7 @@ The Unreal fixed-step adapter now ignores nonfinite and negative frame
 intervals before accumulating simulation time, while retaining its bounded
 catch-up policy. The guard has a source-level regression test; native engine
 behavior is still unverified.
+
+The Unreal Pawn explicitly orders the shared-core component tick after the
+Pawn input-submission tick. This prevents a frame of movement input lag from
+unspecified actor/component tick ordering; the native result is not yet tested.

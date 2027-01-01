@@ -17,6 +17,9 @@ AWorkshopPawn::AWorkshopPawn()
     Root = CreateDefaultSubobject<USceneComponent>(TEXT("WorkshopRoot"));
     SetRootComponent(Root);
     GameCore = CreateDefaultSubobject<UGameCoreWorldComponent>(TEXT("SharedSimulation"));
+    // Input is submitted in Pawn::Tick; force the component simulation to
+    // advance afterwards so a key press affects the current simulation frame.
+    GameCore->PrimaryComponentTick.AddPrerequisite(this, PrimaryActorTick);
     // A visible first-party player marker makes movement and jumping legible
     // in the standalone project without changing shared-core collision.
     PlayerVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlayerVisual"));
