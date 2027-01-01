@@ -98,3 +98,20 @@ movement, collection and save/restore change the view correctly; the restored
 view must be byte-identical to the saved collected state. Four reproducible
 SVG previews cover two gameplay states in both views. This is a low-resource
 software visualization aid, not a Unity or Unreal graphical runtime capture.
+
+## Standalone Unreal 5.5 source project
+
+`engine-unreal/WorkshopGame.uproject` provides a native game module and default
+workshop pawn. The pawn owns `UGameCoreWorldComponent` and routes keyboard
+movement, jump, artifact interaction, save and load into the same shared C++
+world used by Unity. A follow camera and a directional light make the initial
+procedural scene visible without marketplace content. The standalone staging
+script copies the game module and exact shared-core plugin into a fresh
+outside-repository project directory. Portable tests validate source wiring,
+input mappings, staging and byte-identical core copies; they do **not**
+compile Unreal headers, package a game, or prove a graphical runtime. The
+first authorized Unreal host test must inspect UE5.5 availability, verify
+project/module compile and default map availability, launch a player, capture
+native movement/interaction/save/load and a genuine screenshot, and attach
+broker booking, PID, cgroup and executable hashes. No such acceptance has
+been obtained.

@@ -56,3 +56,15 @@ The Linux evidence checker verifies its platform label and source-file hashes
 before issuing a runtime-evidence record, so a valid screenshot marker cannot
 mask a mismatched or changed Linux build input. This source guard does not
 replace a real broker lease, PID/cgroup verification or engine execution.
+
+The Unreal Engine adapter now also has a standalone UE5 project source at
+`engine-unreal/WorkshopGame.uproject`. Its game module supplies a possessed
+workshop pawn, follow camera, directional light and W/A/S/D, Space, E, F5/F9
+input bindings. All gameplay calls are forwarded to `UGameCoreWorldComponent`
+and the authoritative shared C++ world. Run
+`python3 scripts/stage_unreal_project.py /path/to/new/WorkshopGame` to stage
+an independent project with an exact copy of the first-party shared core and
+plugin. The destination must not exist. Source/staging tests pass locally;
+**the Unreal Editor has not compiled or launched this project**, and its
+actual visual and gameplay behavior still require a broker-authorized host
+build and graphical test.

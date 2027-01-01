@@ -1,0 +1,49 @@
+#include "WorkshopPawn.h"
+#include "GameCoreWorldComponent.h"
+#include "Camera/CameraComponent.h"
+#include "Components/InputComponent.h"
+#include "Components/SceneComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+
+AWorkshopPawn::AWorkshopPawn()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    AutoPossessPlayer = EAutoReceiveInput::Player0;
+    Root = CreateDefaultSubobject<USceneComponent>(TEXT("WorkshopRoot"));
+    SetRootComponent(Root);
+    GameCore = CreateDefaultSubobject<UGameCoreWorldComponent>(TEXT("SharedSimulation"));
+    CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+    CameraBoom->SetupAttachment(Root);
+    CameraBoom->TargetArmLength = 480.f;
+    CameraBoom->SetRelativeRotation(FRotator(-27.f, 0.f, 0.f));
+    CameraBoom->bDoCollisionTest = false;
+    Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+    Camera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+    Camera->bUsePawnControlRotation = false;
+}
+
+void AWorkshopPawn::SetupPlayerInputComponent(UInputComponent* Input)
+{
+    Super::SetupPlayerInputComponent(Input);
+    check(Input);
+    Input->BindAxis(TEXT("MoveForward"), this, &AWorkshopPawn::InputForward);
+    Input->BindAxis(TEXT("MoveRight"), this, &AWorkshopPawn::InputRight);
+    Input->BindAction(TEXT("Jump"), IE_Pressed, this, &AWorkshopPawn::InputJump);
+    Input->BindAction(TEXT("Interact"), IE_Pressed, this, &AWorkshopPawn::InputInteract);
+    Input->BindAction(TEXT("Save"), IE_Pressed, this, &AWorkshopPawn::InputSave);
+    Input->BindAction(TEXT("Load"), IE_Pressed, this, &AWorkshopPawn::InputLoad);
+}
+
+void AWorkshopPawn::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    // Feed the current analog intent to the shared simulation every frame.
+    // The bridge clamps the vector and advances fixed 60Hz steps itself.
+    if (GameCore) GameCore->SubmitMove(FVector(Forward, Right, 0.f));
+}
+void AWorkshopPawn::InputForward(float Value) { Forward = Value; }
+void AWorkshopPawn::InputRight(float Value) { Right = Value; }
+void AWorkshopPawn::InputJump() { if (GameCore) GameCore->SubmitJump(); }
+void AWorkshopPawn::InputInteract() { if (GameCore) GameCore->Interact(42); }
+void AWorkshopPawn::InputSave() { if (GameCore) GameCore->SaveWorld(); }
+void AWorkshopPawn::InputLoad() { if (GameCore) GameCore->LoadWorld(); }

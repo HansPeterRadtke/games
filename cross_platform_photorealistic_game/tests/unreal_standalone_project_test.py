@@ -1,0 +1,47 @@
+"""Portable source and staged-core checks, NOT a UE5 Editor compilation."""
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = ROOT / 'engine-unreal'
+config = json.loads((PROJECT / 'WorkshopGame.uproject').read_text())
+assert config['EngineAssociation'] == '5.5'
+assert config['Modules'][0]['Name'] == 'WorkshopGame'
+assert config['Plugins'][0] == {'Name': 'GameCoreBridge', 'Enabled': True}
+for path in ('Source/WorkshopGame.Target.cs', 'Source/WorkshopGameEditor.Target.cs',
+             'Source/WorkshopGame/WorkshopGame.Build.cs',
+             'Source/WorkshopGame/Public/WorkshopPawn.h',
+             'Source/WorkshopGame/Private/WorkshopPawn.cpp',
+             'Source/WorkshopGame/Public/WorkshopGameMode.h',
+             'Source/WorkshopGame/Private/WorkshopGameMode.cpp',
+             'Config/DefaultEngine.ini', 'Config/DefaultInput.ini'):
+    assert (PROJECT / path).is_file(), path
+pawn = (PROJECT / 'Source/WorkshopGame/Private/WorkshopPawn.cpp').read_text()
+for marker in ('CreateDefaultSubobject<UGameCoreWorldComponent>', 'CreateDefaultSubobject<UCameraComponent>',
+               'SubmitMove(', 'SubmitJump()', 'Interact(42)', 'SaveWorld()', 'LoadWorld()',
+               'BindAxis(TEXT("MoveForward")', 'BindAxis(TEXT("MoveRight")'):
+    assert marker in pawn, marker
+mode = (PROJECT / 'Source/WorkshopGame/Private/WorkshopGameMode.cpp').read_text()
+assert 'DefaultPawnClass = AWorkshopPawn::StaticClass()' in mode
+assert 'SpawnActor<ADirectionalLight>' in mode
+mapping = (PROJECT / 'Config/DefaultInput.ini').read_text()
+for key in ('W', 'A', 'S', 'D', 'SpaceBar', 'E', 'F5', 'F9'):
+    assert f'Key={key}' in mapping
+with tempfile.TemporaryDirectory(prefix='gamecore-ue5-project-') as tmp:
+    dest = Path(tmp) / 'WorkshopGame'
+    result = subprocess.run([sys.executable, str(ROOT / 'scripts/stage_unreal_project.py'), str(dest)],
+                            capture_output=True, text=True, check=True)
+    assert 'UNREAL_WORKSHOP_PROJECT_STAGED' in result.stdout
+    for name in ('game_core.cpp', 'game_core.hpp', 'coordinate_conventions.hpp'):
+        actual = dest / 'Plugins/GameCoreBridge/ThirdParty/GameCore' / name
+        expected = ROOT / 'core' / name
+        assert actual.read_bytes() == expected.read_bytes(), name
+        assert hashlib.sha256(actual.read_bytes()).digest() == hashlib.sha256(expected.read_bytes()).digest()
+    assert (dest / 'WorkshopGame.uproject').is_file()
+    result = subprocess.run([sys.executable, str(ROOT / 'scripts/stage_unreal_project.py'), str(dest)],
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and 'Refusing to overwrite' in result.stderr
+print('UNREAL_STANDALONE_PROJECT_SOURCE_PASS staged original project and exact shared core; UE5 not run')
