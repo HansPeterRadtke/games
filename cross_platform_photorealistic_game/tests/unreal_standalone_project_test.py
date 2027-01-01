@@ -43,6 +43,8 @@ for marker in ('const bool Collected = GameCore && GameCore->Interact(42)',
 mode = (PROJECT / 'Source/WorkshopGame/Private/WorkshopGameMode.cpp').read_text()
 assert 'DefaultPawnClass = AWorkshopPawn::StaticClass()' in mode
 assert 'SpawnActor<ADirectionalLight>' in mode
+assert 'SpawnActor<ASkyLight>' in mode
+assert 'Sky->SetIntensity(0.7f)' in mode
 mapping = (PROJECT / 'Config/DefaultInput.ini').read_text()
 for key in ('W', 'A', 'S', 'D', 'SpaceBar', 'E', 'F5', 'F9'):
     assert f'Key={key}' in mapping

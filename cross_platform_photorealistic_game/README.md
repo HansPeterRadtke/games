@@ -110,3 +110,8 @@ The Unreal adapter now stages its binary world snapshot to a temporary file
 before replacing the existing save, and removes the temporary file on write
 or rename failure. This reduces accidental save truncation; power-loss
 durability and Unreal runtime behavior remain unverified.
+
+The standalone Unreal workshop now declares an ambient skylight alongside
+the directional key light, intended to keep shaded workshop geometry legible.
+The lighting change is source-tested only; actual rendered quality remains
+unverified until an admitted Unreal Editor run.
