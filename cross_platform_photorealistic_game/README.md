@@ -170,3 +170,8 @@ Unity and Unreal source-contract scripts individually, rather than relying
 on unittest discovery of script-style assertions. Its output explicitly
 marks `native_engine_run=0` to prevent conflating structural verification
 with graphical engine acceptance.
+
+The Unity graphical smoke proof now validates the screenshot PNG signature,
+IHDR chunk, and nonzero dimensions before emitting a PASS. This prevents
+mislabeling an arbitrary nonempty file as captured graphical evidence; it
+remains source-only until an authorized Unity player actually runs.

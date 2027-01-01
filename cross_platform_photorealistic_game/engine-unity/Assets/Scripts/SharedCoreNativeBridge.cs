@@ -192,6 +192,37 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
             Application.Quit(1);
             yield break;
         }
+        // File existence alone is insufficient proof: require a PNG signature,
+        // IHDR chunk and nonzero image dimensions before declaring PASS.
+        byte[] header;
+        try
+        {
+            using (var stream = File.OpenRead(screenshot))
+            {
+                header = new byte[24];
+                if (stream.Read(header, 0, header.Length) != header.Length)
+                    throw new IOException("PNG header truncated");
+            }
+        }
+        catch (IOException ex)
+        {
+            Debug.LogError("WORLD_SLICE_PLAYER_FAIL screenshot unreadable: " + ex);
+            Application.Quit(1);
+            yield break;
+        }
+        byte[] pngMagic = { 137, 80, 78, 71, 13, 10, 26, 10 };
+        bool png = true;
+        for (int i = 0; i < pngMagic.Length; i++) png &= header[i] == pngMagic[i];
+        png &= header[12] == (byte)'I' && header[13] == (byte)'H' &&
+               header[14] == (byte)'D' && header[15] == (byte)'R';
+        int width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
+        int height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
+        if (!png || width <= 0 || height <= 0)
+        {
+            Debug.LogError("WORLD_SLICE_PLAYER_FAIL screenshot invalid PNG header: " + screenshot);
+            Application.Quit(1);
+            yield break;
+        }
         Debug.Log("WORLD_SLICE_PLAYER_PASS visuals=1 camera=1 traversed=1 interacted=1 saved=1 loaded=1 screenshot=" + screenshot);
         Application.Quit(0);
     }
