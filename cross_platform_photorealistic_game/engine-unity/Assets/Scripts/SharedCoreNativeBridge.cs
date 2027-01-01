@@ -431,14 +431,36 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     private bool Load()
     {
-        if (!File.Exists(SavePath)) { message = "No save exists yet."; return false; }
-        var file = new FileInfo(SavePath);
-        if (file.Length <= 0 || file.Length > 16 * 1024 * 1024)
+        byte[] bytes;
+        try
         {
-            message = "Save file size invalid.";
+            if (!File.Exists(SavePath)) { message = "No save exists yet."; return false; }
+            var file = new FileInfo(SavePath);
+            if (file.Length <= 0 || file.Length > 16 * 1024 * 1024)
+            {
+                message = "Save file size invalid.";
+                return false;
+            }
+            bytes = File.ReadAllBytes(SavePath);
+            // File size may change between metadata inspection and the read.
+            if (bytes.Length <= 0 || bytes.Length > 16 * 1024 * 1024)
+            {
+                message = "Save file size invalid.";
+                return false;
+            }
+        }
+        catch (IOException ex)
+        {
+            Debug.LogError("WORLD_SLICE_LOAD_IO_FAIL " + ex);
+            message = "Save could not be read.";
             return false;
         }
-        var bytes = File.ReadAllBytes(SavePath);
+        catch (UnauthorizedAccessException ex)
+        {
+            Debug.LogError("WORLD_SLICE_LOAD_ACCESS_FAIL " + ex);
+            message = "Save access denied.";
+            return false;
+        }
         if (gamecore_snapshot_load(world,bytes,bytes.Length) == 0) { message = "Save could not be loaded."; return false; }
         message = "World state restored.";
         SyncVisuals();

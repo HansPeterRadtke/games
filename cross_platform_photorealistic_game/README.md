@@ -151,3 +151,7 @@ Unity saves now stage snapshot bytes to a temporary file before replacing
 the prior save and report write/replace failures. The previous save is not
 opened for truncating writes. Native Unity platform support for File.Replace
 and power-loss durability still require target-host acceptance.
+
+Unity load now handles read and permission failures without an unhandled
+exception, and checks the actual bytes read in case the file changes between
+metadata inspection and reading. This remains source-tested only.

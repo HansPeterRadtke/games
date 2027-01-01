@@ -12,3 +12,10 @@ assert save.index('File.WriteAllBytes(pending, bytes)') < save.index('File.Repla
 assert 'catch (Exception ex)' in save and 'return false;' in save
 assert 'finally' in save and 'File.Delete(pending)' in save
 print('UNITY_STAGED_SAVE_CONTRACT_PASS source-only')
+
+load = s[s.index('    private bool Load()'):s.index('    private void SyncArtifactVisual()')]
+assert 'catch (IOException ex)' in load
+assert 'catch (UnauthorizedAccessException ex)' in load
+assert 'bytes = File.ReadAllBytes(SavePath)' in load
+assert 'bytes.Length <= 0 || bytes.Length > 16 * 1024 * 1024' in load
+assert load.index('bytes = File.ReadAllBytes') < load.index('gamecore_snapshot_load(world,bytes,bytes.Length)')
