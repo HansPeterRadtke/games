@@ -138,8 +138,9 @@ void UGameCoreWorldComponent::SpawnPresentationBox(const TCHAR* Name, const FVec
         mesh->SetStaticMesh(PresentationCube);
         // First-party workshop blockout surface palette. Use a built-in
         // parameterized material, not third-party textures or asset downloads.
-        UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr,
-            TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        UMaterialInterface* Base = PresentationCube->GetMaterial(0);
+        // The cube's own built-in material is the safest engine-provided base.
+        // Avoid depending on a second optional content asset being present.
         if (Base) {
             UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Base, actor);
             if (Surface) {

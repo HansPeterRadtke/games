@@ -197,3 +197,7 @@ The Unreal presentation now assigns a first-party color palette to the
 workshop geometry using a built-in parameterized material: concrete slabs,
 wood workbenches, safety paint, and steel framing are visually distinct.
 This remains source-verified blockout art, not engine-rendered acceptance.
+
+Unreal workshop surface instances now use the built-in cube mesh material
+as their base rather than assuming an additional optional engine material
+asset is installed. No third-party assets are required.

@@ -20,7 +20,7 @@ assert 'ClearPresentationScene();' in c
 print('UNREAL_PRESENTATION_CONTRACT_PASS')
 
 # Built-in dynamic material palette for legible concrete/wood/steel/safety detail.
-for marker in ('BasicShapeMaterial.BasicShapeMaterial',
+for marker in ('PresentationCube->GetMaterial(0)',
                'UMaterialInstanceDynamic::Create(Base, actor)',
                'Label.StartsWith(TEXT("FloorSlab_"))',
                'Label == TEXT("SafetyStripe")',
