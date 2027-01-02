@@ -25,6 +25,7 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
     [DllImport(Lib)] private static extern void gamecore_jump(IntPtr handle, ulong sequence);
     [DllImport(Lib)] private static extern int gamecore_interact(IntPtr handle, uint id);
     [DllImport(Lib)] private static extern int gamecore_interactable_activated(IntPtr handle, uint id);
+    [DllImport(Lib)] private static extern double gamecore_artifact_interaction_radius(IntPtr handle);
     [DllImport(Lib)] private static extern void gamecore_step(IntPtr handle);
     [DllImport(Lib)] private static extern int gamecore_player_state(IntPtr handle, out GameCorePlayerState state);
     [DllImport(Lib)] private static extern int gamecore_snapshot_size(IntPtr handle);
@@ -551,7 +552,10 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                     direction = Math.Abs(dx) >= Math.Abs(dz)
                         ? (dx < 0 ? "east" : "west")
                         : (dz < 0 ? "north" : "south");
-                objective = "Objective: artifact " + distance.ToString("F1") + " m " + direction + " - press E nearby";
+                double radius = gamecore_artifact_interaction_radius(world);
+                objective = radius > 0 && distance <= radius
+                    ? "Artifact within reach - press E to collect"
+                    : "Objective: artifact " + distance.ToString("F1") + " m " + direction + " - move closer";
             }
         }
         GUI.Label(new Rect(12, 72, 500, 22), objective);

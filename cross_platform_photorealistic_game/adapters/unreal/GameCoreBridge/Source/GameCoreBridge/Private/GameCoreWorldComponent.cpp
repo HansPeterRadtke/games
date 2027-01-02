@@ -232,6 +232,20 @@ FString UGameCoreWorldComponent::ArtifactCompassHint() const
     return DZ > 0 ? TEXT("north") : TEXT("south");
 }
 
+bool UGameCoreWorldComponent::CanCollectArtifact() const
+{
+    if (!World) return false;
+    const auto& P = World->player().transform.position;
+    for (const auto& Item : World->interactables()) {
+        if (Item.id != gamecore::WorldSliceLayout::ArtifactId || Item.activated) continue;
+        const double DX = P.x - Item.position.x;
+        const double DY = P.y + 0.9 - Item.position.y;
+        const double DZ = P.z - Item.position.z;
+        return DX * DX + DY * DY + DZ * DZ <= Item.radius * Item.radius;
+    }
+    return false;
+}
+
 void UGameCoreWorldComponent::SyncArtifactVisual()
 {
     if (!World || !ArtifactActor) return;

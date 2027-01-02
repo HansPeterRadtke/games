@@ -54,6 +54,12 @@ GAMECORE_API int gamecore_world_artifact(double* xyz, int capacity) {
     xyz[2]=gamecore::WorldSliceLayout::ArtifactZ;
     return 1;
 }
+GAMECORE_API double gamecore_artifact_interaction_radius(GameCoreHandle* h) {
+    if (!h) return 0.0;
+    for (const auto& item : h->world->interactables())
+        if (item.id == gamecore::WorldSliceLayout::ArtifactId) return item.radius;
+    return 0.0;
+}
 GAMECORE_API void gamecore_destroy(GameCoreHandle* h) { if(!h)return; delete h->world; delete h; }
 GAMECORE_API void gamecore_move(GameCoreHandle* h,double x,double z,std::uint64_t seq) {
     if(h) h->world->enqueue(gamecore::InputCommand(gamecore::InputCommand::Type::Move,x,0,z,seq));

@@ -85,10 +85,12 @@ void AWorkshopPawn::Tick(float DeltaSeconds)
         const float Distance = GameCore->ArtifactDistanceMeters();
         const FString Objective = Collected
             ? TEXT("Objective complete: artifact collected")
-            : (Distance >= 0.f
-                ? FString::Printf(TEXT("Objective: artifact %.1f m %s - press E nearby"),
-                    Distance, *GameCore->ArtifactCompassHint())
-                : TEXT("Objective: find the glowing artifact and press E"));
+            : (GameCore->CanCollectArtifact()
+                ? TEXT("Artifact within reach - press E to collect")
+                : (Distance >= 0.f
+                    ? FString::Printf(TEXT("Objective: artifact %.1f m %s - move closer"),
+                        Distance, *GameCore->ArtifactCompassHint())
+                    : TEXT("Objective: find the glowing artifact and press E")));
         GEngine->AddOnScreenDebugMessage(175001, 0.2f,
             Collected ? FColor::Green : FColor::Cyan, Objective);
     }

@@ -27,3 +27,9 @@ assert 'dx * dx + dz * dz >= .25' in u
 for hint in ('east','west','north','south','nearby'):
     assert '"'+hint+'"' in u
     assert 'TEXT("'+hint+'")' in c
+
+assert 'bool CanCollectArtifact() const;' in h
+assert 'GameCore->CanCollectArtifact()' in p
+assert 'Item.radius * Item.radius' in c
+assert 'gamecore_artifact_interaction_radius(world)' in u
+assert 'Artifact within reach - press E to collect' in p and 'Artifact within reach - press E to collect' in u

@@ -12,6 +12,7 @@ struct GameCoreHandle;
 GameCoreHandle* gamecore_create();
 int gamecore_world_box(int,double*,int);
 int gamecore_world_artifact(double*,int);
+double gamecore_artifact_interaction_radius(GameCoreHandle*);
 int gamecore_presentation_box_count();
 int gamecore_presentation_box(int,char*,int,double*,int);
 void gamecore_destroy(GameCoreHandle*);
@@ -98,6 +99,8 @@ int main() {
     require(gamecore_player_state(nullptr,&absent)==0,"null world state rejected");
     require(gamecore_interactable_state(nullptr,42,&absent_active)==0,"null world interactable rejected");
     GameCoreHandle* world=gamecore_create();
+    require(gamecore_artifact_interaction_radius(world)>1.0,"artifact interaction radius query");
+    require(gamecore_artifact_interaction_radius(nullptr)==0.0,"null world radius rejected");
     require(world!=nullptr,"create");
     require(gamecore_player_state(world,nullptr)==0,"null state buffer rejected");
     require(gamecore_interactable_state(world,42,nullptr)==0,"null interactable buffer rejected");

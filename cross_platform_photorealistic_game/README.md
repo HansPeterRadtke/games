@@ -220,3 +220,8 @@ The shared objective HUD additionally offers a simple north/south/east/west
 compass hint derived from the same neutral-space artifact coordinates, so
 players can locate the object without a map. Both engines use the same
 dominant-axis and near-target threshold rules. Native engine proof pending.
+
+The objective HUDs now distinguish navigation from actual interaction reach:
+when the player is within the shared C++ artifact interaction radius, both
+engines display an explicit E-to-collect prompt. This avoids telling the
+player to interact while still out of range.
