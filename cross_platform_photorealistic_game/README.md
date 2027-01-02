@@ -205,3 +205,8 @@ asset is installed. No third-party assets are required.
 The standalone Unreal workshop binds F12 to a viewport screenshot request
 under the project Saved/Screenshots directory. This is a player convenience
 and a future graphical evidence capture path, not proof that UE has run.
+
+Both Unity and Unreal workshop HUDs now display the same persistent
+artifact-collection objective. The completion state comes directly from
+the authoritative shared C++ world through each engine adapter; it also
+updates after loading a saved world. Native graphical validation is pending.

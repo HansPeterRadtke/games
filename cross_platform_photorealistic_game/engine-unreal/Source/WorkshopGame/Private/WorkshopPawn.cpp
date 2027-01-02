@@ -78,6 +78,12 @@ void AWorkshopPawn::Tick(float DeltaSeconds)
     // Feed the current analog intent to the shared simulation every frame.
     // The bridge clamps the vector and advances fixed 60Hz steps itself.
     if (GameCore) GameCore->SubmitMove(FVector(Forward, Right, 0.f));
+    // Persistent objective feedback comes from authoritative shared-core state,
+    // not from whether the presentation sphere happened to be visible.
+    if (GEngine && GameCore) GEngine->AddOnScreenDebugMessage(
+        175001, 0.f, GameCore->IsArtifactCollected() ? FColor::Green : FColor::Cyan,
+        GameCore->IsArtifactCollected() ? TEXT("Objective complete: artifact collected")
+                                        : TEXT("Objective: find the glowing artifact and press E"));
 }
 void AWorkshopPawn::InputForward(float Value) { Forward = Value; }
 void AWorkshopPawn::InputRight(float Value) { Right = Value; }

@@ -203,6 +203,14 @@ void UGameCoreWorldComponent::SyncOwnerTransform()
     GetOwner()->SetActorLocation(FVector(U.x*100.0,U.y*100.0,U.z*100.0));
 }
 
+bool UGameCoreWorldComponent::IsArtifactCollected() const
+{
+    if (!World) return false;
+    for (const auto& Item : World->interactables())
+        if (Item.id == gamecore::WorldSliceLayout::ArtifactId) return Item.activated;
+    return false;
+}
+
 void UGameCoreWorldComponent::SyncArtifactVisual()
 {
     if (!World || !ArtifactActor) return;

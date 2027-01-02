@@ -533,6 +533,10 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
 
     private void OnGUI()
     {
+        bool collected = world != IntPtr.Zero && gamecore_interactable_activated(world, 42) != 0;
+        GUI.Label(new Rect(12, 72, 460, 22), collected
+            ? "Objective complete: artifact collected"
+            : "Objective: find the glowing artifact and press E");
         GUI.Box(new Rect(12,12,370,54),message);
         GUI.Label(new Rect(22,42,350,20),"Move: WASD / arrows    Jump: Space    Interact: E    Save/Load: F5/F9");
     }
