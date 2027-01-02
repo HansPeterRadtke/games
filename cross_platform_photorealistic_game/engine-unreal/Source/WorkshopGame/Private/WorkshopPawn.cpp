@@ -9,6 +9,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "UnrealClient.h"
+#include "Misc/Paths.h"
 
 AWorkshopPawn::AWorkshopPawn()
 {
@@ -54,7 +56,7 @@ void AWorkshopPawn::BeginPlay()
     }
     // Show actual controls in the playable world; no external UI assets needed.
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Cyan,
-        TEXT("WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load"));
+        TEXT("WASD/arrows: move | Space: jump | E: collect | F5/F9: save/load | F12: screenshot"));
 }
 
 void AWorkshopPawn::SetupPlayerInputComponent(UInputComponent* Input)
@@ -67,6 +69,7 @@ void AWorkshopPawn::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("Interact"), IE_Pressed, this, &AWorkshopPawn::InputInteract);
     Input->BindAction(TEXT("Save"), IE_Pressed, this, &AWorkshopPawn::InputSave);
     Input->BindAction(TEXT("Load"), IE_Pressed, this, &AWorkshopPawn::InputLoad);
+    Input->BindAction(TEXT("Screenshot"), IE_Pressed, this, &AWorkshopPawn::InputScreenshot);
 }
 
 void AWorkshopPawn::Tick(float DeltaSeconds)
@@ -96,4 +99,14 @@ void AWorkshopPawn::InputLoad()
     const bool Loaded = GameCore && GameCore->LoadWorld();
     if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, Loaded ? FColor::Green : FColor::Red,
         Loaded ? TEXT("World restored") : TEXT("World load failed or no save exists"));
+}
+
+void AWorkshopPawn::InputScreenshot()
+{
+    // Capture the real viewport when the standalone UE project runs. This
+    // requests a screenshot; a separate acceptance job must verify its bytes.
+    const FString Target = FPaths::ProjectSavedDir() / TEXT("Screenshots/WorkshopGameplay.png");
+    FScreenshotRequest::RequestScreenshot(Target, false, false);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan,
+        TEXT("Gameplay screenshot requested (F12)"));
 }

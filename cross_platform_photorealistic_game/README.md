@@ -201,3 +201,7 @@ This remains source-verified blockout art, not engine-rendered acceptance.
 Unreal workshop surface instances now use the built-in cube mesh material
 as their base rather than assuming an additional optional engine material
 asset is installed. No third-party assets are required.
+
+The standalone Unreal workshop binds F12 to a viewport screenshot request
+under the project Saved/Screenshots directory. This is a player convenience
+and a future graphical evidence capture path, not proof that UE has run.

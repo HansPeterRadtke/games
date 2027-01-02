@@ -34,4 +34,5 @@ private:
     void InputInteract();
     void InputSave();
     void InputLoad();
+    void InputScreenshot();
 };

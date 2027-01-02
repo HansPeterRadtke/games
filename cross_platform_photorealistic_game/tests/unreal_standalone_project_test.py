@@ -34,7 +34,7 @@ header = (PROJECT / 'Source/WorkshopGame/Public/WorkshopPawn.h').read_text()
 assert 'virtual void BeginPlay() override;' in header
 assert 'void AWorkshopPawn::BeginPlay()' in pawn
 assert 'Super::BeginPlay();' in pawn
-assert 'WASD / arrows: move | Space: jump | E: collect | F5: save | F9: load' in pawn
+assert 'WASD/arrows: move | Space: jump | E: collect | F5/F9: save/load | F12: screenshot' in pawn
 assert 'TObjectPtr<UStaticMeshComponent> PlayerVisual' in header
 assert 'static constexpr std::uint32_t ArtifactId=42;' in (ROOT / 'core/game_core.hpp').read_text()
 assert 'CreateAndSetMaterialInstanceDynamic(0)' in pawn
@@ -81,3 +81,9 @@ with tempfile.TemporaryDirectory(prefix='gamecore-ue5-project-') as tmp:
                             capture_output=True, text=True)
     assert result.returncode != 0 and 'Refusing to overwrite' in result.stderr
 print('UNREAL_STANDALONE_PROJECT_SOURCE_PASS staged original project and exact shared core; UE5 not run')
+
+assert 'void InputScreenshot();' in header
+assert 'BindAction(TEXT("Screenshot"), IE_Pressed, this, &AWorkshopPawn::InputScreenshot)' in pawn
+assert 'FScreenshotRequest::RequestScreenshot(Target, false, false)' in pawn
+assert 'Screenshots/WorkshopGameplay.png' in pawn
+assert '+ActionMappings=(ActionName="Screenshot",Key=F12)' in (PROJECT/'Config/DefaultInput.ini').read_text()
