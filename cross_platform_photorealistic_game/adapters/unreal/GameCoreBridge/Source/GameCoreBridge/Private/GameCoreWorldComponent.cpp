@@ -221,6 +221,17 @@ float UGameCoreWorldComponent::ArtifactDistanceMeters() const
     return static_cast<float>(FMath::Sqrt(DX * DX + DY * DY + DZ * DZ));
 }
 
+FString UGameCoreWorldComponent::ArtifactCompassHint() const
+{
+    if (!World) return TEXT("");
+    const auto& P = World->player().transform.position;
+    const double DX = gamecore::WorldSliceLayout::ArtifactX - P.x;
+    const double DZ = gamecore::WorldSliceLayout::ArtifactZ - P.z;
+    if (DX * DX + DZ * DZ < 0.25) return TEXT("nearby");
+    if (FMath::Abs(DX) >= FMath::Abs(DZ)) return DX > 0 ? TEXT("east") : TEXT("west");
+    return DZ > 0 ? TEXT("north") : TEXT("south");
+}
+
 void UGameCoreWorldComponent::SyncArtifactVisual()
 {
     if (!World || !ArtifactActor) return;

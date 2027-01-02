@@ -546,7 +546,12 @@ public sealed class SharedCoreNativeBridge : MonoBehaviour
                 double dy = state.y + .9 - artifact[1];
                 double dz = state.z - artifact[2];
                 double distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                objective = "Objective: artifact " + distance.ToString("F1") + " m away - press E nearby";
+                string direction = "nearby";
+                if (dx * dx + dz * dz >= .25)
+                    direction = Math.Abs(dx) >= Math.Abs(dz)
+                        ? (dx < 0 ? "east" : "west")
+                        : (dz < 0 ? "north" : "south");
+                objective = "Objective: artifact " + distance.ToString("F1") + " m " + direction + " - press E nearby";
             }
         }
         GUI.Label(new Rect(12, 72, 500, 22), objective);

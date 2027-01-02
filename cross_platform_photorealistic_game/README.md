@@ -215,3 +215,8 @@ Both engine objective overlays now show the remaining distance in meters
 to the shared-core artifact, using the player state and artifact coordinates
 in neutral-space units. This guides actual traversal without a minimap.
 The overlay remains source-only until native graphical testing.
+
+The shared objective HUD additionally offers a simple north/south/east/west
+compass hint derived from the same neutral-space artifact coordinates, so
+players can locate the object without a map. Both engines use the same
+dominant-axis and near-target threshold rules. Native engine proof pending.

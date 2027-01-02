@@ -19,3 +19,11 @@ assert 'gamecore_interactable_activated(world, 42)' in u
 for phrase in ('Objective complete: artifact collected', 'Objective: find the glowing artifact and press E'):
     assert phrase in p and phrase in u, phrase
 print('CROSS_ENGINE_OBJECTIVE_STATE_CONTRACT_PASS source-only')
+
+assert 'FString ArtifactCompassHint() const;' in h
+assert 'GameCore->ArtifactCompassHint()' in p
+assert 'DX * DX + DZ * DZ < 0.25' in c
+assert 'dx * dx + dz * dz >= .25' in u
+for hint in ('east','west','north','south','nearby'):
+    assert '"'+hint+'"' in u
+    assert 'TEXT("'+hint+'")' in c
