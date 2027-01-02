@@ -23,6 +23,7 @@ public:
     UFUNCTION(BlueprintCallable, Category="Game Core") bool SaveWorld();
     UFUNCTION(BlueprintCallable, Category="Game Core") bool LoadWorld();
     UFUNCTION(BlueprintPure, Category="Game Core") bool IsArtifactCollected() const;
+    UFUNCTION(BlueprintPure, Category="Game Core") float ArtifactDistanceMeters() const;
 
 private:
     TUniquePtr<gamecore::World> World;

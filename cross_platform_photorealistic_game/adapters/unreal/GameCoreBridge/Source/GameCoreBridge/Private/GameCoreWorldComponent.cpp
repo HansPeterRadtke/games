@@ -211,6 +211,16 @@ bool UGameCoreWorldComponent::IsArtifactCollected() const
     return false;
 }
 
+float UGameCoreWorldComponent::ArtifactDistanceMeters() const
+{
+    if (!World) return -1.f;
+    const auto& P = World->player().transform.position;
+    const double DX = P.x - gamecore::WorldSliceLayout::ArtifactX;
+    const double DY = P.y + 0.9 - gamecore::WorldSliceLayout::ArtifactY;
+    const double DZ = P.z - gamecore::WorldSliceLayout::ArtifactZ;
+    return static_cast<float>(FMath::Sqrt(DX * DX + DY * DY + DZ * DZ));
+}
+
 void UGameCoreWorldComponent::SyncArtifactVisual()
 {
     if (!World || !ArtifactActor) return;

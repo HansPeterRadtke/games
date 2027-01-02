@@ -210,3 +210,8 @@ Both Unity and Unreal workshop HUDs now display the same persistent
 artifact-collection objective. The completion state comes directly from
 the authoritative shared C++ world through each engine adapter; it also
 updates after loading a saved world. Native graphical validation is pending.
+
+Both engine objective overlays now show the remaining distance in meters
+to the shared-core artifact, using the player state and artifact coordinates
+in neutral-space units. This guides actual traversal without a minimap.
+The overlay remains source-only until native graphical testing.
